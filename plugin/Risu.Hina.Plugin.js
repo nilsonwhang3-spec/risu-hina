@@ -1,7 +1,7 @@
 //@name risu-hina
-//@display-name Risu Hina v0.15.61
+//@display-name Risu Hina v0.15.62
 //@api 3.0
-//@version 0.15.61
+//@version 0.15.62
 //@update-url https://raw.githubusercontent.com/nilsonwhang3-spec/risu-hina/master/plugin/Risu.Hina.Plugin.js
 //@author Risu Hina
 
@@ -284,7 +284,7 @@
           this.tokenSafe = true;
           this.lastHealth = body;
           this.probeInfo = "";
-          this.gate = versionGate("0.15.61", String(body.version || ""));
+          this.gate = versionGate("0.15.62", String(body.version || ""));
           return body;
         }
         /** Why ordinary calls are refused right now (version mismatch), or ''. */
@@ -3309,7 +3309,7 @@ name: ${nm}
   function msg(e) {
     return e instanceof Error ? e.message : String(e);
   }
-  var CARD_AREAS, OUTPUT_ROOT, CONFIG_ROOT, IMAGE_RE, S, hub, GEN_KEY, temporaryPrompt, gen, styleSync, RESERVE_KEY, reserves, unresolvedTimer, EXTRA_KEY, extraPaths;
+  var CARD_AREAS, OUTPUT_ROOT, CONFIG_ROOT, IMAGE_RE, S, hub, GEN_KEY, temporaryPrompt, gen, supportsCharref, charrefFidelityLocked, supportsVibe, styleSync, RESERVE_KEY, reserves, unresolvedTimer, EXTRA_KEY, extraPaths;
   var init_store = __esm({
     "src/ui/studio/store.ts"() {
       "use strict";
@@ -3457,6 +3457,9 @@ name: ${nm}
         gen.folder = canonPath(gen.folder) || OUTPUT_ROOT;
       } catch {
       }
+      supportsCharref = (model) => model.includes("diffusion-4-5") || model.includes("diffusion-5");
+      charrefFidelityLocked = (model) => model.includes("diffusion-5");
+      supportsVibe = (model) => model.includes("diffusion-4");
       styleSync = {
         /** A style-bound field changed: the style block shows 미저장 (§1-90 - no
          * autosave; the block's 저장 writes prompts and settings together). */
@@ -18788,7 +18791,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       diag = null;
     }
     const backend = diag ? `v${String(diag["version"] ?? "?")}` : `\uC5F0\uACB0 \uC548 \uB428 (${state.connectError || "\uC751\uB2F5 \uC5C6\uC74C"})`;
-    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.15.61"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
+    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.15.62"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
     const health = state.health ?? {};
     lines.push("\uD658\uACBD: " + [
       `RisuAI ${transport.hostPlatform || "?"}`,
@@ -18912,10 +18915,10 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           return;
         }
         if (!r.newer) {
-          const mismatch = r.current !== "0.15.61";
+          const mismatch = r.current !== "0.15.62";
           const ahead = r.ahead ?? (!!r.latest && r.latest !== r.current);
           say(
-            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.61"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
+            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.62"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
             mismatch || ahead ? "" : "ok"
           );
           return;
@@ -19008,7 +19011,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const server = await state.diagnostics();
         const report = {
           plugin: {
-            version: "0.15.61",
+            version: "0.15.62",
             platform: transport.hostPlatform,
             route: transport.routeKind,
             tokenAttached: transport.tokenAttached,
@@ -20528,7 +20531,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       el("pre", {
         class: "mono",
         text: [
-          `\uD50C\uB7EC\uADF8\uC778   v${"0.15.61"}`,
+          `\uD50C\uB7EC\uADF8\uC778   v${"0.15.62"}`,
           `\uBC31\uC5D4\uB4DC     ${h ? "v" + h.version : "\uBBF8\uC5F0\uACB0"}`,
           `\uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 ${h?.workspaces ?? "?"}\uAC1C`
         ].join("\n")
@@ -23127,7 +23130,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       checkOut.textContent = "\uD655\uC778 \uC911\u2026";
       try {
         const r = await state.studio.modelCheck(modelInput.value.trim());
-        checkOut.textContent = r.exists ? r.supportsVibe ? "\uC788\uC74C \xB7 \uB808\uD37C\uB7F0\uC2A4 \uAC00\uB2A5" : "\uC788\uC74C \xB7 \uB808\uD37C\uB7F0\uC2A4 \uBD88\uAC00(v5)" : "\uADF8\uB7F0 \uBAA8\uB378\uC774 \uC5C6\uC2B5\uB2C8\uB2E4";
+        checkOut.textContent = !r.exists ? "\uADF8\uB7F0 \uBAA8\uB378\uC774 \uC5C6\uC2B5\uB2C8\uB2E4" : r.supportsVibe && r.supportsCharref ? "\uC788\uC74C \xB7 \uCE90\uB9AD\uD130 \uB808\uD37C\uB7F0\uC2A4\xB7\uBC14\uC774\uBE0C \uAC00\uB2A5" : r.supportsCharref ? `\uC788\uC74C \xB7 \uCE90\uB9AD\uD130 \uB808\uD37C\uB7F0\uC2A4 \uAC00\uB2A5${r.charrefFidelityLocked ? "(\uCDA9\uC2E4\uB3C4 1 \uACE0\uC815)" : ""} \xB7 \uBC14\uC774\uBE0C \uBD88\uAC00` : r.supportsVibe ? "\uC788\uC74C \xB7 \uBC14\uC774\uBE0C\uB9CC \uAC00\uB2A5" : "\uC788\uC74C \xB7 \uB808\uD37C\uB7F0\uC2A4 \uBD88\uAC00";
       } catch (e) {
         checkOut.textContent = msg(e);
       } finally {
@@ -23189,12 +23192,28 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     modal("\uC694\uCCAD \uC124\uC815", body, { sticky: true });
   }
   function refNote() {
-    const v5 = !gen.model.includes("diffusion-4");
     const active3 = (S.cards.characters ?? []).filter((i) => i.enabled);
     const charrefN = active3.reduce((n, i) => n + (i.charref ?? 0), 0);
     const vibeN = active3.reduce((n, i) => n + (i.vibe ?? 0), 0);
-    const text2 = v5 && charrefN + vibeN ? "\uB808\uD37C\uB7F0\uC2A4\uB294 \uCE74\uB4DC\uB300\uB85C \uC2E4\uB9AC\uC9C0\uB9CC, v5 \uBAA8\uB378\uC740 \uC9C0\uC6D0\uD558\uC9C0 \uC54A\uC544 \uAC74\uB108\uB701\uB2C8\uB2E4 \u2014 4.5 \uB97C \uACE0\uB974\uC138\uC694." : charrefN + vibeN ? `\uB808\uD37C\uB7F0\uC2A4\uB294 \uCE74\uB4DC\uB300\uB85C \uC2E4\uB9BD\uB2C8\uB2E4 \u2014 \uCE90\uB9AD\uD130 ${charrefN}\uC7A5 (\uC7A5\uB2F9 5 Anlas) \xB7 \uBC14\uC774\uBE0C ${vibeN}\uC7A5 (\uC778\uCF54\uB529 2 Anlas, \uCE90\uC2DC \uC2DC 0)` : "\uD65C\uC131 \uCE90\uB9AD\uD130 \uCE74\uB4DC\uC5D0 \uB808\uD37C\uB7F0\uC2A4\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4 \u2014 \uCE74\uB4DC\uB97C \uC5F4\uC5B4 \uC774\uBBF8\uC9C0\uB97C \uC62C\uB824 \uB450\uBA74 \uADF8\uB300\uB85C \uC2E4\uB9BD\uB2C8\uB2E4.";
-    return el("div", { class: "hint", style: { marginBottom: "6px" }, text: text2 });
+    if (!(charrefN + vibeN)) {
+      return el("div", {
+        class: "hint",
+        style: { marginBottom: "6px" },
+        text: "\uD65C\uC131 \uCE90\uB9AD\uD130 \uCE74\uB4DC\uC5D0 \uB808\uD37C\uB7F0\uC2A4\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4 \u2014 \uCE74\uB4DC\uB97C \uC5F4\uC5B4 \uC774\uBBF8\uC9C0\uB97C \uC62C\uB824 \uB450\uBA74 \uADF8\uB300\uB85C \uC2E4\uB9BD\uB2C8\uB2E4."
+      });
+    }
+    const parts = [];
+    if (charrefN) {
+      parts.push(supportsCharref(gen.model) ? `\uCE90\uB9AD\uD130 ${charrefN}\uC7A5 (\uC0DD\uC131 \uC7A5\uB2F9 5 Anlas${charrefFidelityLocked(gen.model) ? " \xB7 v5 \uB294 \uCDA9\uC2E4\uB3C4 1 \uACE0\uC815" : ""})` : `\uCE90\uB9AD\uD130 ${charrefN}\uC7A5 \u2014 \uC774 \uBAA8\uB378\uC740 \uC9C0\uC6D0\uD558\uC9C0 \uC54A\uC544 \uAC74\uB108\uB701\uB2C8\uB2E4`);
+    }
+    if (vibeN) {
+      parts.push(supportsVibe(gen.model) ? `\uBC14\uC774\uBE0C ${vibeN}\uC7A5 (\uC778\uCF54\uB529 2 Anlas, \uCE90\uC2DC \uC2DC 0)` : `\uBC14\uC774\uBE0C ${vibeN}\uC7A5 \u2014 v5 \uB294 \uBC14\uC774\uBE0C\uB97C \uC9C0\uC6D0\uD558\uC9C0 \uC54A\uC544 \uAC74\uB108\uB701\uB2C8\uB2E4`);
+    }
+    return el("div", {
+      class: "hint",
+      style: { marginBottom: "6px" },
+      text: `\uB808\uD37C\uB7F0\uC2A4\uB294 \uCE74\uB4DC\uB300\uB85C \uC2E4\uB9BD\uB2C8\uB2E4 \u2014 ${parts.join(" \xB7 ")}`
+    });
   }
   function numField(label2, key) {
     const i = el("input", {
@@ -23897,6 +23916,7 @@ ${doc.negative.trim()}
     clear(S.viewMount);
     S.viewMount.appendChild(characterEditor(dir, { chrome: "centre" }));
   }
+  var CHARREF_MODES = ["character", "character&style", "style"];
   var BUCKETS = [[1024, 1536], [1536, 1024], [1472, 1472]];
   function charrefBucket(img) {
     const ratio = img.width / img.height;
@@ -23980,9 +24000,14 @@ ${doc.negative.trim()}
         return false;
       }
     };
-    const slider = (label2, value, onChange) => {
+    const slider = (label2, value, onChange, lockedWhy = "") => {
       const i = el("input", { type: "range", min: "0", max: "1", step: "0.05", value: String(value) });
-      const v = el("span", { class: "hint refval", text: value.toFixed(2) });
+      const v = el("span", { class: "hint refval", text: value.toFixed(2) + (lockedWhy ? " \xB7 v5 \uACE0\uC815" : "") });
+      if (lockedWhy) {
+        i.disabled = true;
+        i.title = lockedWhy;
+        v.title = lockedWhy;
+      }
       i.addEventListener("input", () => {
         const n = Math.min(1, Math.max(0, Number(i.value)));
         v.textContent = n.toFixed(2);
@@ -24036,9 +24061,10 @@ ${doc.negative.trim()}
         charrefList.appendChild(el("div", { class: "hint", text: "\uB808\uD37C\uB7F0\uC2A4 \uC774\uBBF8\uC9C0\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4." }));
       }
       charrefs.forEach((v, i) => {
-        const mode2 = el("select", { title: "\uCE90\uB9AD\uD130\uB9CC \uAC00\uC838\uC62C\uC9C0, \uADF8\uB9BC\uCCB4\uAE4C\uC9C0 \uAC00\uC838\uC62C\uC9C0" });
+        const mode2 = el("select", { title: "\uCE90\uB9AD\uD130\uB9CC, \uCE90\uB9AD\uD130\uC640 \uADF8\uB9BC\uCCB4, \uB610\uB294 \uADF8\uB9BC\uCCB4\uB9CC \uAC00\uC838\uC635\uB2C8\uB2E4" });
         mode2.appendChild(el("option", { value: "character", text: "\uCE90\uB9AD\uD130" }));
         mode2.appendChild(el("option", { value: "character&style", text: "\uCE90\uB9AD\uD130&\uC2A4\uD0C0\uC77C" }));
+        mode2.appendChild(el("option", { value: "style", text: "\uC2A4\uD0C0\uC77C" }));
         mode2.value = v.mode;
         mode2.addEventListener("change", () => {
           v.mode = mode2.value;
@@ -24063,7 +24089,10 @@ ${doc.negative.trim()}
             slider("\uAC15\uB3C4", v.strength, (n) => {
               v.strength = n;
             }),
-            slider("\uCDA9\uC2E4\uB3C4", v.fidelity, (n) => {
+            // v5 refuses any fidelity but 1 (docs/09 §7d-2). The card's own
+            // value stays untouched for v4.5; only what is shown and sent is 1.
+            charrefFidelityLocked(gen.model) ? slider("\uCDA9\uC2E4\uB3C4", 1, () => {
+            }, `v5 \uBAA8\uB378\uC740 \uCDA9\uC2E4\uB3C4 1 \uB9CC \uBC1B\uC2B5\uB2C8\uB2E4 \u2014 1 \uB85C \uACE0\uC815\uD574 \uBCF4\uB0C5\uB2C8\uB2E4 (\uCE74\uB4DC\uC5D0 \uC800\uC7A5\uB41C \uAC12 ${v.fidelity.toFixed(2)} \uC740 4.5 \uC5D0\uC11C \uC4F0\uC785\uB2C8\uB2E4)`) : slider("\uCDA9\uC2E4\uB3C4", v.fidelity, (n) => {
               v.fidelity = n;
             })
           ]
@@ -24393,7 +24422,7 @@ ${negative.value.trim()}
             file: String(v.file || ""),
             strength: Number(v.strength ?? 0.6),
             fidelity: Number(v.fidelity ?? 0.6),
-            mode: v.mode === "character&style" ? "character&style" : "character",
+            mode: CHARREF_MODES.includes(String(v.mode)) ? v.mode : "character",
             enabled: v.enabled !== false
           })).filter((v) => v.file);
           if (d.refMode === "vibe" || d.refMode === "charref") refMode = d.refMode;
@@ -28616,14 +28645,14 @@ ${negative.value.trim()}
       if (reconnectTimer) healthEl.appendChild(el("span", { class: "hint", text: "\uC7AC\uC2DC\uB3C4 \uC911" }));
     } else if (transport.versionGate) {
       healthEl.className = "status bad";
-      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.61"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
+      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.62"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
       const go = el("button", { class: "primary tiny", text: transport.versionGate.includes("\uBC31\uC5D4\uB4DC\uB97C \uC5C5\uB370\uC774\uD2B8") ? "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8\uB85C" : "\uC548\uB0B4 \uBCF4\uAE30" });
       go.addEventListener("click", () => setTab("settings"));
       healthEl.appendChild(go);
       healthEl.title = transport.versionGate;
     } else {
       healthEl.appendChild(el("span", { class: "hint", text: `\uBC31\uC5D4\uB4DC v${h.version}` }));
-      const behind = backendBehind("0.15.61", h.version, h.installKind);
+      const behind = backendBehind("0.15.62", h.version, h.installKind);
       if (behind) {
         const b = el("button", { class: "ghost tiny behindchip", text: "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694", title: behind });
         b.addEventListener("click", () => {
@@ -28724,7 +28753,7 @@ ${negative.value.trim()}
     document.body.appendChild(el("div", { class: "wrap" }, [
       el("header", {}, [
         el("h1", { html: ICON.app + "<span>Risu Hina</span>" }),
-        el("span", { class: "dim", text: "v0.15.61" }),
+        el("span", { class: "dim", text: "v0.15.62" }),
         healthEl,
         el("span", { class: "spacer" }),
         // 승인 / 반영 for the whole bot, from every tab (§1-76).
@@ -29086,6 +29115,6 @@ ${negative.value.trim()}
       });
     } catch {
     }
-    console.log(`[risu-hina] v${"0.15.61"} loaded`);
+    console.log(`[risu-hina] v${"0.15.62"} loaded`);
   })();
 })();

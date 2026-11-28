@@ -1,4 +1,6 @@
-# 06. Implementation status — as of 2026-11-17 (v0.15.61, Risu Hina)
+# 06. Implementation status — as of 2026-11-28 (v0.15.62, Risu Hina)
+
+## 0.15.62 (2026-11-28): §1-133 character reference on v5 (fidelity fixed at 1), one cost estimate, the style-only mode
 
 ## 0.15.61 (2026-11-17): §1-132 the Copilot device code is visible on a phone
 
