@@ -325,9 +325,20 @@ CHARREF_ANLAS = 5
 
 
 def supports_charref(model: str) -> bool:
-    """The per-model /encode-director service exists for v4.5 only: probing
-    v5 named a nonexistent host (docs/09 §7d)."""
-    return "diffusion-4-5" in model
+    """v4.5 since 2026-08-30; v5 since 2026-11-28 (docs/09 §7d-2) - on
+    2026-08-30 the v5 encoder host did not exist."""
+    return "diffusion-4-5" in model or "diffusion-5" in model
+
+
+def charref_fidelity_locked(model: str) -> bool:
+    """v5 refuses any fidelity but 1: `only supports fidelity 1
+    (director_reference_secondary_strength_values must be 0)` (docs/09 §7d-2)."""
+    return "diffusion-5" in model
+
+
+def charref_fidelity(model: str, fidelity: float) -> float:
+    """The fidelity actually sent. The card keeps its own value for v4.5."""
+    return 1.0 if charref_fidelity_locked(model) else float(fidelity)
 
 
 def build_parameters(prompt: str, negative: str, params: dict | None = None,
@@ -343,7 +354,7 @@ def build_parameters(prompt: str, negative: str, params: dict | None = None,
     CHARREF_BUCKETS size), mode, strength, fidelity} - the director reference,
     whose request shape is docs/09 §7d verbatim: descriptions are
     V4ConditionInput objects whose base_caption is the MODE
-    ("character" / "character&style"), information_extracted must be exactly
+    ("character" / "character&style" / "style"), information_extracted must be exactly
     1.0, the strengths field is `director_reference_strength_values` on the
     wire even though the PNG Comment echoes it back as `..._strengths`, and
     충실도 rides as `secondary_strength_values = 1 - fidelity`.

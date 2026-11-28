@@ -1223,7 +1223,9 @@ def h_studio_model_check(arg: dict) -> dict:
         raise ApiError(400, "model is required")
     try:
         return {"model": model, "exists": nai.exists(model),
-                "supportsVibe": nai.supports_vibe(model)}
+                "supportsVibe": nai.supports_vibe(model),
+                "supportsCharref": nai.supports_charref(model),
+                "charrefFidelityLocked": nai.charref_fidelity_locked(model)}
     except nai.NaiError as e:
         raise ApiError(502, str(e))
 
@@ -1259,7 +1261,7 @@ def h_studio_plan(arg: dict) -> dict:
         items = studio.plan(spec)
     except (studio.StudioError, assetrules.RuleError) as e:
         raise ApiError(400, str(e))
-    return {"items": items, "estimate": studio.estimate(spec, len(items)),
+    return {"items": items, "estimate": studio.estimate(spec, len(items), items),
             **({"styleGen": spec["styleGen"]} if spec.get("styleGen") else {})}
 
 

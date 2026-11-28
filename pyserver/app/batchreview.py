@@ -57,14 +57,15 @@ def prepare(specs: list[dict]) -> tuple[list[tuple[dict, list[dict]]], str, int]
                 "시드": list(dict.fromkeys(i.get("seed") for i in subset)),
                 "해상도": list(dict.fromkeys(f"{(i.get('size') or {}).get('width', (effective.get('params') or {}).get('width', 832))}×{(i.get('size') or {}).get('height', (effective.get('params') or {}).get('height', 1216))}" for i in subset)),
                 "저장 폴더": sorted({i["folder"] for i in subset}),
-                "레퍼런스": {kind: [{k: ("첨부 이미지" if k == "image" else v) for k, v in ref.items()} for ref in values] for kind, values in refs.items()},
+                "레퍼런스": {kind: [{k: ("첨부 이미지" if k == "image"
+                                         else f"1 (v5 고정 · 카드 값 {v})" if k == "fidelity" and kind == "charrefs"
+                                         and nai.charref_fidelity_locked(spec["model"]) else v)
+                                     for k, v in ref.items()} for ref in values] for kind, values in refs.items()},
             })
-        estimate_spec = {**spec, **{kind: list({json.dumps(r, sort_keys=True): r
-                         for i in items for r in i["referenceSpecs"][kind]}.values())
-                         for kind in ("vibes", "charrefs")}}
         reviews.append({"배치": len(reviews) + 1, "총 이미지": len(items), "모델": spec["model"],
                         "설정": groups, "생성 파라미터": spec.get("params") or {},
-                        "시드": spec.get("seed", "랜덤"), "예상 비용": studio.estimate(estimate_spec, len(items))["note"]})
+                        "시드": spec.get("seed", "랜덤"),
+                        "예상 비용": studio.estimate(spec, len(items), items)["note"]})
         prepared.append((spec, items))
         total += len(items)
     detail = json.dumps(reviews, ensure_ascii=False, indent=2)

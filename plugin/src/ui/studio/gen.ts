@@ -12,7 +12,8 @@ import { askName } from '../kit';
 import { state, type StudioJob } from '../../state';
 import { BackendError } from '../../transport';
 import { pickerRow, openListPicker, type PickerEntry } from '../pickers';
-import { S, hub, gen, persistGen, activeOf, spec, checkUnresolved, newCard, msg, styleSync } from './store';
+import { S, hub, gen, persistGen, activeOf, spec, checkUnresolved, newCard, msg, styleSync,
+         supportsCharref, supportsVibe, charrefFidelityLocked } from './store';
 import { assetChoice } from './asset-rules';
 
 let jobTimer: (() => void) | null = null;
@@ -177,9 +178,10 @@ export function openParamsDialog(): void {
     checkOut.textContent = '확인 중…';
     try {
       const r = await state.studio.modelCheck(modelInput.value.trim());
-      checkOut.textContent = r.exists
-        ? (r.supportsVibe ? '있음 · 레퍼런스 가능' : '있음 · 레퍼런스 불가(v5)')
-        : '그런 모델이 없습니다';
+      checkOut.textContent = !r.exists ? '그런 모델이 없습니다'
+        : r.supportsVibe && r.supportsCharref ? '있음 · 캐릭터 레퍼런스·바이브 가능'
+          : r.supportsCharref ? `있음 · 캐릭터 레퍼런스 가능${r.charrefFidelityLocked ? '(충실도 1 고정)' : ''} · 바이브 불가`
+            : r.supportsVibe ? '있음 · 바이브만 가능' : '있음 · 레퍼런스 불가';
     } catch (e) {
       checkOut.textContent = msg(e);
     } finally {
@@ -232,16 +234,26 @@ export function openParamsDialog(): void {
  * is 5 Anlas each, and a model that cannot take a reference skips it.
  */
 function refNote(): HTMLElement {
-  const v5 = !gen.model.includes('diffusion-4');
   const active = (S.cards.characters ?? []).filter((i) => i.enabled);
   const charrefN = active.reduce((n, i) => n + (i.charref ?? 0), 0);
   const vibeN = active.reduce((n, i) => n + (i.vibe ?? 0), 0);
-  const text = v5 && (charrefN + vibeN)
-    ? '레퍼런스는 카드대로 실리지만, v5 모델은 지원하지 않아 건너뜁니다 — 4.5 를 고르세요.'
-    : (charrefN + vibeN)
-      ? `레퍼런스는 카드대로 실립니다 — 캐릭터 ${charrefN}장 (장당 5 Anlas) · 바이브 ${vibeN}장 (인코딩 2 Anlas, 캐시 시 0)`
-      : '활성 캐릭터 카드에 레퍼런스가 없습니다 — 카드를 열어 이미지를 올려 두면 그대로 실립니다.';
-  return el('div', { class: 'hint', style: { marginBottom: '6px' }, text });
+  if (!(charrefN + vibeN)) {
+    return el('div', { class: 'hint', style: { marginBottom: '6px' },
+      text: '활성 캐릭터 카드에 레퍼런스가 없습니다 — 카드를 열어 이미지를 올려 두면 그대로 실립니다.' });
+  }
+  const parts: string[] = [];
+  if (charrefN) {
+    parts.push(supportsCharref(gen.model)
+      ? `캐릭터 ${charrefN}장 (생성 장당 5 Anlas${charrefFidelityLocked(gen.model) ? ' · v5 는 충실도 1 고정' : ''})`
+      : `캐릭터 ${charrefN}장 — 이 모델은 지원하지 않아 건너뜁니다`);
+  }
+  if (vibeN) {
+    parts.push(supportsVibe(gen.model)
+      ? `바이브 ${vibeN}장 (인코딩 2 Anlas, 캐시 시 0)`
+      : `바이브 ${vibeN}장 — v5 는 바이브를 지원하지 않아 건너뜁니다`);
+  }
+  return el('div', { class: 'hint', style: { marginBottom: '6px' },
+    text: `레퍼런스는 카드대로 실립니다 — ${parts.join(' · ')}` });
 }
 
 function numField(label: string, key: 'steps' | 'scale' | 'rescale' | 'width' | 'height'): HTMLElement {

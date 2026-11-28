@@ -75,7 +75,9 @@ Principles:
   character STYLE TAG text, while `preset.json` separately lists its reference images. Do not call
   the 832x1216 scene output itself a character reference. Before generating with a character,
   inspect both files (via studio_library/read_file): each enabled `charref` image has `mode`
-  (`character` or `character&style`), `strength` (0..1), and `fidelity` (0..1). Before sending,
+  (`character`, `character&style`, or `style` = painting style only), `strength` (0..1), and `fidelity` (0..1). Character
+  references work on v4.5 and v5; on a v5 model fidelity is always sent as 1 (NovelAI refuses any
+  other value) while the card keeps its stored value; v5 takes no vibe. Before sending,
   its PNG is fitted like NAIS: portrait 1024x1536, landscape 1536x1024, or square 1472x1472.
   "1.5x" means roughly 1.5x the PIXEL AREA of an 832x1216 scene, not 1.5x each dimension.
   Preserve these stored per-image settings and explain which references will ride with the card.
@@ -2729,6 +2731,7 @@ def build(model: Any = None) -> Agent[Deps]:
             items = []
             settings = []
             resolved_specs = []
+            ests: list[dict] = []
             for spec in specs:
                 spec.setdefault("charKey", ctx.deps.char_key)
                 # Style-saved generation settings fill the gaps (§1-77), so the
@@ -2740,12 +2743,18 @@ def build(model: Any = None) -> Agent[Deps]:
                                  **({"model": resolved.get("model")} if resolved.get("model") else {}),
                                  **({"params": resolved.get("params")} if resolved.get("params") else {}),
                                  **({"fromStyle": resolved["styleGen"]} if resolved.get("styleGen") else {})})
-                items.extend(studio.plan(resolved))
-            spec = resolved_specs[0] if resolved_specs else {}
+                planned = studio.plan(resolved)
+                items.extend(planned)
+                # Priced per spec: each has its own model and references.
+                ests.append(studio.estimate(resolved, len(planned), planned))
         except Exception as e:  # noqa: BLE001
             return f"계획을 세우지 못했습니다: {e}"
-        est = studio.estimate(spec, len(items))
-        lines = [(f"{len(specs)}개 사양, " if len(specs) > 1 else "") + f"{len(items)}장 · {est['note']}"]
+        if len(ests) == 1:
+            price = ests[0]["note"]
+        else:
+            price = (f"확정 비용 합계 {sum(e['anlasCertain'] for e in ests)} Anlas · "
+                     + " / ".join(f"사양{n + 1}: {e['note']}" for n, e in enumerate(ests)))
+        lines = [(f"{len(specs)}개 사양, " if len(specs) > 1 else "") + f"{len(items)}장 · {price}"]
         lines.append("실행 설정: " + json.dumps(settings, ensure_ascii=False))
         for i in items[:40]:
             lines.append(f"  {i['folder']}/{i['name']}  seed={i['seed']}  {i['prompt'][:70]}")

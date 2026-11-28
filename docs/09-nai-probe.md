@@ -349,7 +349,7 @@ in a PNG's `Comment`; the request shape differed in two places and the error mes
    straight out of generation, 1024×1024, 448×448 — is a 400 from an internal encoder
    ("Error encoding v4 director references: non-200 response: 400"). Both buckets measured 200.
    A data: URL is a 500 (parsed, refused); metadata-stripped vs NAI-metadata PNG made no difference.
-5. **v4.5 only.** On `nai-diffusion-5-full` the backend's own error names the architecture:
+5. **v4.5 only (superseded 2026-11-28, see §7d-2).** On `nai-diffusion-5-full` the backend's own error names the architecture:
    `Post "http://invalid.prod-ai.svc.cluster.local:8081/encode-director": ... no such host` — the
    per-model internal `/encode-director` service does not exist for v5. (That 400-vs-hostname
    difference is also how we know the 4.5 encoder is real and our earlier images were the problem.)
@@ -368,6 +368,24 @@ The accepted request, in full (only the director_* keys differ from §3's set):
 }
 ```
 
+### 7d-2. v5 takes the director reference now — measured 2026-11-28
+
+Fact 5 above no longer holds. Same probe (`probe_nai.py --charref <portrait> --model
+nai-diffusion-5-full`, prompt `1girl, standing`), the reference fitted to 1024×1536:
+
+| request | answer | Anlas |
+|---|---|---|
+| `character&style`, fidelity 0.6 (`secondary_strength_values [0.4]`) | **400** `Validation error: model nai-diffusion-5-full only supports fidelity 1 (director_reference_secondary_strength_values must be 0)` | 0 |
+| `character&style`, fidelity 1 (`[0.0]`) | 200 — character and painting style both carried | 5 |
+| `character`, fidelity 1 | 200 — the character carried, the style did not | 5 |
+| `style`, fidelity 1 | 200 — the style carried, a different character | 5 |
+| `encode-vibe` on v5 | 400 `This model does not support vibe transfer through this endpoint` | 0 |
+
+So on v5: the reference works in all three modes, **fidelity is fixed at 1**, the price is
+the same 5 Anlas per carrying image, and vibe is still out. The studio sends fidelity 1 on a
+v5 model whatever the card holds (the card keeps its value for v4.5) and locks the slider on
+screen. A watermark in the reference image was reproduced almost verbatim in all three results.
+
 **Fidelity and the mode caption — measured 2026-08-30 (second run), cross-checked against the reference tool.**
 The reference tool (its public source) carries real NovelAI web captures (`tests/fixtures/nai-web-charref.json`,
 2026-07-05) asserting: the UI's 충실도(fidelity) slider is sent as
@@ -383,6 +401,9 @@ Re-probed live here (`--charref … --fidelity 0.6 --charref-mode character`):
 
 the reference tool's enum also lists `style` / `costume` / `delta` as caption values read from the web bundle;
 only `character&style` (their capture) and `character` (ours) are verified by a response.
+2026-11-28: `style` is verified too, on v5 (§7d-2) and on `nai-diffusion-4-5-full` at fidelity 0.6
+(200, 5 Anlas, echoed `base_caption: "style"`, the painting style carried and the character did
+not). The card editor offers all three; `costume` / `delta` remain unmeasured.
 
 Unmeasured still: whether a free-text description caption steers the output semantically (K4 was a
 200; quality not compared), and multi-reference behaviour (all arrays must be the same length, so the

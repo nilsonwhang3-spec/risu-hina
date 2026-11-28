@@ -186,19 +186,6 @@ def start(spec: dict, *, planned_items: list[dict] | None = None) -> dict:
     if not items:
         raise studio.StudioError("만들 이미지가 없습니다")
 
-    # The estimate sees the union of the cards' references (the encodes it
-    # names are per distinct image, which the run-time cache guarantees).
-    model = str(spec.get("model") or "")
-    est = dict(spec)
-    if not est.get("vibes") and not est.get("charrefs"):
-        union = sorted({c for i in items for c in (i.get("characters") or [])}) \
-            or [str(c) for c in spec.get("characters") or []]
-        vibes, charrefs = studio.refs_for_characters(union)
-        if vibes and nai.supports_vibe(model):
-            est["vibes"] = vibes
-        if charrefs and nai.supports_charref(model):
-            est["charrefs"] = charrefs
-
     job_id = "job_" + uuid.uuid4().hex[:12]
     now = db.now()
     payload = {"spec": spec, "items": items, "done": 0, "total": len(items),
@@ -210,7 +197,7 @@ def start(spec: dict, *, planned_items: list[dict] | None = None) -> dict:
     threading.Thread(target=_run, args=(job_id,), daemon=True,
                      name=f"studio-{job_id}").start()
     return {"jobId": job_id, "total": len(items),
-            "estimate": studio.estimate(est, len(items)),
+            "estimate": studio.estimate(spec, len(items), items),
             "items": [{"name": i["name"], "scene": i.get("scene", ""),
                        "cast": i.get("cast", "")} for i in items],
             # References a scene names but no fragment collection provides.
@@ -361,7 +348,8 @@ def _run_locked(job_id: str) -> None:
                         charrefs.append({"image": charref_cache[path],
                                          "mode": str(ref.get("mode") or "character"),
                                          "strength": float(ref.get("strength", 0.6)),
-                                         "fidelity": float(ref.get("fidelity", 0.6))})
+                                         "fidelity": nai.charref_fidelity(
+                                             model, float(ref.get("fidelity", 0.6)))})
                     except Exception as e:  # noqa: BLE001
                         bad_refs.add(f"{path.split('/')[-1]}: {e}")
         return vibes, charrefs

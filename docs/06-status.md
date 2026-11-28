@@ -42,6 +42,25 @@
 
 ## 0.15.41 (2026-10-11): §1-103~105 shared snapshots, image store, proposal progress, 새 대화, workspace speed, renamed bot folders
 
+## §1-133 (2026-11-28): character reference on v5 (fidelity fixed at 1), one cost estimate, the style-only mode
+
+- **Request (user):** NovelAI updated the v5 character & style reference — check it from Risu Hina; then lock 충실도
+  to 1 on screen for v5, price it in the estimate, and add the style-only mode.
+- **Measured (docs/09 §7d-2):** v5 now takes the director reference in all three modes (`character`,
+  `character&style`, `style`), 5 Anlas per carrying image, but refuses any fidelity but 1 (`400 ... only supports
+  fidelity 1`). Vibe is still refused on v5. `style` also measured on v4.5 (200, fidelity 0.6).
+- **Before:** `nai.supports_charref` was v4.5-only, so a v5 batch silently dropped every character reference with
+  a note; the estimate was worked out three ways (plan / approval sheet / job) and disagreed — the plan ignored card
+  references, the approval sheet priced v5 references that would be skipped, and a charref was priced for every
+  image of the batch even when one item carried it.
+- **Fix:** `supports_charref` covers v5; `nai.charref_fidelity(model, f)` sends 1 on v5 (the card keeps its value
+  for v4.5); `studio.estimate(spec, images, items)` is the one price — per item's own references, per carrying
+  image, unsupported references skipped and said so, the v5 fidelity rule named. `/studio/model-check` returns
+  `supportsCharref` / `charrefFidelityLocked`. Panel: the 충실도 slider shows `1.00 · v5 고정` (disabled) under a
+  v5 model; the request-settings note and model check say what rides; the card mode select gains 스타일.
+- **Verified:** on the test server, a v5 batch with a card at fidelity 0.7 cost exactly 5 Anlas and the PNG
+  Comment echoed `director_reference_secondary_strengths [0.0]`, strength 0.8, mode `character`.
+
 ## §1-132 (2026-11-17): the Copilot device code is visible on a phone
 
 - **Report:** after 0.15.60, the Copilot login screen was hard to see on mobile.

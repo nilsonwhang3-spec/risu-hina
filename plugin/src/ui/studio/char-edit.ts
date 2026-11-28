@@ -18,7 +18,7 @@ import { el, clear, armed } from '../dom';
 import { attachHilite } from '../hilite';
 import { state } from '../../state';
 import { blobUrl } from '../blobimg';
-import { S, hub, msg, cardStem, renameCardFile, fragKeys } from './store';
+import { S, hub, msg, cardStem, renameCardFile, fragKeys, gen, charrefFidelityLocked } from './store';
 import { splitFront, joinFront } from './stylefile';
 import { editorHead } from './editors';
 
@@ -42,7 +42,11 @@ export function drawCharacterEditor(dir: string): void {
 
 interface RefEntry { file: string; strength: number; informationExtracted: number; enabled: boolean; bad?: string }
 interface CharRefEntry { file: string; strength: number; fidelity: number;
-                         mode: 'character' | 'character&style'; enabled: boolean; bad?: string }
+                         mode: CharRefMode; enabled: boolean; bad?: string }
+/** The base_caption NovelAI reads as the mode; all three measured on v4.5 and
+ * v5 (docs/09 §7d-2). */
+type CharRefMode = 'character' | 'character&style' | 'style';
+const CHARREF_MODES: readonly CharRefMode[] = ['character', 'character&style', 'style'];
 
 const BUCKETS = [[1024, 1536], [1536, 1024], [1472, 1472]] as const;
 
@@ -134,9 +138,15 @@ export function characterEditor(dir: string, opts: CharEditorOpts = {}): HTMLEle
   };
 
   /** A 0..1 slider with its value beside it - dragging, not typing. */
-  const slider = (label: string, value: number, onChange: (n: number) => void): HTMLElement => {
+  const slider = (label: string, value: number, onChange: (n: number) => void,
+                  lockedWhy = ''): HTMLElement => {
     const i = el('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(value) }) as HTMLInputElement;
-    const v = el('span', { class: 'hint refval', text: value.toFixed(2) });
+    const v = el('span', { class: 'hint refval', text: value.toFixed(2) + (lockedWhy ? ' · v5 고정' : '') });
+    if (lockedWhy) {
+      i.disabled = true;
+      i.title = lockedWhy;
+      v.title = lockedWhy;
+    }
     i.addEventListener('input', () => {
       const n = Math.min(1, Math.max(0, Number(i.value)));
       v.textContent = n.toFixed(2);
@@ -188,9 +198,10 @@ export function characterEditor(dir: string, opts: CharEditorOpts = {}): HTMLEle
       charrefList.appendChild(el('div', { class: 'hint', text: '레퍼런스 이미지가 없습니다.' }));
     }
     charrefs.forEach((v, i) => {
-      const mode = el('select', { title: '캐릭터만 가져올지, 그림체까지 가져올지' }) as HTMLSelectElement;
+      const mode = el('select', { title: '캐릭터만, 캐릭터와 그림체, 또는 그림체만 가져옵니다' }) as HTMLSelectElement;
       mode.appendChild(el('option', { value: 'character', text: '캐릭터' }));
       mode.appendChild(el('option', { value: 'character&style', text: '캐릭터&스타일' }));
+      mode.appendChild(el('option', { value: 'style', text: '스타일' }));
       mode.value = v.mode;
       mode.addEventListener('change', () => { v.mode = mode.value as CharRefEntry['mode']; });
       charrefList.appendChild(refCard(v.file, v.enabled, v.bad,
@@ -199,7 +210,11 @@ export function characterEditor(dir: string, opts: CharEditorOpts = {}): HTMLEle
         async () => { await refit(v); drawCharrefs(); },
         [mode,
          slider('강도', v.strength, (n) => { v.strength = n; }),
-         slider('충실도', v.fidelity, (n) => { v.fidelity = n; })]));
+         // v5 refuses any fidelity but 1 (docs/09 §7d-2). The card's own
+         // value stays untouched for v4.5; only what is shown and sent is 1.
+         charrefFidelityLocked(gen.model)
+           ? slider('충실도', 1, () => { /* locked */ }, `v5 모델은 충실도 1 만 받습니다 — 1 로 고정해 보냅니다 (카드에 저장된 값 ${v.fidelity.toFixed(2)} 은 4.5 에서 쓰입니다)`)
+           : slider('충실도', v.fidelity, (n) => { v.fidelity = n; })]));
     });
   };
 
@@ -474,7 +489,7 @@ export function characterEditor(dir: string, opts: CharEditorOpts = {}): HTMLEle
         charrefs = (d.charref ?? []).map((v) => ({
           file: String(v.file || ''), strength: Number(v.strength ?? 0.6),
           fidelity: Number(v.fidelity ?? 0.6),
-          mode: v.mode === 'character&style' ? 'character&style' as const : 'character' as const,
+          mode: (CHARREF_MODES as readonly string[]).includes(String(v.mode)) ? v.mode as CharRefMode : 'character',
           enabled: v.enabled !== false,
         })).filter((v) => v.file);
         // Same inference the backend applies: an explicit refMode wins, an

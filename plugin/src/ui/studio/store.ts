@@ -199,6 +199,13 @@ export function persistGen(): void {
   try { localStorage.setItem(GEN_KEY, JSON.stringify(gen)); } catch { /* fine */ }
 }
 
+/** Mirrors nai.py: v4.5 and v5 take a character reference, v5 only at
+ * fidelity 1, and only v4.5 takes a vibe (docs/09 §7, §7d-2). */
+export const supportsCharref = (model: string): boolean =>
+  model.includes('diffusion-4-5') || model.includes('diffusion-5');
+export const charrefFidelityLocked = (model: string): boolean => model.includes('diffusion-5');
+export const supportsVibe = (model: string): boolean => model.includes('diffusion-4');
+
 /**
  * The request settings belong to the active style (§1-77, user): the style is
  * loaded into them like its prompt is loaded into the prompt fields, and an

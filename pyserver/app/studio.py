@@ -2135,24 +2135,75 @@ def emotion_check(char_key: str, preset: str = "") -> dict:
     }
 
 
-def estimate(spec: dict, images: int) -> dict:
+def estimate(spec: dict, images: int, items: list[dict] | None = None) -> dict:
     """What a batch will cost, said before it runs.
 
     Generation was free throughout the probe, but that is an Opus entitlement
     and not a property of the API, so this never claims free - it names what is
     certainly charged and leaves the rest to the before/after reading.
+
+    The ONE place the price is worked out, so the plan, the approval sheet and
+    the job agree. It prices what the run will actually send: explicit
+    `vibes`/`charrefs` on the spec, else each item's own cards (an item's
+    `referenceSpecs`, or its characters' cards); a reference the model cannot
+    take is skipped at run time, so it is not priced either. A charref costs
+    5 Anlas per image that CARRIES one, not per image of the batch.
     """
-    encodes = len([v for v in (spec.get("vibes") or []) if not v.get("cached")])
-    charref = bool(spec.get("charrefs"))
-    certain = encodes * 2 + (nai.CHARREF_ANLAS * images if charref else 0)
+    model = str(spec.get("model") or "").strip() or nai.DEFAULT_MODEL
+    explicit_v = spec.get("vibes") or []
+    explicit_c = spec.get("charrefs") or []
+    cache: dict[tuple, tuple[list[dict], list[dict]]] = {}
+
+    def refs_of(chars: list) -> tuple[list[dict], list[dict]]:
+        key = tuple(str(c) for c in chars if isinstance(c, str))
+        if key not in cache:
+            cache[key] = refs_for_characters(list(key))
+        return cache[key]
+
+    per_image: list[tuple[list[dict], list[dict]]] = []
+    if items:
+        for it in items:
+            if "referenceSpecs" in it:
+                v, c = it["referenceSpecs"].get("vibes") or [], it["referenceSpecs"].get("charrefs") or []
+            else:
+                chars = it.get("characters")
+                if chars is None:
+                    chars = spec.get("characters") or []
+                v, c = refs_of(chars)
+            per_image.append((explicit_v or v, explicit_c or c))
+    else:
+        v, c = (explicit_v, explicit_c) if (explicit_v or explicit_c) \
+            else refs_of(spec.get("characters") or [])
+        per_image = [(explicit_v or v, explicit_c or c)] * images
+
+    vibe_ok = nai.supports_vibe(model)
+    charref_ok = nai.supports_charref(model)
+    # Encodes are per distinct image (the run-time cache guarantees that).
+    vibe_keys = {(str(r.get("path") or id(r)), float(r.get("informationExtracted", 1.0)))
+                 for v, _ in per_image for r in v if not r.get("cached")}
+    encodes = len(vibe_keys) if vibe_ok else 0
+    charref_images = sum(1 for _, c in per_image if c) if charref_ok else 0
+    skipped = [kind for kind, ok, has in (
+        ("바이브", vibe_ok, any(v for v, _ in per_image)),
+        ("캐릭터 레퍼런스", charref_ok, any(c for _, c in per_image))) if has and not ok]
+
+    certain = encodes * 2 + nai.CHARREF_ANLAS * charref_images
     note = ("생성 비용은 구독 등급에 따라 다릅니다 (Opus 는 0). "
             "레퍼런스 인코딩은 회당 2 Anlas 로 확정입니다.")
-    if charref:
-        note += f" 캐릭터 레퍼런스는 장당 {nai.CHARREF_ANLAS} Anlas 가 확정으로 나갑니다 (Opus 포함)."
+    if encodes:
+        note += f" 바이브 인코딩 {encodes}회 = {encodes * 2} Anlas (캐시된 것은 0)."
+    if charref_images:
+        note += (f" 캐릭터 레퍼런스는 장당 {nai.CHARREF_ANLAS} Anlas 가 확정으로 나갑니다 (Opus 포함)"
+                 f" — {charref_images}장 = {nai.CHARREF_ANLAS * charref_images} Anlas.")
+        if nai.charref_fidelity_locked(model):
+            note += " v5 는 충실도 1 만 받으므로 카드 값과 무관하게 1 로 보냅니다."
+    if skipped:
+        note += f" {model} 은 {'·'.join(skipped)}를 지원하지 않아 빼고 생성합니다 (비용에서도 제외)."
     note += " 배치 전후 잔량을 대조해 실제 차액을 보고합니다."
     return {
         "images": images,
         "vibeEncodes": encodes,
+        "charrefImages": charref_images,
         "anlasCertain": certain,
         "note": note,
     }

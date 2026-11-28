@@ -719,8 +719,12 @@ check("no centers means no captions with coords", all(not cc["centers"] for cc i
 print("\ntest_character_reference")
 from app import nai  # noqa: E402
 
-check("charref is v4.5 only", nai.supports_charref("nai-diffusion-4-5-full")
-      and not nai.supports_charref("nai-diffusion-5-full"))
+check("charref works on v4.5 and v5 (docs/09 §7d-2)",
+      nai.supports_charref("nai-diffusion-4-5-full") and nai.supports_charref("nai-diffusion-5-full")
+      and nai.supports_charref("nai-diffusion-5-curated") and not nai.supports_charref("nai-diffusion-3"))
+check("v5 sends fidelity 1 whatever the card says; v4.5 keeps the card's value",
+      nai.charref_fidelity("nai-diffusion-5-full", 0.6) == 1.0
+      and nai.charref_fidelity("nai-diffusion-4-5-full", 0.6) == 0.6)
 bucket = studio.make_mask(1024, 1536, [])
 square_bucket = studio.make_mask(1472, 1472, [])
 wrong = studio.make_mask(1024, 1024, [])
@@ -748,6 +752,9 @@ check("the director request shape is 7d verbatim",
 check("충실도 rides as secondary = 1 - fidelity",
       p["director_reference_secondary_strength_values"] == [0.75],
       str(p.get("director_reference_secondary_strength_values")))
+check("the style-only mode rides as its own caption",
+      nai.build_parameters("x", "", {}, None, [{"image": "A", "mode": "style"}])
+      ["director_reference_descriptions"][0]["caption"]["base_caption"] == "style")
 check("the mode defaults to character",
       nai.build_parameters("x", "", {}, None, [{"image": "A"}])
       ["director_reference_descriptions"][0]["caption"]["base_caption"] == "character")
@@ -755,6 +762,26 @@ check("the mode defaults to character",
 est = studio.estimate({"charrefs": [{"path": "x"}]}, 3)
 check("a charref batch names its certain cost", est["anlasCertain"] == 15
       and "5 Anlas" in est["note"], json.dumps(est, ensure_ascii=False)[:200])
+est = studio.estimate({"model": "nai-diffusion-5-full", "charrefs": [{"path": "x"}]}, 3)
+check("a v5 charref batch is priced too, and says fidelity is fixed at 1",
+      est["anlasCertain"] == 15 and est["charrefImages"] == 3 and "충실도 1" in est["note"],
+      json.dumps(est, ensure_ascii=False)[:300])
+est = studio.estimate({"model": "nai-diffusion-5-full",
+                       "vibes": [{"path": "x"}], "charrefs": [{"path": "y"}]}, 2)
+check("v5 skips the vibe and does not price it", est["vibeEncodes"] == 0
+      and est["anlasCertain"] == 10 and "바이브" in est["note"], json.dumps(est, ensure_ascii=False)[:300])
+# Per image that carries one: a mixed batch where only one item's card has a charref.
+mixed = [{"referenceSpecs": {"vibes": [], "charrefs": [{"path": "a"}]}},
+         {"referenceSpecs": {"vibes": [], "charrefs": []}},
+         {"referenceSpecs": {"vibes": [{"path": "v"}], "charrefs": []}},
+         {"referenceSpecs": {"vibes": [{"path": "v"}], "charrefs": []}}]
+est = studio.estimate({"model": "nai-diffusion-4-5-full"}, 4, mixed)
+check("charrefs are priced per carrying image, encodes per distinct vibe",
+      est["charrefImages"] == 1 and est["vibeEncodes"] == 1 and est["anlasCertain"] == 7,
+      json.dumps(est, ensure_ascii=False)[:300])
+est = studio.estimate({"model": "nai-diffusion-3"}, 4, mixed)
+check("a model with no charref support prices none", est["charrefImages"] == 0,
+      json.dumps(est, ensure_ascii=False)[:300])
 
 print("\ntest_quality_and_uc_merge")
 # The flags are metadata; the text is what acts (the reference tool web captures). Quality

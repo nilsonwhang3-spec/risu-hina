@@ -718,6 +718,8 @@ export interface PlannedImage {
 
 export interface BatchEstimate {
   images: number; vibeEncodes: number; anlasCertain: number; note: string;
+  /** Images that carry a character reference (5 Anlas each). */
+  charrefImages?: number;
 }
 
 export interface StudioJob {
@@ -755,7 +757,8 @@ class StudioFiles {
   }
 
   /** Does this model id exist? Free — the service is the list (docs/09 §5). */
-  async modelCheck(model: string): Promise<{ model: string; exists: boolean; supportsVibe: boolean }> {
+  async modelCheck(model: string): Promise<{ model: string; exists: boolean; supportsVibe: boolean;
+                                             supportsCharref?: boolean; charrefFidelityLocked?: boolean }> {
     return await transport.post('/studio/model-check', { model });
   }
 
