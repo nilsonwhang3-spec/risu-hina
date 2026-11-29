@@ -1,7 +1,7 @@
 //@name risu-hina
-//@display-name Risu Hina v0.15.62
+//@display-name Risu Hina v0.15.63
 //@api 3.0
-//@version 0.15.62
+//@version 0.15.63
 //@update-url https://raw.githubusercontent.com/nilsonwhang3-spec/risu-hina/master/plugin/Risu.Hina.Plugin.js
 //@author Risu Hina
 
@@ -284,7 +284,7 @@
           this.tokenSafe = true;
           this.lastHealth = body;
           this.probeInfo = "";
-          this.gate = versionGate("0.15.62", String(body.version || ""));
+          this.gate = versionGate("0.15.63", String(body.version || ""));
           return body;
         }
         /** Why ordinary calls are refused right now (version mismatch), or ''. */
@@ -5603,8 +5603,14 @@ name: ${nm}
           await transport.post("/permits/decide", { id, allow, always });
         }
         // --- skills ---------------------------------------------------------------
-        async syncSkills() {
-          return await transport.post("/skills/sync", { confirmOverwrite: true });
+        /** The bundled skills of the latest release (or this server) against what
+         * is installed (§1-134). Read-only. */
+        async skillBundle(source, refresh3 = false) {
+          return await transport.get("/skills/bundle", { source, refresh: refresh3 ? "1" : void 0 });
+        }
+        /** Install the chosen bundled skills; `items` carry the hash the listing showed. */
+        async applySkillBundle(source, tag, items5) {
+          return await transport.post("/skills/bundle/apply", { source, tag, items: items5 });
         }
         async skills() {
           return await transport.get("/skills");
@@ -8315,6 +8321,13 @@ label.field.row > span { display: inline; margin: 0; color: inherit; font-size: 
 .badge.ok { color: #10b981; border-color: rgba(16,185,129,.5); }
 .badge.warn { color: #f59e0b; border-color: rgba(245,158,11,.5); }
 .badge.err { color: #ef4444; border-color: rgba(239,68,68,.5); }
+/* \uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8: glows with a count while bundled skills can be updated (\xA71-134). */
+.skillupdate.hasupdate { color: #10b981; border-color: #10b981; font-weight: 700;
+  animation: skillupd-glow 2.4s ease-in-out infinite; }
+.skillupdate .updcount { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px;
+  background: #10b981; color: #04150f; font-size: 11px; line-height: 18px; text-align: center; }
+@keyframes skillupd-glow { 0%, 100% { box-shadow: 0 0 0 0 #10b98100; } 50% { box-shadow: 0 0 0 5px #10b98155, 0 0 12px #10b98166; } }
+@media (prefers-reduced-motion: reduce) { .skillupdate.hasupdate { animation: none; box-shadow: 0 0 0 2px #10b98155; } }
 
 .empty { padding: 36px 20px; text-align: center; color: var(--textcolor2, #79839a); }
 pre.mono {
@@ -18306,28 +18319,47 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         previewBtn.disabled = false;
       }
     });
-    const syncBtn = el("button", { class: "ghost", text: "\uC11C\uBC84 \uAE30\uBCF8 \uC2A4\uD0AC\uACFC \uB3D9\uAE30\uD654" });
-    armed(syncBtn, "\uC11C\uBC84 \uAE30\uBCF8 \uC2A4\uD0AC\uACFC \uB3D9\uAE30\uD654", "\uD3B8\uC9D1 \uB0B4\uC6A9\uC744 \uB36E\uC5B4\uC4F0\uACE0 \uB3D9\uAE30\uD654", async () => {
-      if (syncBtn.disabled) return;
-      syncBtn.disabled = true;
-      syncBtn.textContent = "\uB3D9\uAE30\uD654 \uC911\u2026";
-      try {
-        const result = await state.syncSkills();
-        await refresh3();
-        say(`\uC2A4\uD0AC \uB3D9\uAE30\uD654 \uC644\uB8CC: ${result.updated}\uAC1C \uAC31\uC2E0, ${result.created}\uAC1C \uCD94\uAC00. \uB2E4\uC74C \uC5D0\uC774\uC804\uD2B8 \uC2E4\uD589\uBD80\uD130 \uC801\uC6A9\uB429\uB2C8\uB2E4.`, "ok");
-      } catch (e) {
-        say("\uC2A4\uD0AC \uB3D9\uAE30\uD654\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg18(e), "err");
-      } finally {
-        syncBtn.disabled = false;
-        syncBtn.textContent = "\uC11C\uBC84 \uAE30\uBCF8 \uC2A4\uD0AC\uACFC \uB3D9\uAE30\uD654";
-      }
+    const updateBtn = el("button", {
+      class: "ghost skillupdate",
+      text: "\uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8",
+      title: "\uC911\uC559 \uC800\uC7A5\uC18C \uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4\uC758 \uAE30\uBCF8 \uC2A4\uD0AC\uACFC \uBE44\uAD50\uD574 \uACE0\uB978 \uAC83\uB9CC \uBC1B\uC2B5\uB2C8\uB2E4"
     });
-    const advanced = el("details", { style: { marginTop: "12px" } }, [
-      el("summary", { text: "\uACE0\uAE09 \xB7 \uC2A4\uD0AC \uB3D9\uAE30\uD654" }),
-      el("p", { class: "hint", text: "\uC5F0\uACB0\uB41C \uC11C\uBC84\uC5D0 \uD3EC\uD568\uB41C \uAE30\uBCF8 \uC2A4\uD0AC\uB9CC \uB2E4\uC2DC \uBC1B\uC544 \uC801\uC6A9\uD569\uB2C8\uB2E4. \uC11C\uBC84 \uD504\uB85C\uADF8\uB7A8\uC744 \uC5C5\uB370\uC774\uD2B8\uD558\uB294 \uAE30\uB2A5\uC740 \uC544\uB2D9\uB2C8\uB2E4." }),
-      el("p", { class: "notice warn", text: "\uC8FC\uC758: \uAE30\uBCF8 \uC2A4\uD0AC\uC5D0 \uC9C1\uC811 \uD3B8\uC9D1\uD55C \uBCF8\uBB38\xB7\uC124\uBA85\xB7\uAE30\uBCF8 \uCC38\uC870 \uD30C\uC77C\xB7\uC2A4\uD06C\uB9BD\uD2B8\uB294 \uC11C\uBC84 \uBC30\uD3EC\uBCF8\uC73C\uB85C \uB36E\uC5B4\uC368\uC838 \uC0AC\uB77C\uC9D1\uB2C8\uB2E4. \uD544\uC694\uD55C \uB0B4\uC6A9\uC740 \uBA3C\uC800 \uB530\uB85C \uBCF4\uAD00\uD574 \uC8FC\uC138\uC694. \uC9C1\uC811 \uCD94\uAC00\uD55C \uBCC4\uB3C4 \uC2A4\uD0AC\uACFC \uD65C\uC131\uD654\xB7\uC0C1\uC2DC \uC801\uC6A9\xB7\uC815\uB82C \uC124\uC815\uC740 \uC720\uC9C0\uD569\uB2C8\uB2E4." }),
-      syncBtn
-    ]);
+    let updateSource = "release";
+    const checkUpdates = async () => {
+      let found = null;
+      for (const source of ["release", "server"]) {
+        try {
+          const listing = await state.skillBundle(source);
+          if (listing.items.some((i) => i.status === "new" || i.status === "update")) {
+            found = listing;
+            break;
+          }
+          if (source === "release") break;
+        } catch {
+        }
+      }
+      const pending3 = found ? found.items.filter((i) => i.status === "new" || i.status === "update") : [];
+      updateBtn.classList.toggle("hasupdate", pending3.length > 0);
+      clear(updateBtn);
+      updateBtn.appendChild(document.createTextNode("\uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8"));
+      if (found && pending3.length) {
+        updateSource = found.source;
+        updateBtn.appendChild(el("span", { class: "updcount", text: String(pending3.length) }));
+        updateBtn.title = `${found.source === "release" ? "\uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4" : "\uC774 \uC11C\uBC84"} ${found.tag} \uC5D0 \uBC1B\uC744 \uC2A4\uD0AC ${pending3.length}\uAC1C: ` + pending3.map((i) => i.name).join(", ");
+      } else {
+        updateSource = "release";
+        updateBtn.title = "\uC911\uC559 \uC800\uC7A5\uC18C \uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4\uC758 \uAE30\uBCF8 \uC2A4\uD0AC\uACFC \uBE44\uAD50\uD574 \uACE0\uB978 \uAC83\uB9CC \uBC1B\uC2B5\uB2C8\uB2E4";
+      }
+    };
+    updateBtn.addEventListener("click", () => openSkillUpdate(
+      async () => {
+        await refresh3();
+        void checkUpdates();
+      },
+      say,
+      updateSource
+    ));
+    void checkUpdates();
     void refresh3();
     opts.onMount?.(refresh3);
     return el("div", { class: "card" }, [
@@ -18336,12 +18368,150 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         "\uC790\uC8FC \uC2DC\uD0A4\uB294 \uC791\uC5C5\uC758 \uC808\uCC28\uB97C \uD3F4\uB354\uB85C \uB461\uB2C8\uB2E4. \uC774\uB984\uACFC \u201C\uC5B8\uC81C \uC4F0\uB294\uC9C0\u201D \uD55C \uC904\uB9CC \uD504\uB86C\uD504\uD2B8\uC5D0 \uC2E4\uB9AC\uACE0, \uC5D0\uC774\uC804\uD2B8\uB294 \uB9DE\uB294 \uC791\uC5C5\uC774 \uC624\uBA74 load_skill \uB85C \uBCF8\uBB38\uC744 \uBD88\uB7EC\uC635\uB2C8\uB2E4 \u2014 \uB300\uD654\uCC3D\uC5D0 \uD234 \uD638\uCD9C\uB85C \uBCF4\uC785\uB2C8\uB2E4."
       ]),
       listMount2,
-      el("div", { class: "row", style: { marginTop: "10px" } }, [addBtn, uploadBtn, previewBtn]),
+      el("div", { class: "row", style: { marginTop: "10px" } }, [addBtn, uploadBtn, previewBtn, updateBtn]),
       picker,
       budget,
-      advanced,
       out
     ]);
+  }
+  var BUNDLE_STATUS = {
+    new: { text: "\uC0C8 \uC2A4\uD0AC", cls: "ok", title: "\uC124\uCE58\uB418\uC5B4 \uC788\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4 \u2014 \uBC1B\uC73C\uBA74 \uC0C8\uB85C \uCD94\uAC00\uB429\uB2C8\uB2E4" },
+    current: { text: "\uCD5C\uC2E0", cls: "", title: "\uC124\uCE58\uB41C \uB0B4\uC6A9\uC774 \uC774 \uBC84\uC804\uACFC \uAC19\uC2B5\uB2C8\uB2E4" },
+    update: { text: "\uC5C5\uB370\uC774\uD2B8 \uC788\uC74C", cls: "ok", title: "\uC774 \uBC84\uC804\uACFC \uB2E4\uB974\uACE0, \uC9C1\uC811 \uACE0\uCE5C \uD754\uC801\uC740 \uC5C6\uC2B5\uB2C8\uB2E4" },
+    modified: {
+      text: "\uC9C1\uC811 \uC218\uC815\uB428",
+      cls: "warn",
+      title: "\uC124\uCE58\uB41C \uC2A4\uD0AC\uC744 \uC9C1\uC811 \uACE0\uCCE4\uC2B5\uB2C8\uB2E4 \u2014 \uC5C5\uB370\uC774\uD2B8\uD558\uBA74 \uBCF8\uBB38\xB7\uC124\uBA85\xB7\uAE30\uBCF8 \uD30C\uC77C\uC774 \uC774 \uBC84\uC804\uC73C\uB85C \uBC14\uB01D\uB2C8\uB2E4"
+    }
+  };
+  function openSkillUpdate(refreshCard, sayCard, initialSource = "release") {
+    let source = initialSource;
+    let listing = null;
+    const picked = /* @__PURE__ */ new Set();
+    const sourceSel = el("select");
+    sourceSel.appendChild(el("option", { value: "release", text: "\uC911\uC559 \uC800\uC7A5\uC18C \uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4", selected: source === "release" }));
+    sourceSel.appendChild(el("option", { value: "server", text: "\uC774 \uC11C\uBC84\uC5D0 \uD3EC\uD568\uB41C \uBC84\uC804", selected: source === "server" }));
+    const reload = el("button", { class: "ghost tiny", text: "\uB2E4\uC2DC \uD655\uC778" });
+    const head = el("div", { class: "hint", style: { margin: "6px 0" } });
+    const list2 = el("div");
+    const note = el("div");
+    const applyBtn3 = el("button", { class: "primary", text: "\uC120\uD0DD\uD55C \uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8" });
+    const allBtn = el("button", { class: "ghost tiny", text: "\uC5C5\uB370\uC774\uD2B8 \uAC00\uB2A5 \uBAA8\uB450 \uC120\uD0DD" });
+    const tell = (text2, kind = "") => {
+      clear(note);
+      if (text2) note.appendChild(el("div", { class: "notice " + kind, text: text2 }));
+    };
+    const syncApply = () => {
+      const n = picked.size;
+      applyBtn3.disabled = n === 0;
+      const risky = listing?.items.some((i) => picked.has(i.name) && i.status === "modified");
+      applyBtn3.textContent = n === 0 ? "\uC120\uD0DD\uD55C \uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8" : risky ? `${n}\uAC1C \uC5C5\uB370\uC774\uD2B8 (\uC9C1\uC811 \uACE0\uCE5C \uB0B4\uC6A9 \uB36E\uC5B4\uC500)` : `${n}\uAC1C \uC5C5\uB370\uC774\uD2B8`;
+      applyBtn3.classList.toggle("danger", !!risky);
+    };
+    const draw2 = () => {
+      clear(list2);
+      if (!listing) return;
+      const L = listing;
+      head.textContent = `${L.source === "release" ? "\uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4" : "\uC774 \uC11C\uBC84"} ${L.tag} \xB7 \uBC31\uC5D4\uB4DC v${L.backendVersion}`;
+      if (L.newerThanBackend) {
+        tell("\uC774 \uB9B4\uB9AC\uC2A4\uB294 \uC9C0\uAE08 \uBC31\uC5D4\uB4DC\uBCF4\uB2E4 \uC0C8 \uBC84\uC804\uC785\uB2C8\uB2E4. \uC0C8 \uC2A4\uD0AC\uC774 \uC544\uC9C1 \uC5C6\uB294 \uB3C4\uAD6C\uB97C \uC548\uB0B4\uD560 \uC218 \uC788\uC73C\uB2C8 \uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8\uB3C4 \uAD8C\uD569\uB2C8\uB2E4.", "warn");
+      }
+      for (const it of L.items) {
+        const st = BUNDLE_STATUS[it.status];
+        const box = el("input", { type: "checkbox" });
+        box.checked = picked.has(it.name);
+        box.disabled = it.status === "current";
+        box.addEventListener("change", () => {
+          if (box.checked) picked.add(it.name);
+          else picked.delete(it.name);
+          syncApply();
+        });
+        list2.appendChild(el("label", { class: "row", style: { alignItems: "flex-start", gap: "8px", margin: "6px 0" } }, [
+          box,
+          el("div", { class: "grow" }, [
+            el("div", {}, [
+              el("b", { text: it.name }),
+              " ",
+              el("span", { class: "badge " + st.cls, text: st.text, title: st.title }),
+              it.slug && !it.enabled ? el("span", { class: "badge", text: "\uAEBC\uC9D0", title: "\uAEBC \uB454 \uC2A4\uD0AC\uC740 \uBC1B\uC544\uB3C4 \uAEBC\uC9C4 \uCC44\uB85C \uC788\uC2B5\uB2C8\uB2E4" }) : ""
+            ]),
+            el("div", { class: "hint dim", text: it.description })
+          ])
+        ]));
+      }
+      syncApply();
+    };
+    const load = async (refresh3 = false) => {
+      reload.disabled = true;
+      applyBtn3.disabled = true;
+      clear(list2);
+      tell("");
+      list2.appendChild(el("div", { class: "hint", text: source === "release" ? "\uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4\uB97C \uD655\uC778\uD558\uB294 \uC911\u2026" : "\uC77D\uB294 \uC911\u2026" }));
+      try {
+        listing = await state.skillBundle(source, refresh3);
+        picked.clear();
+        for (const it of listing.items) if (it.status === "new" || it.status === "update") picked.add(it.name);
+        draw2();
+        const todo = listing.items.filter((i) => i.status !== "current").length;
+        if (!todo) tell("\uBAA8\uB4E0 \uAE30\uBCF8 \uC2A4\uD0AC\uC774 \uC774 \uBC84\uC804\uACFC \uAC19\uC2B5\uB2C8\uB2E4.", "ok");
+      } catch (e) {
+        listing = null;
+        clear(list2);
+        tell(msg18(e), "err");
+      } finally {
+        reload.disabled = false;
+      }
+    };
+    sourceSel.addEventListener("change", () => {
+      source = sourceSel.value;
+      void load();
+    });
+    reload.addEventListener("click", () => void load(true));
+    allBtn.addEventListener("click", () => {
+      for (const it of listing?.items ?? []) if (it.status === "new" || it.status === "update") picked.add(it.name);
+      draw2();
+    });
+    let confirmRisky = false;
+    applyBtn3.addEventListener("click", async () => {
+      if (!listing || !picked.size) return;
+      const chosen = listing.items.filter((i) => picked.has(i.name));
+      if (chosen.some((i) => i.status === "modified") && !confirmRisky) {
+        confirmRisky = true;
+        applyBtn3.textContent = "\uD55C \uBC88 \uB354 \uB204\uB974\uBA74 \uC9C1\uC811 \uACE0\uCE5C \uB0B4\uC6A9\uC744 \uB36E\uC5B4\uC501\uB2C8\uB2E4";
+        setTimeout(() => {
+          confirmRisky = false;
+          syncApply();
+        }, 4e3);
+        return;
+      }
+      confirmRisky = false;
+      applyBtn3.disabled = true;
+      applyBtn3.textContent = "\uC5C5\uB370\uC774\uD2B8 \uC911\u2026";
+      try {
+        const r = await state.applySkillBundle(
+          listing.source,
+          listing.tag,
+          chosen.map((i) => ({ name: i.name, hash: i.hash }))
+        );
+        const text2 = `${r.tag} \uC2A4\uD0AC ${r.applied.length}\uAC1C\uB97C \uBC1B\uC558\uC2B5\uB2C8\uB2E4 (\uAC31\uC2E0 ${r.updated} \xB7 \uCD94\uAC00 ${r.created}). \uB2E4\uC74C \uC5D0\uC774\uC804\uD2B8 \uC2E4\uD589\uBD80\uD130 \uC801\uC6A9\uB429\uB2C8\uB2E4.`;
+        await refreshCard();
+        sayCard(text2, "ok");
+        await load();
+        tell(text2, "ok");
+      } catch (e) {
+        tell("\uC5C5\uB370\uC774\uD2B8\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg18(e), "err");
+        syncApply();
+      }
+    });
+    modal("\uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8", el("div", {}, [
+      el("p", { class: "hint", text: "\uAE30\uBCF8 \uC2A4\uD0AC\uC744 \uC911\uC559 \uC800\uC7A5\uC18C \uB9B4\uB9AC\uC2A4\uC758 \uBC84\uC804\uACFC \uBE44\uAD50\uD569\uB2C8\uB2E4. \uACE0\uB978 \uC2A4\uD0AC\uB9CC \uBC1B\uACE0, \uCF1C\uAE30/\uB044\uAE30\xB7\uC0C1\uC2DC \uC801\uC6A9\xB7\uC21C\uC11C\uC640 \uC9C1\uC811 \uCD94\uAC00\uD55C \uC2A4\uD0AC\uC740 \uADF8\uB300\uB85C \uB461\uB2C8\uB2E4. \uC11C\uBC84 \uD504\uB85C\uADF8\uB7A8\uC740 \uBC14\uB00C\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4." }),
+      el("div", { class: "row" }, [sourceSel, reload, allBtn]),
+      head,
+      note,
+      list2,
+      el("div", { class: "row", style: { marginTop: "10px" } }, [applyBtn3])
+    ]), { wide: true });
+    void load();
   }
   async function openEditor2(id, refresh3, say, caps) {
     let skill = null;
@@ -18791,7 +18961,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       diag = null;
     }
     const backend = diag ? `v${String(diag["version"] ?? "?")}` : `\uC5F0\uACB0 \uC548 \uB428 (${state.connectError || "\uC751\uB2F5 \uC5C6\uC74C"})`;
-    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.15.62"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
+    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.15.63"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
     const health = state.health ?? {};
     lines.push("\uD658\uACBD: " + [
       `RisuAI ${transport.hostPlatform || "?"}`,
@@ -18915,10 +19085,10 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           return;
         }
         if (!r.newer) {
-          const mismatch = r.current !== "0.15.62";
+          const mismatch = r.current !== "0.15.63";
           const ahead = r.ahead ?? (!!r.latest && r.latest !== r.current);
           say(
-            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.62"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
+            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.63"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
             mismatch || ahead ? "" : "ok"
           );
           return;
@@ -19011,7 +19181,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const server = await state.diagnostics();
         const report = {
           plugin: {
-            version: "0.15.62",
+            version: "0.15.63",
             platform: transport.hostPlatform,
             route: transport.routeKind,
             tokenAttached: transport.tokenAttached,
@@ -19817,6 +19987,29 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     return e instanceof Error ? e.message : String(e);
   }
 
+  // src/ui/v5usage.ts
+  function duration(sec) {
+    if (sec < 90) return `${Math.round(sec)}\uCD08`;
+    if (sec < 5400) return `${Math.round(sec / 60)}\uBD84`;
+    if (sec < 172800) return `${Math.round(sec / 3600)}\uC2DC\uAC04`;
+    return `${Math.round(sec / 86400)}\uC77C`;
+  }
+  function v5UsageText(a) {
+    return `v5 \uB0A8\uC740 ${a.usagePercent ?? "?"}%`;
+  }
+  function v5UsageTitle(a) {
+    const parts = [`NovelAI v5 \uB0A8\uC740 \uC0AC\uC6A9\uB7C9 ${a.usagePercent ?? "?"}% \u2014 v5 \uC774\uBBF8\uC9C0\uB97C \uB9CC\uB4E4 \uB54C\uB9C8\uB2E4 \uC904\uC5B4\uB4ED\uB2C8\uB2E4 (\uC77C\uBC18 \uC0DD\uC131 \uC57D 6~12\uC7A5\uC5D0 1%). Anlas \uC640 \uBCC4\uAC1C\uC758 \uD55C\uB3C4\uC785\uB2C8\uB2E4.`];
+    if (typeof a.usagePurchased === "number" && a.usagePurchased > 0) parts.push(`\uCD94\uAC00 \uAD6C\uB9E4\uBD84 ${a.usagePurchased}%`);
+    if (typeof a.usageNextSeconds === "number" && a.usageNextSeconds > 0) {
+      parts.push(`\uB2E4\uC74C 1% \uD68C\uBCF5\uAE4C\uC9C0 \uC57D ${duration(a.usageNextSeconds)}`);
+    }
+    if (a.usageNegative) parts.push("\uD55C\uB3C4\uB97C \uB118\uC5C8\uC2B5\uB2C8\uB2E4");
+    return parts.join(" \xB7 ");
+  }
+  function v5UsageSpent(spent) {
+    return typeof spent === "number" && spent !== 0 ? `v5 ${spent > 0 ? "\u2212" : "+"}${Math.abs(spent)}%` : "";
+  }
+
   // src/ui/tab-settings.ts
   var aboutMount = null;
   var refreshers = [];
@@ -20135,7 +20328,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         meters.append(
           el("span", { class: "badge", title: "\uB808\uD37C\uB7F0\uC2A4 \uC778\uCF54\uB529\uACFC \uB514\uB809\uD130 \uD234\uC774 \uC4F0\uB294 \uC794\uB7C9", text: `Anlas ${a.anlas}` }),
           // Two currencies, neither derived from the other (docs/09 §2).
-          el("span", { class: "badge", title: "v5 \uC0AC\uC6A9\uB7C9 \u2014 Anlas \uC640 \uBCC4\uAC1C\uC758 \uD55C\uB3C4", text: `v5 ${a.usagePercent ?? "?"}%` }),
+          el("span", { class: "badge" + (a.usageNegative ? " warn" : ""), title: v5UsageTitle(a), text: v5UsageText(a) }),
           el("span", { class: "hint", text: `tier ${a.tier ?? "?"}${a.active ? "" : " \xB7 \uB9CC\uB8CC"}` })
         );
       } else if (st.error) {
@@ -20531,7 +20724,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       el("pre", {
         class: "mono",
         text: [
-          `\uD50C\uB7EC\uADF8\uC778   v${"0.15.62"}`,
+          `\uD50C\uB7EC\uADF8\uC778   v${"0.15.63"}`,
           `\uBC31\uC5D4\uB4DC     ${h ? "v" + h.version : "\uBBF8\uC5F0\uACB0"}`,
           `\uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 ${h?.workspaces ?? "?"}\uAC1C`
         ].join("\n")
@@ -23092,8 +23285,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         }),
         el("span", {
           class: "badge" + (acc.usageNegative ? " warn" : ""),
-          title: "v5 \uC0AC\uC6A9\uB7C9 \u2014 Anlas \uC640 \uBCC4\uAC1C\uC758 \uD55C\uB3C4\uC785\uB2C8\uB2E4",
-          text: `v5 ${acc.usagePercent ?? "?"}%`
+          title: v5UsageTitle(acc),
+          text: v5UsageText(acc)
         }),
         el("span", { class: "hint", text: `tier ${acc.tier ?? "?"}` })
       );
@@ -23442,7 +23635,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   async function finishJob(j) {
     const spent = j.result?.anlasSpent;
     hub.notice(
-      `\uBC30\uCE58 ${j.state} \u2014 ${j.result?.saved ?? 0}\uC7A5 \uC800\uC7A5` + (j.result?.failed ? `, ${j.result.failed}\uC7A5 \uC2E4\uD328` : "") + (typeof spent === "number" ? ` \xB7 Anlas ${spent} \uC18C\uBAA8` : ""),
+      `\uBC30\uCE58 ${j.state} \u2014 ${j.result?.saved ?? 0}\uC7A5 \uC800\uC7A5` + (j.result?.failed ? `, ${j.result.failed}\uC7A5 \uC2E4\uD328` : "") + (typeof spent === "number" ? ` \xB7 Anlas ${spent} \uC18C\uBAA8` : "") + (v5UsageSpent(j.result?.usageSpent) ? ` \xB7 ${v5UsageSpent(j.result?.usageSpent)}` : ""),
       j.state === "error" ? "err" : "ok"
     );
     S.queueJob = j;
@@ -27879,7 +28072,7 @@ ${negative.value.trim()}
       return;
     }
     anlasBadge.textContent = `Anlas ${Number(acc.anlas).toLocaleString()}`;
-    anlasBadge.title = `NovelAI Anlas \uC794\uB7C9 ${acc.anlas} \xB7 v5 \uC0AC\uC6A9\uB7C9 ${acc.usagePercent ?? "?"}% \xB7 tier ${acc.tier ?? "?"} (\uBC30\uCE58\uAC00 \uB05D\uB0A0 \uB54C\uB9C8\uB2E4 \uB2E4\uC2DC \uC77D\uC2B5\uB2C8\uB2E4)`;
+    anlasBadge.title = `NovelAI Anlas \uC794\uB7C9 ${acc.anlas} \xB7 ${v5UsageText(acc)} \xB7 tier ${acc.tier ?? "?"} (\uBC30\uCE58\uAC00 \uB05D\uB0A0 \uB54C\uB9C8\uB2E4 \uB2E4\uC2DC \uC77D\uC2B5\uB2C8\uB2E4)`;
     anlasBadge.classList.toggle("warn", Number(acc.anlas) < 200);
   }
   function applyPanels() {
@@ -28645,14 +28838,14 @@ ${negative.value.trim()}
       if (reconnectTimer) healthEl.appendChild(el("span", { class: "hint", text: "\uC7AC\uC2DC\uB3C4 \uC911" }));
     } else if (transport.versionGate) {
       healthEl.className = "status bad";
-      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.62"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
+      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.63"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
       const go = el("button", { class: "primary tiny", text: transport.versionGate.includes("\uBC31\uC5D4\uB4DC\uB97C \uC5C5\uB370\uC774\uD2B8") ? "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8\uB85C" : "\uC548\uB0B4 \uBCF4\uAE30" });
       go.addEventListener("click", () => setTab("settings"));
       healthEl.appendChild(go);
       healthEl.title = transport.versionGate;
     } else {
       healthEl.appendChild(el("span", { class: "hint", text: `\uBC31\uC5D4\uB4DC v${h.version}` }));
-      const behind = backendBehind("0.15.62", h.version, h.installKind);
+      const behind = backendBehind("0.15.63", h.version, h.installKind);
       if (behind) {
         const b = el("button", { class: "ghost tiny behindchip", text: "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694", title: behind });
         b.addEventListener("click", () => {
@@ -28753,7 +28946,7 @@ ${negative.value.trim()}
     document.body.appendChild(el("div", { class: "wrap" }, [
       el("header", {}, [
         el("h1", { html: ICON.app + "<span>Risu Hina</span>" }),
-        el("span", { class: "dim", text: "v0.15.62" }),
+        el("span", { class: "dim", text: "v0.15.63" }),
         healthEl,
         el("span", { class: "spacer" }),
         // 승인 / 반영 for the whole bot, from every tab (§1-76).
@@ -29115,6 +29308,6 @@ ${negative.value.trim()}
       });
     } catch {
     }
-    console.log(`[risu-hina] v${"0.15.62"} loaded`);
+    console.log(`[risu-hina] v${"0.15.63"} loaded`);
   })();
 })();

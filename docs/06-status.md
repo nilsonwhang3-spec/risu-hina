@@ -1,4 +1,6 @@
-# 06. Implementation status — as of 2026-11-28 (v0.15.62, Risu Hina)
+# 06. Implementation status — as of 2026-11-29 (v0.15.63, Risu Hina)
+
+## 0.15.63 (2026-11-29): §1-134 스킬 업데이트 from a release, arca HTML / reroll-safe checkpoints / reasoning bypass in the skills; §1-135 v5 remaining quota
 
 ## 0.15.62 (2026-11-28): §1-133 character reference on v5 (fidelity fixed at 1), one cost estimate, the style-only mode
 
