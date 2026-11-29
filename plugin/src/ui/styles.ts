@@ -244,6 +244,13 @@ label.field.row > span { display: inline; margin: 0; color: inherit; font-size: 
 .badge.ok { color: #10b981; border-color: rgba(16,185,129,.5); }
 .badge.warn { color: #f59e0b; border-color: rgba(245,158,11,.5); }
 .badge.err { color: #ef4444; border-color: rgba(239,68,68,.5); }
+/* 스킬 업데이트: glows with a count while bundled skills can be updated (§1-134). */
+.skillupdate.hasupdate { color: #10b981; border-color: #10b981; font-weight: 700;
+  animation: skillupd-glow 2.4s ease-in-out infinite; }
+.skillupdate .updcount { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px;
+  background: #10b981; color: #04150f; font-size: 11px; line-height: 18px; text-align: center; }
+@keyframes skillupd-glow { 0%, 100% { box-shadow: 0 0 0 0 #10b98100; } 50% { box-shadow: 0 0 0 5px #10b98155, 0 0 12px #10b98166; } }
+@media (prefers-reduced-motion: reduce) { .skillupdate.hasupdate { animation: none; box-shadow: 0 0 0 2px #10b98155; } }
 
 .empty { padding: 36px 20px; text-align: center; color: var(--textcolor2, #79839a); }
 pre.mono {

@@ -131,32 +131,41 @@ export function buildSkillsCard(opts: { onMount?: (refresh: () => Promise<void>)
     }
   });
 
-  const updateBtn = el('button', { class: 'ghost', text: '스킬 업데이트',
-    title: '중앙 저장소 최신 릴리스의 기본 스킬과 비교해 고른 것만 받습니다' });
-  updateBtn.addEventListener('click', () => openSkillUpdate(refresh, say));
-
-  const syncBtn = el('button', { class: 'ghost', text: '서버 기본 스킬과 동기화' });
-  armed(syncBtn, '서버 기본 스킬과 동기화', '편집 내용을 덮어쓰고 동기화', async () => {
-    if (syncBtn.disabled) return;
-    syncBtn.disabled = true;
-    syncBtn.textContent = '동기화 중…';
-    try {
-      const result = await state.syncSkills();
-      await refresh();
-      say(`스킬 동기화 완료: ${result.updated}개 갱신, ${result.created}개 추가. 다음 에이전트 실행부터 적용됩니다.`, 'ok');
-    } catch (e) {
-      say('스킬 동기화에 실패했습니다: ' + msg(e), 'err');
-    } finally {
-      syncBtn.disabled = false;
-      syncBtn.textContent = '서버 기본 스킬과 동기화';
+  const updateBtn = el('button', { class: 'ghost skillupdate', text: '스킬 업데이트',
+    title: '중앙 저장소 최신 릴리스의 기본 스킬과 비교해 고른 것만 받습니다' }) as HTMLButtonElement;
+  // Where the last check found updates: the modal opens on that source.
+  let updateSource: 'release' | 'server' = 'release';
+  /** Quietly ask whether bundled skills can be updated and make the button say
+   * so - a glow and a count. The latest release first; a release without a
+   * skill list (older ones) or an offline GitHub falls back to this server's
+   * own bundle, which differs after a backend update. Never an error toast:
+   * this is a hint, the modal is where errors are shown. */
+  const checkUpdates = async (): Promise<void> => {
+    let found: SkillBundleListing | null = null;
+    for (const source of ['release', 'server'] as const) {
+      try {
+        const listing = await state.skillBundle(source);
+        if (listing.items.some((i) => i.status === 'new' || i.status === 'update')) { found = listing; break; }
+        if (source === 'release') break;  // the release answered and nothing is pending
+      } catch { /* try the next source */ }
     }
-  });
-  const advanced = el('details', { style: { marginTop: '12px' } }, [
-    el('summary', { text: '고급 · 스킬 동기화' }),
-    el('p', { class: 'hint', text: '연결된 서버에 포함된 기본 스킬만 다시 받아 적용합니다. 서버 프로그램을 업데이트하는 기능은 아닙니다.' }),
-    el('p', { class: 'notice warn', text: '주의: 기본 스킬에 직접 편집한 본문·설명·기본 참조 파일·스크립트는 서버 배포본으로 덮어써져 사라집니다. 필요한 내용은 먼저 따로 보관해 주세요. 직접 추가한 별도 스킬과 활성화·상시 적용·정렬 설정은 유지합니다.' }),
-    syncBtn,
-  ]);
+    const pending = found ? found.items.filter((i) => i.status === 'new' || i.status === 'update') : [];
+    updateBtn.classList.toggle('hasupdate', pending.length > 0);
+    clear(updateBtn);
+    updateBtn.appendChild(document.createTextNode('스킬 업데이트'));
+    if (found && pending.length) {
+      updateSource = found.source;
+      updateBtn.appendChild(el('span', { class: 'updcount', text: String(pending.length) }));
+      updateBtn.title = `${found.source === 'release' ? '최신 릴리스' : '이 서버'} ${found.tag} 에 받을 스킬 ${pending.length}개: `
+        + pending.map((i) => i.name).join(', ');
+    } else {
+      updateSource = 'release';
+      updateBtn.title = '중앙 저장소 최신 릴리스의 기본 스킬과 비교해 고른 것만 받습니다';
+    }
+  };
+  updateBtn.addEventListener('click', () => openSkillUpdate(async () => { await refresh(); void checkUpdates(); },
+    say, updateSource));
+  void checkUpdates();
 
   void refresh();
   // Re-read once the connection is proven direct: opened before the probe
@@ -174,7 +183,6 @@ export function buildSkillsCard(opts: { onMount?: (refresh: () => Promise<void>)
     el('div', { class: 'row', style: { marginTop: '10px' } }, [addBtn, uploadBtn, previewBtn, updateBtn]),
     picker,
     budget,
-    advanced,
     out,
   ]);
 }
@@ -194,14 +202,15 @@ const BUNDLE_STATUS: Record<SkillBundleItem['status'], { text: string; cls: stri
  * a skill the user edited is shown but left unticked.
  */
 export function openSkillUpdate(refreshCard: () => Promise<void>,
-                                sayCard: (t: string, k?: 'ok' | 'err' | '') => void): void {
-  let source: 'release' | 'server' = 'release';
+                                sayCard: (t: string, k?: 'ok' | 'err' | '') => void,
+                                initialSource: 'release' | 'server' = 'release'): void {
+  let source: 'release' | 'server' = initialSource;
   let listing: SkillBundleListing | null = null;
   const picked = new Set<string>();
 
   const sourceSel = el('select') as HTMLSelectElement;
-  sourceSel.appendChild(el('option', { value: 'release', text: '중앙 저장소 최신 릴리스' }));
-  sourceSel.appendChild(el('option', { value: 'server', text: '이 서버에 포함된 버전' }));
+  sourceSel.appendChild(el('option', { value: 'release', text: '중앙 저장소 최신 릴리스', selected: source === 'release' }));
+  sourceSel.appendChild(el('option', { value: 'server', text: '이 서버에 포함된 버전', selected: source === 'server' }));
   const reload = el('button', { class: 'ghost tiny', text: '다시 확인' }) as HTMLButtonElement;
   const head = el('div', { class: 'hint', style: { margin: '6px 0' } });
   const list = el('div');

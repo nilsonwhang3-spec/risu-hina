@@ -8,7 +8,7 @@ Object.assign(globalThis, { window, document, HTMLElement: window.HTMLElement, E
   HTMLTextAreaElement: window.HTMLTextAreaElement, HTMLInputElement: window.HTMLInputElement,
   HTMLSelectElement: window.HTMLSelectElement, HTMLButtonElement: window.HTMLButtonElement,
   KeyboardEvent: window.Event });
-let applied = null, listings = 0, cardRefreshes = 0;
+let applied = null, listings = 0, cardRefreshes = 0, allCurrent = false;
 const listing = (over = {}) => ({
   source: 'release', tag: 'v9.9.9', backendVersion: '0.15.62', newerThanBackend: true,
   items: [
@@ -19,8 +19,8 @@ const listing = (over = {}) => ({
   ], ...over });
 globalThis.__skillState = {
   async skills() { return { skills: [], catalogChars: 0, catalogLimit: 6000 }; },
-  async skillBundle(source) { listings++; return listing({ source }); },
-  async applySkillBundle(source, tag, items) { applied = { source, tag, items }; return { tag, applied: items.map(i => i.name), updated: 1, created: 1 }; },
+  async skillBundle(source) { listings++; return allCurrent ? listing({ source, items: listing().items.map(i => ({ ...i, status: 'current' })) }) : listing({ source }); },
+  async applySkillBundle(source, tag, items) { applied = { source, tag, items }; allCurrent = true; return { tag, applied: items.map(i => i.name), updated: 1, created: 1 }; },
 };
 const result = await build({ entryPoints: ['plugin/src/ui/skills.ts'], bundle: true, write: false, format: 'esm',
   plugins: [{ name: 'dependencies', setup(b) {
@@ -35,12 +35,18 @@ const { buildSkillsCard } = await import('data:text/javascript;base64,' + Buffer
 const card = buildSkillsCard(); document.body.appendChild(card);
 const tick = () => new Promise(resolve => setImmediate(resolve));
 await tick();
-const open = [...card.querySelectorAll('button')].find(b => b.textContent === '스킬 업데이트');
+await tick(); await tick();
+const open = card.querySelector('button.skillupdate');
 assert.ok(open, 'the card has a 스킬 업데이트 button');
+assert.doesNotMatch(card.textContent, /고급 · 스킬 동기화/, 'the old overwrite-all sync is gone (the modal covers it)');
+assert.equal(listings, 1, 'the card checks for updates once on mount');
+assert.ok(open.classList.contains('hasupdate'), 'the button glows when updates exist');
+assert.equal(open.querySelector('.updcount').textContent, '2', 'new + clean update are counted, edited ones not');
+assert.match(open.title, /A new, B upd/);
 open.click(); await tick(); await tick();
 const box = document.querySelector('.modalbox');
 assert.ok(box, 'opens a modal');
-assert.equal(listings, 1);
+assert.equal(listings, 2);
 assert.match(box.textContent, /v9\.9\.9/);
 assert.match(box.textContent, /백엔드보다 새 버전/);
 const rows = [...box.querySelectorAll('label.row')];
@@ -61,11 +67,33 @@ assert.match(applyBtn.textContent, /한 번 더/);
 applyBtn.click(); await tick(); await tick(); await tick();
 assert.deepEqual(applied, { source: 'release', tag: 'v9.9.9',
   items: [{ name: 'A new', hash: 'h1' }, { name: 'B upd', hash: 'h2' }, { name: 'C mod', hash: 'h3' }] });
-assert.equal(listings, 2, 'the listing is read again after applying');
+await tick(); await tick();
+assert.equal(listings, 4, 'after applying: the card re-checks and the modal re-reads');
 assert.match(card.textContent, /v9\.9\.9 스킬 3개를 받았습니다/);
+assert.equal(open.classList.contains('hasupdate'), false, 'the glow goes out once nothing is pending');
+assert.equal(open.querySelector('.updcount'), null);
+allCurrent = false;
 globalThis.__skillState.applySkillBundle = async () => { throw new Error('그사이 릴리스가 바뀌었습니다'); };
+[...document.querySelectorAll('.modalbox button')].find(b => b.textContent === '다시 확인').click();
+await tick(); await tick();
 const again = [...document.querySelectorAll('.modalbox button')].find(b => b.classList.contains('primary'));
 again.click(); await tick(); await tick();
 assert.match(document.querySelector('.modalbox').textContent, /릴리스가 바뀌었습니다/);
-console.log('skills update UI: defaults, edited-skill confirm, apply round trip and failure passed');
-void cardRefreshes;
+// A release without a skill list (or offline GitHub) falls back to this server's bundle.
+document.body.innerHTML = '';
+listings = 0;
+globalThis.__skillState.skillBundle = async (source) => {
+  listings++;
+  if (source === 'release') throw new Error('v0.15.62 릴리스에는 스킬 목록(manifest.json)이 없습니다');
+  return listing({ source, tag: 'v0.15.62', newerThanBackend: false });
+};
+const card2 = buildSkillsCard(); document.body.appendChild(card2);
+await tick(); await tick(); await tick();
+const btn2 = card2.querySelector('button.skillupdate');
+assert.equal(listings, 2, 'release tried, then the server bundle');
+assert.ok(btn2.classList.contains('hasupdate'));
+assert.match(btn2.title, /이 서버 v0\.15\.62/);
+btn2.click(); await tick(); await tick();
+const opt = document.querySelector('.modalbox select option[value="server"]');
+assert.ok(opt.selected || opt.hasAttribute('selected'), 'the modal opens on the source that had updates');
+console.log('skills update UI: glow and count, defaults, edited-skill confirm, apply round trip, fallback and failure passed');void cardRefreshes;

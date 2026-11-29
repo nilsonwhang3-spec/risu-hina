@@ -59,7 +59,12 @@
   from before the stamps is judged by its files: each must be byte-for-byte some version ever committed — the manifest
   carries `history` (short sha256, LF and CRLF forms) per file, written by `tools/skill_history.py` (the gate runs
   `--check`, so editing a seed without refreshing it blocks); a script newer than the install does not count as an edit.
-  On the test server this turned 6 false "modified" into "update". `GET /skills/bundle`, `POST /skills/bundle/apply` (items carry the
+  On the test server this turned 6 false "modified" into "update".
+- **Follow-up (user):** the 스킬 업데이트 button checks once when the skills card opens (latest release, then this
+  server's bundle if the release has no list or GitHub is unreachable) and, when new/clean updates exist, glows green
+  with their count; the tooltip names them and the modal opens on the source that had them. The old "고급 · 스킬 동기화"
+  (overwrite every bundled skill from this server) is removed from the panel — the modal with "이 서버에 포함된 버전"
+  does the same, showing what changes and double-confirming edited skills. `POST /skills/sync` stays for older plugins. `GET /skills/bundle`, `POST /skills/bundle/apply` (items carry the
   listed hash; a moved release is 409/400, nothing written). `sync_bundled` (the old all-at-once sync) now runs the
   same apply. Panel: 스킬 → [스킬 업데이트] modal; new and clean updates are pre-ticked, edited skills are shown but
   not ticked and need a second click; enable/always/order and custom skills are kept. Releases before this one have no

@@ -2985,10 +2985,6 @@ class AppState {
 
   // --- skills ---------------------------------------------------------------
 
-  async syncSkills(): Promise<{ updated: number; created: number }> {
-    return await transport.post('/skills/sync', { confirmOverwrite: true });
-  }
-
   /** The bundled skills of the latest release (or this server) against what
    * is installed (§1-134). Read-only. */
   async skillBundle(source: 'release' | 'server', refresh = false): Promise<SkillBundleListing> {

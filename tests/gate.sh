@@ -100,7 +100,6 @@ if [ -d plugin/node_modules ]; then
   run "complete JSON response deadline" node tests/transport_timeout.mjs
   run "markdown progress and CRLF" node tests/markdown_progress.mjs
   run "planning and mobile proposal UI" node tests/agent_planning_ui.mjs
-  run "manual skill sync UI" node tests/skills_sync_ui.mjs
   run "skill update UI" node tests/skills_update_ui.mjs
   run "bot context switching" node tests/bot_context.mjs
   run "lost AI turn outcome + report log entries" node tests/agent_stream_outcome.mjs
