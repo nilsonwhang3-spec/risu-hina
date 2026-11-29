@@ -14,7 +14,7 @@
  *     catalog the model saw and the text `load_skill` would hand it.
  */
 import { el, clear, armed, modal } from './dom';
-import { state, type Skill } from '../state';
+import { state, type Skill, type SkillBundleItem, type SkillBundleListing } from '../state';
 import { transport } from '../transport';
 
 export function buildSkillsCard(opts: { onMount?: (refresh: () => Promise<void>) => void } = {}): HTMLElement {
@@ -131,6 +131,10 @@ export function buildSkillsCard(opts: { onMount?: (refresh: () => Promise<void>)
     }
   });
 
+  const updateBtn = el('button', { class: 'ghost', text: '스킬 업데이트',
+    title: '중앙 저장소 최신 릴리스의 기본 스킬과 비교해 고른 것만 받습니다' });
+  updateBtn.addEventListener('click', () => openSkillUpdate(refresh, say));
+
   const syncBtn = el('button', { class: 'ghost', text: '서버 기본 스킬과 동기화' });
   armed(syncBtn, '서버 기본 스킬과 동기화', '편집 내용을 덮어쓰고 동기화', async () => {
     if (syncBtn.disabled) return;
@@ -167,12 +171,156 @@ export function buildSkillsCard(opts: { onMount?: (refresh: () => Promise<void>)
       + '에이전트는 맞는 작업이 오면 load_skill 로 본문을 불러옵니다 — 대화창에 툴 호출로 보입니다.',
     ]),
     listMount,
-    el('div', { class: 'row', style: { marginTop: '10px' } }, [addBtn, uploadBtn, previewBtn]),
+    el('div', { class: 'row', style: { marginTop: '10px' } }, [addBtn, uploadBtn, previewBtn, updateBtn]),
     picker,
     budget,
     advanced,
     out,
   ]);
+}
+
+const BUNDLE_STATUS: Record<SkillBundleItem['status'], { text: string; cls: string; title: string }> = {
+  new: { text: '새 스킬', cls: 'ok', title: '설치되어 있지 않습니다 — 받으면 새로 추가됩니다' },
+  current: { text: '최신', cls: '', title: '설치된 내용이 이 버전과 같습니다' },
+  update: { text: '업데이트 있음', cls: 'ok', title: '이 버전과 다르고, 직접 고친 흔적은 없습니다' },
+  modified: { text: '직접 수정됨', cls: 'warn',
+    title: '설치된 스킬을 직접 고쳤습니다 — 업데이트하면 본문·설명·기본 파일이 이 버전으로 바뀝니다' },
+};
+
+/**
+ * 스킬 업데이트 (§1-134): the latest release's bundled skills (or this
+ * server's), one row each with what updating it would do. Nothing is chosen
+ * for the user except the safe default - new and cleanly updatable skills;
+ * a skill the user edited is shown but left unticked.
+ */
+export function openSkillUpdate(refreshCard: () => Promise<void>,
+                                sayCard: (t: string, k?: 'ok' | 'err' | '') => void): void {
+  let source: 'release' | 'server' = 'release';
+  let listing: SkillBundleListing | null = null;
+  const picked = new Set<string>();
+
+  const sourceSel = el('select') as HTMLSelectElement;
+  sourceSel.appendChild(el('option', { value: 'release', text: '중앙 저장소 최신 릴리스' }));
+  sourceSel.appendChild(el('option', { value: 'server', text: '이 서버에 포함된 버전' }));
+  const reload = el('button', { class: 'ghost tiny', text: '다시 확인' }) as HTMLButtonElement;
+  const head = el('div', { class: 'hint', style: { margin: '6px 0' } });
+  const list = el('div');
+  const note = el('div');
+  const applyBtn = el('button', { class: 'primary', text: '선택한 스킬 업데이트' }) as HTMLButtonElement;
+  const allBtn = el('button', { class: 'ghost tiny', text: '업데이트 가능 모두 선택' }) as HTMLButtonElement;
+
+  const tell = (text: string, kind: 'ok' | 'err' | 'warn' | '' = '') => {
+    clear(note);
+    if (text) note.appendChild(el('div', { class: 'notice ' + kind, text }));
+  };
+
+  const syncApply = () => {
+    const n = picked.size;
+    applyBtn.disabled = n === 0;
+    const risky = listing?.items.some((i) => picked.has(i.name) && i.status === 'modified');
+    applyBtn.textContent = n === 0 ? '선택한 스킬 업데이트'
+      : risky ? `${n}개 업데이트 (직접 고친 내용 덮어씀)` : `${n}개 업데이트`;
+    applyBtn.classList.toggle('danger', !!risky);
+  };
+
+  const draw = () => {
+    clear(list);
+    if (!listing) return;
+    const L = listing;
+    head.textContent = `${L.source === 'release' ? '최신 릴리스' : '이 서버'} ${L.tag} · 백엔드 v${L.backendVersion}`;
+    if (L.newerThanBackend) {
+      tell('이 릴리스는 지금 백엔드보다 새 버전입니다. 새 스킬이 아직 없는 도구를 안내할 수 있으니 백엔드 업데이트도 권합니다.', 'warn');
+    }
+    for (const it of L.items) {
+      const st = BUNDLE_STATUS[it.status];
+      const box = el('input', { type: 'checkbox' }) as HTMLInputElement;
+      box.checked = picked.has(it.name);
+      box.disabled = it.status === 'current';
+      box.addEventListener('change', () => {
+        if (box.checked) picked.add(it.name); else picked.delete(it.name);
+        syncApply();
+      });
+      list.appendChild(el('label', { class: 'row', style: { alignItems: 'flex-start', gap: '8px', margin: '6px 0' } }, [
+        box,
+        el('div', { class: 'grow' }, [
+          el('div', {}, [
+            el('b', { text: it.name }), ' ',
+            el('span', { class: 'badge ' + st.cls, text: st.text, title: st.title }),
+            it.slug && !it.enabled ? el('span', { class: 'badge', text: '꺼짐', title: '꺼 둔 스킬은 받아도 꺼진 채로 있습니다' }) : '',
+          ]),
+          el('div', { class: 'hint dim', text: it.description }),
+        ]),
+      ]));
+    }
+    syncApply();
+  };
+
+  const load = async (refresh = false) => {
+    reload.disabled = true;
+    applyBtn.disabled = true;
+    clear(list);
+    tell('');
+    list.appendChild(el('div', { class: 'hint', text: source === 'release' ? '최신 릴리스를 확인하는 중…' : '읽는 중…' }));
+    try {
+      listing = await state.skillBundle(source, refresh);
+      picked.clear();
+      for (const it of listing.items) if (it.status === 'new' || it.status === 'update') picked.add(it.name);
+      draw();
+      const todo = listing.items.filter((i) => i.status !== 'current').length;
+      if (!todo) tell('모든 기본 스킬이 이 버전과 같습니다.', 'ok');
+    } catch (e) {
+      listing = null;
+      clear(list);
+      tell(msg(e), 'err');
+    } finally {
+      reload.disabled = false;
+    }
+  };
+
+  sourceSel.addEventListener('change', () => { source = sourceSel.value as typeof source; void load(); });
+  reload.addEventListener('click', () => void load(true));
+  allBtn.addEventListener('click', () => {
+    for (const it of listing?.items ?? []) if (it.status === 'new' || it.status === 'update') picked.add(it.name);
+    draw();
+  });
+
+  let confirmRisky = false;
+  applyBtn.addEventListener('click', async () => {
+    if (!listing || !picked.size) return;
+    const chosen = listing.items.filter((i) => picked.has(i.name));
+    if (chosen.some((i) => i.status === 'modified') && !confirmRisky) {
+      confirmRisky = true;
+      applyBtn.textContent = '한 번 더 누르면 직접 고친 내용을 덮어씁니다';
+      setTimeout(() => { confirmRisky = false; syncApply(); }, 4000);
+      return;
+    }
+    confirmRisky = false;
+    applyBtn.disabled = true;
+    applyBtn.textContent = '업데이트 중…';
+    try {
+      const r = await state.applySkillBundle(listing.source, listing.tag,
+        chosen.map((i) => ({ name: i.name, hash: i.hash })));
+      const text = `${r.tag} 스킬 ${r.applied.length}개를 받았습니다 (갱신 ${r.updated} · 추가 ${r.created}). 다음 에이전트 실행부터 적용됩니다.`;
+      await refreshCard();
+      sayCard(text, 'ok');
+      await load();
+      tell(text, 'ok');
+    } catch (e) {
+      tell('업데이트하지 못했습니다: ' + msg(e), 'err');
+      syncApply();
+    }
+  });
+
+  modal('스킬 업데이트', el('div', {}, [
+    el('p', { class: 'hint', text: '기본 스킬을 중앙 저장소 릴리스의 버전과 비교합니다. 고른 스킬만 받고, '
+      + '켜기/끄기·상시 적용·순서와 직접 추가한 스킬은 그대로 둡니다. 서버 프로그램은 바뀌지 않습니다.' }),
+    el('div', { class: 'row' }, [sourceSel, reload, allBtn]),
+    head,
+    note,
+    list,
+    el('div', { class: 'row', style: { marginTop: '10px' } }, [applyBtn]),
+  ]), { wide: true });
+  void load();
 }
 
 /** One form for both 추가 and 수정. For an existing skill, its files too. */

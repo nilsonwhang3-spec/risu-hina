@@ -1774,6 +1774,37 @@ def h_skill_sync(arg: dict) -> dict:
         raise ApiError(400, f"스킬 동기화에 실패했습니다. 일부 스킬은 이미 갱신되었을 수 있습니다: {e}")
 
 
+def h_skill_bundle(arg: dict) -> dict:
+    """The bundled skills of the latest release (or this server) against what
+    is installed: new / current / update / modified, per skill (§1-134)."""
+    from . import skillbundle
+    try:
+        bundle = skillbundle.bundle_for(str(arg.get("source") or "release"),
+                                        refresh=str(arg.get("refresh") or "") in ("1", "true"))
+        return skillbundle.status(bundle)
+    except (skills.SkillError, OSError) as e:
+        raise ApiError(400, str(e))
+
+
+def h_skill_bundle_apply(arg: dict) -> dict:
+    """Install the chosen bundled skills from the listed release. `items` is
+    [{name, hash}] from the listing; a release that moved since is refused."""
+    from . import skillbundle
+    items = arg.get("items")
+    if not isinstance(items, list) or not items:
+        raise ApiError(400, "업데이트할 스킬을 골라 주세요")
+    names = [str((i or {}).get("name") or "") for i in items if isinstance(i, dict)]
+    expected = {str(i.get("name")): str(i.get("hash") or "") for i in items if isinstance(i, dict)}
+    try:
+        bundle = skillbundle.bundle_for(str(arg.get("source") or "release"))
+        tag = str(arg.get("tag") or "")
+        if tag and tag != bundle["tag"]:
+            raise ApiError(409, f"그사이 릴리스가 {bundle['tag']} 로 바뀌었습니다 — 다시 확인해 주세요")
+        return skillbundle.apply(bundle, names, expected)
+    except (skills.SkillError, OSError) as e:
+        raise ApiError(400, str(e))
+
+
 def h_skill_get(arg: dict) -> dict:
     sk = skills.get(str(arg.get("id") or arg.get("slug") or ""))
     if sk is None:
@@ -3096,6 +3127,8 @@ ROUTES: dict[str, Handler] = {
     "GET /skills/preview": h_skill_preview,
     "POST /skills/save": h_skill_save,
     "POST /skills/sync": h_skill_sync,
+    "GET /skills/bundle": h_skill_bundle,
+    "POST /skills/bundle/apply": h_skill_bundle_apply,
     "GET /skills/revisions": h_skill_revisions,
     "POST /skills/restore": h_skill_restore,
     "POST /skills/upload": h_skill_upload,

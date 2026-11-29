@@ -26,6 +26,7 @@ run() {
 run "chatfmt round-trip"      "$PY" tests/test_roundtrip.py
 run "skill guidance upgrades" "$PY" tests/test_skill_guidance.py
 run "manual skill sync HTTP" "$PY" tests/test_skill_sync_http.py
+run "skill update from a release (manifest, status, selective apply)" "$PY" tests/test_skill_bundle.py
 run "durable plans and learning review" "$PY" tests/test_workplan.py
 run "Vertex token renewal"    "$PY" tests/test_vertexauth.py
 run "Sign in with ChatGPT"     "$PY" tests/test_codexauth.py
@@ -98,6 +99,7 @@ if [ -d plugin/node_modules ]; then
   run "markdown progress and CRLF" node tests/markdown_progress.mjs
   run "planning and mobile proposal UI" node tests/agent_planning_ui.mjs
   run "manual skill sync UI" node tests/skills_sync_ui.mjs
+  run "skill update UI" node tests/skills_update_ui.mjs
   run "bot context switching" node tests/bot_context.mjs
   run "lost AI turn outcome + report log entries" node tests/agent_stream_outcome.mjs
   run "asset upload concurrency" node tests/asset_concurrency.mjs

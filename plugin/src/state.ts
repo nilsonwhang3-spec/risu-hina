@@ -501,6 +501,23 @@ export interface Skill {
   updatedAt: number;
 }
 
+/** One bundled skill against the installed copy (§1-134). */
+export interface SkillBundleItem {
+  name: string; description: string;
+  /** The bundled version's content hash; installedHash is the one last applied. */
+  hash: string; installedHash: string;
+  kind: 'method' | 'file' | 'body';
+  slug: string; enabled: boolean;
+  /** new: not installed · current: same · update: differs, no local edits ·
+   * modified: differs and the installed copy was edited (updating overwrites it). */
+  status: 'new' | 'current' | 'update' | 'modified';
+}
+
+export interface SkillBundleListing {
+  source: 'release' | 'server'; tag: string; backendVersion: string;
+  newerThanBackend: boolean; items: SkillBundleItem[];
+}
+
 export interface SkillListing {
   skills: Skill[];
   catalogChars: number;
@@ -2970,6 +2987,18 @@ class AppState {
 
   async syncSkills(): Promise<{ updated: number; created: number }> {
     return await transport.post('/skills/sync', { confirmOverwrite: true });
+  }
+
+  /** The bundled skills of the latest release (or this server) against what
+   * is installed (§1-134). Read-only. */
+  async skillBundle(source: 'release' | 'server', refresh = false): Promise<SkillBundleListing> {
+    return await transport.get('/skills/bundle', { source, refresh: refresh ? '1' : undefined });
+  }
+
+  /** Install the chosen bundled skills; `items` carry the hash the listing showed. */
+  async applySkillBundle(source: 'release' | 'server', tag: string,
+                         items: { name: string; hash: string }[]): Promise<{ tag: string; applied: string[]; updated: number; created: number }> {
+    return await transport.post('/skills/bundle/apply', { source, tag, items });
   }
 
   async skills(): Promise<SkillListing> {

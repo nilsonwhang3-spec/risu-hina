@@ -21,13 +21,13 @@ Contents
 - Part B: Advanced mechanisms (patterns from well-regarded bots)
   7. The onOutput pipeline: async, per-job pcall, error var
   8. State split and write-if-changed
-  9. Reroll / edit / delete safety: four schemes
+  9. Reroll / edit / delete safety: four schemes, the streaming hazard, and (e) the message-ID checkpoint protocol
   10. Aux-LLM structured extraction recipe
   11. Lua-rendered HTML cached in chat vars
   12. Calendar and world clock
   13. i18n tables
   14. listenEdit usage patterns
-  15. Hidden control markers between model and Lua
+  15. Hidden control markers between model and Lua (15a: parse tags outside reasoning only)
   16. Button handler families and metatable dispatch
   17. Presence detection and roster swap
   18. Periodic off-screen tracker and long summaries
@@ -293,7 +293,18 @@ end)
 ## 9. Reroll / edit / delete safety: four schemes
 
 Chat vars and state are **not** rolled back when the user rerolls, edits or deletes a message. Applying "+5 affection" from
-every reply double-counts on reroll. Pick one scheme; teach at least one.
+every reply double-counts on reroll. Pick one scheme; teach at least one. For a bot with many cumulative variables, the
+**message-ID checkpoint protocol in §9e** is the recommended default: it survives reroll, swipe-back, delete and an aborted
+stream, and it is the only one here that states which hook may write what during streaming.
+
+**Streaming hazard (applies to every scheme).** editOutput runs on every streamed chunk, and each chunk's result is
+written back into the live chat before the next chunk, so `getChat(id, -1)` inside editOutput sees the *partial reply as
+the previous chunk left it* - including any marker or uid that chunk appended. A scheme that commits in editOutput and
+then looks for "the newest message with a marker" finds the in-progress reply itself and uses its own half-turn snapshot as
+the base: deltas compound once per chunk, list items (diary, trophies, rumours) duplicate, a uid counter advances per
+chunk and evicts real history from a bounded backup, tags are parsed while still open, and an aborted stream leaves a
+committed half-reply. onOutput runs once after the stream and **not at all when the stream is aborted**. Either commit
+only in onOutput (§9e, variant A) or make the editOutput commit chunk-safe (§9e, variant B).
 
 **(a) Snapshot + pending + processed index** (simple; handles reroll of the last reply)
 
@@ -376,6 +387,97 @@ end
 Every output (and display, if needed) recomputes the state from `[bot:…]` event lines. Reroll, edit and delete are safe
 with no bookkeeping. UI actions append an event line to the last message (`setChat(id, i, text .. "\n" .. line)`) so the
 model also sees them. Cost grows with chat length. A cache keyed only by (length, last signature) misses edits to older messages: invalidate on any history mutation or hash the full relevant history. Avoid replay on every editDisplay; reconcile before the next request or with an explicit rebuild action, and watch memory on phones.
+
+**(e) Message-ID checkpoint protocol with a backup store** (recommended for cumulative state)
+
+The message carries only a **reference**; the data lives in one store. Every committed turn stamps its message with a
+unique ID, and the store keeps a full snapshot of every authoritative variable under that ID. Whatever the user does to the
+chat, the newest surviving stamped message says which snapshot is true.
+
+1. **IDs.** Unique and never reused: `os.time() .. "-" .. seq .. "-" .. math.random(1e8, 1e9 - 1)` with `seq` from a chat
+   var. Never derive it from the trigger id (an execution key, not a chat id) or from the chat length (it repeats after a
+   delete). If IDs are numeric counters, never sort them as strings when pruning ("10" sorts before "2").
+2. **Marker.** `<!--bot-uid:ID-->` appended to the message text with `setChat` (variant A) or returned from editOutput
+   (variant B). Strip it from the request (editRequest or an editprocess regex) and from the display (editDisplay).
+3. **Store.** One versioned `setState` table: `{version=1, snapshots={[ID]={uid=ID, group=G, vars={...}}}}`. List every
+   authoritative key in one table (`BOT_KEYS`) so capture and restore cannot drift apart. A missing or wrong-version store
+   is an error, not a silent reset. Write the store **before** publishing its ID in a message, so a reader never finds an ID
+   with no snapshot.
+4. **Restore first, every send.** At the very top of `onStart` (it runs on every send, reroll and continue included, before
+   the prompt is built):
+   - scan back to the newest message of **any role** that carries a marker;
+   - if its snapshot is missing or damaged, raise and stop the send (`return false`) rather than generate on wrong state;
+   - if the active ID (a state value) differs, restore that snapshot - reset the dynamic keys first, then apply;
+   - stamp the newest unmarked message (normally the user's input) with a fresh snapshot, so settings changed by buttons
+     between turns are captured;
+   - save the pre-generation checkpoint (`setState(id, "bot_pending", capture(id))`).
+   On first install (no marker anywhere) make the current state the baseline and stamp the newest reply.
+5. **Retention by input group.** Every reroll candidate of one input shares a group ID, so swiping back to an older
+   candidate still finds its snapshot. Keep the newest N groups along the **selected** branch (walk the chat, not the
+   generation order) and GC the rest.
+6. **Delete and abort need no code.** A deleted message takes its marker with it; an aborted stream never reaches
+   onOutput and gets no marker. The next onStart rolls back to the newest surviving marker.
+
+*Variant A - commit once in onOutput (simplest to reason about).* editOutput is pure: it strips markers or makes
+idempotent text fixes, and never writes a variable, a counter or a snapshot.
+
+```lua
+listenEdit("editOutput", function(id, text) return strip_markers(text) end)   -- no state here
+
+onOutput = async(function(id)
+    local chat = getFullChat(id)
+    local last = chat[#chat]
+    if not last or last.role ~= "char" then return end
+    if read_marker(last.data) then return end                  -- duplicate output event
+    local before = getState(id, "bot_pending")
+    if type(before) ~= "table" then error("no pre-generation checkpoint; output not applied") end
+    local ok, cleaned = pcall(apply_output, id, strip_markers(last.data))   -- parse the FINAL text
+    if not ok then restore(id, before); error(cleaned) end    -- roll back partial writes
+    stamp(id, #chat - 1, cleaned)                              -- store first, then setChat the marker
+    setState(id, "bot_pending", false)
+    -- aux/LLM jobs only after a successful commit; re-read the message after every await
+end)
+```
+
+*Variant B - commit in editOutput, chunk-safe.* When the state must be in the saved text immediately (a panel rendered
+from it, the marker returned with the body), keep the commit in editOutput but make every chunk recompute the same turn:
+- **Gate on completeness.** Do nothing until every required closing tag of the turn is present (status block, sub-state
+  block, log block - whatever the bot's instruction requires). Partial tags are never parsed, and an aborted or malformed
+  reply simply gets no ID.
+- **Reuse the in-flight ID.** On the first complete chunk, issue an ID and remember it (`bot_inflight_uid`). On later
+  chunks, if the last message is the reply and already carries that ID, reuse it and recompute from the state **before**
+  that message (restore from the newest marker at index n-1, not n), so the delta is applied once, from the same base.
+  A reroll starts a new empty message without the ID, so it gets a fresh one.
+- Strip any old marker from the body before appending the new one, wrap the whole commit in `pcall`, and report failures
+  with `alertError`.
+
+```lua
+listenEdit("editOutput", function(id, value)
+    if type(value) ~= "string" or not turn_is_complete(value) then return value end   -- gate
+    local ok, res = pcall(function()
+        local body = strip_markers(value)
+        local uid, state = nil, nil
+        local inflight = getChatVar(id, "bot_inflight_uid")
+        local n = getChatLength(id) - 1
+        local last = getChat(id, n)
+        if inflight ~= "" and last and last.role == "char" and read_marker(last.data) == inflight then
+            uid, state = inflight, restore_state(id, n - 1)    -- same turn, same base
+        else
+            uid, state = new_uid(id), restore_state(id, n)
+            setChatVar(id, "bot_inflight_uid", uid)
+        end
+        body = apply_turn(state, body)
+        commit(id, uid, state)
+        return body .. "\n<!--bot-uid:" .. uid .. "-->"
+    end)
+    if ok then return res end
+    alertError(id, "state update failed: " .. tostring(res)); return value
+end)
+```
+
+Test any scheme the way streaming runs it: call editOutput several times on growing text while the live message already
+holds the previous chunk's output, then reroll, swipe back, delete the last two messages and abort a stream. A test that
+calls editOutput once per reply cannot catch the compounding bug.
 
 ## 10. Aux-LLM structured extraction recipe
 
@@ -531,6 +633,43 @@ The narrator reports state changes through markers that Lua reads and the displa
   in a chat var printed by a lorebook entry. Use cooldowns (keyed on chat length) so one trigger does not repeat every turn.
 - Choose delimiters the model will not produce by accident, and state the exact syntax in the instruction.
 
+### 15a. Parse tags outside reasoning only
+
+Models mention the bot's own tags while thinking ("I should update `[bot:aff|...]`", "the `<bot-uid>` is..."). RisuAI
+stores native reasoning inside the message text as `<Thoughts>…</Thoughts>` (and strips it from requests); presets add
+`<think>`, `<thinking>`, `<cot>`, `<reasoning>`, `<reflection>`, `<analysis>`. A parser that scans the whole message
+picks up those mentions. Before **any** tag parse or marker lookup:
+
+1. **Strip closed blocks**, case-insensitively, by building the pattern per letter:
+   ```lua
+   local function ci(word) return (word:gsub("%a", function(c) return "[" .. c:upper() .. c:lower() .. "]" end)) end
+   -- ci("thoughts?") == "[Tt][Hh][Oo][Uu][Gg][Hh][Tt][Ss]?" (Thought and Thoughts)
+   local REASONING = { ci("thoughts?"), ci("think") .. "%w*", ci("reasoning"),
+                       ci("reflection"), ci("analysis"), ci("cot") }
+   local function strip_reasoning(text)
+       for _, name in ipairs(REASONING) do
+           text = text:gsub("<" .. name .. "[^>]*>[%s%S]-</" .. name .. ">", "")
+       end
+       -- an unclosed opening tag (stream cut, model forgot to close): drop from it to the end
+       for _, name in ipairs(REASONING) do
+           local s = text:find("<" .. name .. "[%s>]")
+           if s then text = text:sub(1, s - 1) end
+       end
+       return text
+   end
+   ```
+   Keep the list in one table; add the names your target preset actually emits.
+2. **Take the last valid match**, not the first: `for m in text:gmatch(pat) do last = m end`. A model that drafts the block
+   and then writes the real one ends with the real one. Skip matches too short to be real content (a bare mention).
+3. **Use the same stripping when locating markers in older messages** (§9e), or a uid quoted in reasoning wins.
+4. **Display side.** In editDisplay, HTML-escape the inside of thought blocks (`<` → `&lt;`, `[` → `&#91;`) before the
+   display regexes run, so a status-panel regex cannot render a tag mentioned in reasoning (Lua edit hooks run before the
+   same stage's regexes). Escape, do not delete - the user may want to read the reasoning.
+5. If stripping leaves nothing (the whole reply was inside a reasoning block), fall back to the text after the last
+   closing reasoning tag rather than parsing the reasoning.
+6. Parse the final text (onOutput, or a completeness-gated editOutput per §9e) - never a half-streamed reply whose
+   reasoning block is still open.
+
 ## 16. Button handler families and metatable dispatch
 
 ```lua
@@ -640,6 +779,9 @@ inside constant entries: `{{#when::bot_stage::vis::2}}…{{/when}}`, `{{#func}}`
 6b. `setFullChat` strips message metadata (ids, times, generation info); edit single messages instead.
 7. Parsing `getFullChat` on every turn or render in a long chat freezes phones; prefer `getChat(id, -1)` / `getRecentChats`.
 8. Reroll double-counting: any "add delta from the last reply" needs a §9 scheme.
+8a. Committing state in editOutput without the §9e variant B guards: it runs per streamed chunk on the live partial
+    reply, so deltas compound, counters advance per chunk and aborted streams commit half a turn.
+8b. Parsing tags without stripping reasoning blocks first (§15a): tags quoted in `<Thoughts>`/`<think>` are applied.
 9. Async race: re-read the message after every await before `setChat`.
 10. `gsub` replacement strings treat `%` specially; use a function replacement or escape `%%`.
 11. `json.encode` of a table not starting at index 1 becomes an object.
@@ -655,6 +797,10 @@ inside constant entries: `{{#when::bot_stage::vis::2}}…{{/when}}`, `{{#func}}`
 - [ ] every hook's early exits and `pcall`s in place; `bot_lua_error` (or similar) visible somewhere
 - [ ] authoritative state in `setState`; display copies via write-if-changed
 - [ ] a reroll/edit/delete scheme chosen and tested by rerolling, editing and deleting a reply
+- [ ] cumulative state: §9e checkpoints - restore first in onStart, commit once in onOutput (or gated + in-flight ID in
+      editOutput), store written before the marker, markers hidden from request and display
+- [ ] tested with a multi-chunk stream, a swipe back to an older candidate and an aborted stream
+- [ ] every tag parse and marker lookup runs on reasoning-stripped text, last valid match (§15a)
 - [ ] every await followed by a re-read before writing
 - [ ] editDisplay callbacks cheap and write-free; editOutput idempotent (it reruns per streamed chunk)
 - [ ] all listenEdit callbacks return the value; `meta` nil-guarded

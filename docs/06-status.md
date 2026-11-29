@@ -44,6 +44,38 @@
 
 ## 0.15.41 (2026-10-11): §1-103~105 shared snapshots, image store, proposal progress, 새 대화, workspace speed, renamed bot folders
 
+## §1-134 (2026-11-29): 스킬 업데이트 from a release; arca HTML, reroll-safe checkpoints and reasoning bypass in the skills
+
+- **Request (user):** a skill update button that selectively syncs skills with the central repository's release; the
+  arca.live HTML skill should follow the background/image approach of the user's latest showcase generator; the
+  bot-variable backup protocol (message IDs, restore from backup) with the streaming fix; Lua tag parsing must skip
+  reasoning.
+- **Skill update:** the bundled skill list moved from `skills.py` into `pyserver/app/seeds/manifest.json` (validated:
+  format 1, one of body/file, plain `[A-Za-z0-9._-]` md/py names). `skillbundle.py` reads it from this server or from
+  the latest release tag via `raw.githubusercontent.com/<repo>/<tag>/pyserver/app/seeds/` (repo = the update setting),
+  fetching every file before any write. Each skill gets a content hash (its version) and a status — new / current /
+  update / modified — from the installed folder's signature (description, SKILL.md body, bundle-owned files) against
+  the stamp written at the last update (`bundle_hash`, `bundle_sig`, `bundle_source` in the front matter; legacy
+  installs compare against this server's seeds). `GET /skills/bundle`, `POST /skills/bundle/apply` (items carry the
+  listed hash; a moved release is 409/400, nothing written). `sync_bundled` (the old all-at-once sync) now runs the
+  same apply. Panel: 스킬 → [스킬 업데이트] modal; new and clean updates are pre-ticked, edited skills are shown but
+  not ticked and need a second click; enable/always/order and custom skills are kept. Releases before this one have no
+  manifest and say so.
+- **Fixed on the way:** `skills.parse` did not unescape `\"` inside double-quoted front matter, so every save of a
+  description containing quotes added a layer of backslashes.
+- **arca-html:** new sections — per-block background bands (an outer wrapper's background does not survive), the arca
+  dark-theme rules against a `#222` page (light solid background → same-colour gradient; dark text without its own
+  background → `rgba(0,0,0,0.004)` guard), one-line minify, fixed-px inline-block image placement (copy-paste from the
+  preview freezes % widths; ≤ ~300px per element for a 360px phone), div rows instead of tables, palette constants in
+  one place. New script `seeds/arca_build.py` (band, arca_safe, figure, gallery, kv, check, build, write_outputs).
+- **Lua:** `risuai-lua.md` §9 gains the streaming hazard (editOutput sees the live partial reply per chunk; onOutput
+  runs once and not on abort) and §9e, the message-ID checkpoint protocol: ID-only markers, one versioned setState
+  store written before the marker, restore-first in onStart, retention by input group along the selected branch, and two
+  commit variants — once in onOutput, or completeness-gated editOutput reusing the in-flight ID from the pre-reply state.
+  §15a: strip reasoning blocks (`<Thoughts>` and preset tags, unclosed to end) before any tag parse or marker lookup,
+  last valid match, escape thoughts in editDisplay (snippet checked with lupa on 8 cases). The status-panel skill's
+  editOutput-uid advice and the hooks skill point at these.
+
 ## §1-133 (2026-11-28): character reference on v5 (fidelity fixed at 1), one cost estimate, the style-only mode
 
 - **Request (user):** NovelAI updated the v5 character & style reference — check it from Risu Hina; then lock 충실도

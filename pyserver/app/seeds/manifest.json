@@ -1,0 +1,132 @@
+{
+  "format": 1,
+  "note": "The bundled skills. Read by skills.py and, at a release tag, by the in-app skill update.",
+  "skills": [
+    {
+      "name": "요약 이사 (초반 턴을 로어북으로)",
+      "description": "긴 챗의 앞부분을 요약해 로어북으로 옮기고 그 턴들을 본문에서 덜어낼 때. \"챗 이사\", \"요약해서 로어북에\", \"앞부분 정리\" 같은 요청.",
+      "body": "긴 챗의 앞부분을 로어북으로 옮기고 본문에서 덜어내는 작업이다.\n\n1. list_turns 로 전체 길이와 흐름을 먼저 파악한다. 사용자가 범위를 주지 않았으면 어디까지 옮길지 먼저 묻는다.\n2. 옮길 범위를 read_turns 로 실제로 읽는다. 기억으로 요약하지 않는다.\n3. 사건·설정·관계를 항목별로 정리한다. 한 항목에 하나의 사실만 담는다.\n4. 요약본을 out/ 에 md 로 먼저 저장하고 사용자에게 보여 준다. 이 단계에서 \"이대로 진행할까요?\"라고 묻는다.\n5. 동의를 받으면 로어북 추가(propose_lore_add)와 원본 턴 삭제(stage_delete)를 **한 턴에** 제안한다.\n6. 삭제 범위에 하이파 요약이 참조하는 턴이 있으면 반드시 먼저 알린다.",
+      "enabled": true
+    },
+    {
+      "name": "RisuAI CBS 문법",
+      "description": "Reading or writing RisuAI CBS `{{tag}}` syntax in cards, lorebooks, regex, and prompts: what tags such as {{getvar}}, {{random}}, {{#when}} mean, comparison operators, and how they behave per context.",
+      "file": "risuai-cbs.md",
+      "enabled": true,
+      "method": true
+    },
+    {
+      "name": "RisuAI 로어북 작성 규칙",
+      "description": "Always before writing or editing lorebook entries: ### and [] heading hierarchy, priority bands placed low-to-high with budget cutoff, roster vs detail entries, @@ positions, sim-bot vs solo-bot layouts, and a whole-order review.",
+      "file": "risuai-lorebook-style.md",
+      "enabled": true,
+      "method": true
+    },
+    {
+      "name": "RisuAI 로어북 구조",
+      "description": "Deciding lorebook structure and activation: bot lorebook (global, stored in the card, reused across chats) vs chat lorebook (local), entry schema, key matching, @@decorators, insertion position and depth, token budget, CBS/Lua control.",
+      "file": "risuai-lorebook.md",
+      "enabled": true,
+      "method": true
+    },
+    {
+      "name": "RisuAI 시뮬봇 구조와 제작",
+      "description": "Designing, building, or reviewing a multi-character simulation bot: world/cast/NPC/place/event lorebook layout, roster vs detail entries, public vs hidden state, pacing and event mechanisms (clock, phases, triggers).",
+      "file": "risuai-simbot.md",
+      "enabled": true,
+      "method": true
+    },
+    {
+      "name": "RisuAI 일인봇 구조와 제작",
+      "description": "Designing, building, or reviewing a single-character bot: sheet in description vs lorebook, relationship stages, secrets and hooks, keeping the character consistent and charming (voice, contrasts, agency, no repetition), greetings.",
+      "file": "risuai-solobot.md",
+      "enabled": true,
+      "method": true
+    },
+    {
+      "name": "RisuAI 정규식 작성법",
+      "description": "Writing or fixing RisuAI regex scripts: choosing editinput/editoutput/editprocess/editdisplay, order, flags, CBS in replacements, erase/hide/wrap recipes for status tags, images, and HTML, and debugging rules that do not match.",
+      "file": "risuai-regex.md",
+      "enabled": true,
+      "method": true
+    },
+    {
+      "name": "RisuAI 처리 순서 (정규식·Lua 훅)",
+      "description": "When regex (editinput/editoutput/editprocess/editdisplay), Lua listenEdit hooks, and triggers run in one turn, in what order, and what gets saved. Use when building regex, triggers, or background HTML, or explaining where a tag survives.",
+      "file": "risuai-hooks.md",
+      "enabled": true,
+      "method": true
+    },
+    {
+      "name": "RisuAI Lua 트리거",
+      "description": "Reading or writing a card's Lua trigger script: API, hooks, variables, lorebook and LLM calls, plus advanced patterns (state machines, reroll-safe snapshots, dynamic lore activation, clocks, stats, aux-model calls).",
+      "file": "risuai-lua.md",
+      "enabled": true,
+      "method": true
+    },
+    {
+      "name": "charx 카드 구조",
+      "description": "사용자가 .charx 카드 파일을 올렸고 그 내부 구조(설정·에셋·로어북)를 알아야 할 때.",
+      "file": "charx-cards.md",
+      "enabled": true
+    },
+    {
+      "name": "charx 풀기",
+      "description": "사용자가 올린 .charx 카드를 읽기 좋은 폴더로 풀어 조사해야 할 때.",
+      "file": "charx_unpack.py",
+      "enabled": true
+    },
+    {
+      "name": "에셋 스튜디오 이미지 가공",
+      "description": "에셋 스튜디오 이미지 가공과 캐릭터 스타일 카드·캐릭터 레퍼런스를 다룰 때. prompt.md 스타일 태그, preset.json의 mode·강도·충실도, NAIS 레퍼런스 버킷 규칙. Pillow는 run_python에서 설치한다.",
+      "file": "studio-image-ops.md",
+      "enabled": true
+    },
+    {
+      "name": "보고 조정하기 (이미지 생성 루프)",
+      "description": "생성한 이미지를 직접 보고(view_image) 프롬프트·파라미터를 하나씩 고쳐 다시 생성할 때, 폴더의 후보를 검수해 채택/버림 제안을 적을 때. \"보고 고쳐\", \"맞는지 확인해\", \"검수해\" 같은 요청.",
+      "file": "vision-loop.md",
+      "enabled": true
+    },
+    {
+      "name": "아카라이브 HTML 작성",
+      "description": "아카라이브(arca.live)에 붙여넣을 HTML(챗로그·소개글·쇼케이스·요약)을 만들 때. 새니타이저 제약, 다크 테마 배경 보정, 블록별 배경 띠, 모바일을 고려한 px 고정 이미지 배치, 조립·검사 스크립트.",
+      "file": "arca-html.md",
+      "enabled": true,
+      "scripts": [
+        "arca_build.py"
+      ]
+    },
+    {
+      "name": "RisuAI 옵션 패널 (슬라이딩 드로어)",
+      "description": "Building or fixing a settings (⚙) sliding option drawer: risu-btn buttons and onButtonClick, panel HTML injected by Lua editDisplay into the tip message, CSS checkbox open/close and tabs, options feeding prompts.",
+      "file": "risuai-option-panel.md",
+      "enabled": true,
+      "method": true
+    },
+    {
+      "name": "RisuAI 에셋 출력식",
+      "description": "Writing the instruction that makes the model emit image tags matching the bot's asset list (usually in the global note override): {{assetlist}} check and base-fallback regex, per-character tiers, SFW/NSFW keyword design, aux-model (axLLM) delegation.",
+      "file": "risuai-asset-output.md",
+      "enabled": true,
+      "method": true
+    },
+    {
+      "name": "RisuAI 상태창",
+      "description": "Building or fixing the status block the model emits at the end of each reply: TAG OUTPUT instruction, {{position::PI}} + @@position pt_PI placement, regex conversion, backgroundHTML CSS, optional Lua parsing.",
+      "file": "risuai-status-panel.md",
+      "enabled": true,
+      "method": true
+    },
+    {
+      "name": "RisuAI 소스 대조 검증",
+      "description": "Only when verification is needed: fetch the latest RisuAI/PocketRisu source and check a bot or a doubtful host-behavior claim against it, with file:line evidence.",
+      "file": "risuai-source-check.md",
+      "enabled": true,
+      "method": true,
+      "scripts": [
+        "risu_sources.py"
+      ]
+    }
+  ]
+}

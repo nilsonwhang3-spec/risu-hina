@@ -122,7 +122,11 @@ def parse(text: str) -> tuple[dict[str, Any], str]:
                 chunk.append(lines[i].strip())
                 i += 1
             value = (" " if value.startswith(">") else "\n").join(c for c in chunk if c).strip()
-        elif len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        elif len(value) >= 2 and value[0] == value[-1] == '"':
+            # render() escapes \ and " inside double quotes; undo exactly that,
+            # or every save stacked another layer of backslashes (§1-134).
+            value = re.sub(r'\\(["\\])', r"\1", value[1:-1])
+        elif len(value) >= 2 and value[0] == value[-1] == "'":
             value = value[1:-1]
         meta[key] = value
     return meta, body
@@ -692,20 +696,55 @@ def _docline(source: str) -> str:
 
 # --- seeds and migration ---------------------------------------------------------------
 
-SEEDS: list[tuple[str, str, str]] = [
-    (
-        "요약 이사 (초반 턴을 로어북으로)",
-        "긴 챗의 앞부분을 요약해 로어북으로 옮기고 그 턴들을 본문에서 덜어낼 때. \"챗 이사\", \"요약해서 로어북에\", \"앞부분 정리\" 같은 요청.",
-        """긴 챗의 앞부분을 로어북으로 옮기고 본문에서 덜어내는 작업이다.
+MANIFEST_FILE = "manifest.json"
+_SEED_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.(md|py)$")
 
-1. list_turns 로 전체 길이와 흐름을 먼저 파악한다. 사용자가 범위를 주지 않았으면 어디까지 옮길지 먼저 묻는다.
-2. 옮길 범위를 read_turns 로 실제로 읽는다. 기억으로 요약하지 않는다.
-3. 사건·설정·관계를 항목별로 정리한다. 한 항목에 하나의 사실만 담는다.
-4. 요약본을 out/ 에 md 로 먼저 저장하고 사용자에게 보여 준다. 이 단계에서 "이대로 진행할까요?"라고 묻는다.
-5. 동의를 받으면 로어북 추가(propose_lore_add)와 원본 턴 삭제(stage_delete)를 **한 턴에** 제안한다.
-6. 삭제 범위에 하이파 요약이 참조하는 턴이 있으면 반드시 먼저 알린다.""",
-    ),
-]
+
+def validate_manifest(data: Any) -> list[dict]:
+    """The bundled skill list, checked: the same rules hold for this server's
+    seeds/manifest.json and for one fetched from a release tag (skillbundle),
+    so a malformed or hostile manifest is refused before any file is named."""
+    if not isinstance(data, dict) or data.get("format") != 1 or not isinstance(data.get("skills"), list):
+        raise SkillError("스킬 목록(manifest.json) 형식이 아닙니다")
+    out: list[dict] = []
+    seen: set[str] = set()
+    for e in data["skills"]:
+        if not isinstance(e, dict):
+            raise SkillError("스킬 목록 항목이 객체가 아닙니다")
+        name = str(e.get("name") or "").strip()
+        desc = str(e.get("description") or "").strip()
+        if not name or not desc or len(name) > 80 or len(desc) > MAX_DESCRIPTION:
+            raise SkillError(f"스킬 목록 항목의 이름/설명이 잘못되었습니다: {name!r}")
+        if name.lower() in seen:
+            raise SkillError(f"스킬 목록에 같은 이름이 두 번 있습니다: {name}")
+        seen.add(name.lower())
+        has_body, has_file = isinstance(e.get("body"), str), isinstance(e.get("file"), str)
+        if has_body == has_file:
+            raise SkillError(f"스킬 목록 항목에는 body 와 file 중 하나만 있어야 합니다: {name}")
+        files = ([e["file"]] if has_file else []) + list(e.get("scripts") or [])
+        for f in files:
+            if not isinstance(f, str) or not _SEED_NAME.fullmatch(f):
+                raise SkillError(f"스킬 목록의 파일 이름을 쓸 수 없습니다: {f!r}")
+        if has_body and (e.get("scripts") or e.get("method")):
+            raise SkillError(f"본문형 스킬에는 scripts/method 를 쓸 수 없습니다: {name}")
+        out.append({"name": name, "description": desc,
+                    **({"body": e["body"]} if has_body else {"file": e["file"]}),
+                    "enabled": e.get("enabled", True) is not False,
+                    "method": bool(e.get("method")),
+                    "scripts": [str(s) for s in e.get("scripts") or []]})
+    return out
+
+
+def load_manifest(seed_dir: Path | None = None) -> list[dict]:
+    path = (seed_dir or SEED_DIR) / MANIFEST_FILE
+    return validate_manifest(json.loads(path.read_text(encoding="utf-8")))
+
+
+# The bundled skills live in seeds/manifest.json (§1-134), so a release tag can
+# be read for them by the skill update. These names are views of it.
+MANIFEST = load_manifest()
+SEEDS: list[tuple[str, str, str]] = [(e["name"], e["description"], e["body"])
+                                     for e in MANIFEST if "body" in e]
 
 # Seeds that were shipped once and are retired: removed from installs that
 # still carry them untouched (the user asked; the agent does the job as well
@@ -735,62 +774,19 @@ def retire_once() -> None:
     if gone:
         log.info("skills: retired %s seed(s)", gone)
 
-# filename -> (display name, description, starts enabled). All on by default
-# since 0.7.2: a reference the agent may need is worth its catalog line, and
-# a disabled reference is one the user has to know exists to switch on.
+# filename -> (display name, description, starts enabled), from the manifest.
 SEED_FILES: dict[str, tuple[str, str, bool]] = {
-    "risuai-cbs.md": ("RisuAI CBS 문법",
-                      "Reading or writing RisuAI CBS `{{tag}}` syntax in cards, lorebooks, regex, and prompts: what tags such as {{getvar}}, {{random}}, {{#when}} mean, comparison operators, and how they behave per context.", True),
-    "risuai-lorebook-style.md": ("RisuAI 로어북 작성 규칙",
-                                 "Always before writing or editing lorebook entries: ### and [] heading hierarchy, priority bands placed low-to-high with budget cutoff, roster vs detail entries, @@ positions, sim-bot vs solo-bot layouts, and a whole-order review.", True),
-    "risuai-lorebook.md": ("RisuAI 로어북 구조",
-                           "Deciding lorebook structure and activation: bot lorebook (global, stored in the card, reused across chats) vs chat lorebook (local), entry schema, key matching, @@decorators, insertion position and depth, token budget, CBS/Lua control.", True),
-    "risuai-simbot.md": ("RisuAI 시뮬봇 구조와 제작",
-                          "Designing, building, or reviewing a multi-character simulation bot: world/cast/NPC/place/event lorebook layout, roster vs detail entries, public vs hidden state, pacing and event mechanisms (clock, phases, triggers).", True),
-    "risuai-solobot.md": ("RisuAI 일인봇 구조와 제작",
-                          "Designing, building, or reviewing a single-character bot: sheet in description vs lorebook, relationship stages, secrets and hooks, keeping the character consistent and charming (voice, contrasts, agency, no repetition), greetings.", True),
-    "risuai-regex.md": ("RisuAI 정규식 작성법",
-                        "Writing or fixing RisuAI regex scripts: choosing editinput/editoutput/editprocess/editdisplay, order, flags, CBS in replacements, erase/hide/wrap recipes for status tags, images, and HTML, and debugging rules that do not match.", True),
-    "risuai-hooks.md": ("RisuAI 처리 순서 (정규식·Lua 훅)",
-                        "When regex (editinput/editoutput/editprocess/editdisplay), Lua listenEdit hooks, and triggers run in one turn, in what order, and what gets saved. Use when building regex, triggers, or background HTML, or explaining where a tag survives.", True),
-    "risuai-lua.md": ("RisuAI Lua 트리거",
-                      "Reading or writing a card's Lua trigger script: API, hooks, variables, lorebook and LLM calls, plus advanced patterns (state machines, reroll-safe snapshots, dynamic lore activation, clocks, stats, aux-model calls).", True),
-    "charx-cards.md": ("charx 카드 구조",
-                       "사용자가 .charx 카드 파일을 올렸고 그 내부 구조(설정·에셋·로어북)를 알아야 할 때.", True),
-    "charx_unpack.py": ("charx 풀기",
-                        "사용자가 올린 .charx 카드를 읽기 좋은 폴더로 풀어 조사해야 할 때.", True),
-    "studio-image-ops.md": ("에셋 스튜디오 이미지 가공",
-                            "에셋 스튜디오 이미지 가공과 캐릭터 스타일 카드·캐릭터 레퍼런스를 다룰 때. prompt.md 스타일 태그, preset.json의 mode·강도·충실도, NAIS 레퍼런스 버킷 규칙. Pillow는 run_python에서 설치한다.", True),
-    "vision-loop.md": ("보고 조정하기 (이미지 생성 루프)",
-                       "생성한 이미지를 직접 보고(view_image) 프롬프트·파라미터를 하나씩 고쳐 다시 생성할 때, 폴더의 후보를 검수해 채택/버림 제안을 적을 때. \"보고 고쳐\", \"맞는지 확인해\", \"검수해\" 같은 요청.", True),
-    "arca-html.md": ("아카라이브 HTML 작성",
-                     "아카라이브(arca.live)에 붙여넣을 HTML(챗로그·소개글·요약)을 만들 때의 제약.", True),
-    "risuai-option-panel.md": ("RisuAI 옵션 패널 (슬라이딩 드로어)",
-                               "Building or fixing a settings (⚙) sliding option drawer: risu-btn buttons and onButtonClick, panel HTML injected by Lua editDisplay into the tip message, CSS checkbox open/close and tabs, options feeding prompts.", True),
-    "risuai-asset-output.md": ("RisuAI 에셋 출력식",
-                               "Writing the instruction that makes the model emit image tags matching the bot's asset list (usually in the global note override): {{assetlist}} check and base-fallback regex, per-character tiers, SFW/NSFW keyword design, aux-model (axLLM) delegation.", True),
-    "risuai-status-panel.md": ("RisuAI 상태창",
-                               "Building or fixing the status block the model emits at the end of each reply: TAG OUTPUT instruction, {{position::PI}} + @@position pt_PI placement, regex conversion, backgroundHTML CSS, optional Lua parsing.", True),
-    "risuai-source-check.md": ("RisuAI 소스 대조 검증",
-                               "Only when verification is needed: fetch the latest RisuAI/PocketRisu source and check a bot or a doubtful host-behavior claim against it, with file:line evidence.", True),
-}
+    e["file"]: (e["name"], e["description"], e["enabled"]) for e in MANIFEST if "file" in e}
 
 # Scripts a methodology skill carries next to its reference (scripts/<name>).
 SEED_SCRIPTS: dict[str, tuple[str, ...]] = {
-    "risuai-source-check.md": ("risu_sources.py",),
-}
+    e["file"]: tuple(e["scripts"]) for e in MANIFEST if "file" in e and e["scripts"]}
 
 # The bot-making methodology references (§1-69): rewritten in English from the
 # reference-bot study. Their skill names stay Korean; descriptions, bodies and
 # references are English, and refresh_method_skills_once replaces them on
 # existing installs.
-METHOD_FILES = (
-    "risuai-cbs.md", "risuai-lorebook-style.md", "risuai-lorebook.md",
-    "risuai-simbot.md", "risuai-solobot.md", "risuai-regex.md",
-    "risuai-hooks.md", "risuai-lua.md", "risuai-option-panel.md",
-    "risuai-asset-output.md", "risuai-status-panel.md", "risuai-source-check.md",
-)
-
+METHOD_FILES = tuple(e["file"] for e in MANIFEST if "file" in e and e["method"])
 
 def seed_once() -> None:
     """Install the starter skills once, as folders. Idempotent by name too."""
@@ -997,13 +993,13 @@ def refresh_studio_ops_once() -> None:
 METHOD_KEY = "skills_method_source_audit_v2"
 
 
-def _method_body(slug: str, filename: str) -> str:
+def _method_body(slug: str, filename: str, scripts: tuple[str, ...] | None = None) -> str:
     """The English SKILL.md body of a methodology reference: a pointer, with
     the preset note in front where the preset migration puts it."""
     body = (f"This skill's material is in `references/{filename}`. Read the sections you need with "
             f"read_file from `skills/{slug}/references/{filename}` (the table of contents is at the top; "
             f"a long file ends with the offset to continue from). Do not try to memorize it whole.")
-    for script in SEED_SCRIPTS.get(filename, ()):
+    for script in (SEED_SCRIPTS.get(filename, ()) if scripts is None else scripts):
         body += (f" Its script is `skills/{slug}/scripts/{script}`: in run_python, "
                  f"`exec(open('skills/{slug}/scripts/{script}', encoding='utf-8').read())`, "
                  f"then call the functions the reference names.")
@@ -1034,27 +1030,58 @@ def refresh_method_skills_once() -> None:
     db.mark_migration(METHOD_KEY)
 
 
-def _seed_file_skill(label: str, desc: str, filename: str, data: bytes, enabled: bool, order: int,
-                     target: dict | None = None) -> dict:
+def file_skill_body(slug: str, filename: str, method: bool, scripts: tuple[str, ...] = ()) -> str:
+    """The SKILL.md body a bundled file skill gets: a pointer to its file."""
+    if method:
+        return _method_body(slug, filename, tuple(scripts))
     script = filename.endswith(".py")
     sub = "scripts" if script else "references"
-    slug = target["slug"] if target else _unique_slug(label)
-    always = target.get("always", False) if target else False
-    if filename in METHOD_FILES:
-        sk = save(label, desc, _method_body(slug, filename), slug=slug if target else None, always=always,
-                  enabled=enabled, sort_order=order)
-        put_file(sk["slug"], f"{sub}/{filename}", data)
-        for script in SEED_SCRIPTS.get(filename, ()):
-            put_file(sk["slug"], f"scripts/{script}", (SEED_DIR / script).read_bytes())
-        return get(sk["slug"]) or {}
     body = (f"이 스킬의 {'스크립트' if script else '자료'}는 `{sub}/{filename}` 에 있다. "
             + (f"run_python 안에서 `exec(open('skills/{slug}/scripts/{filename}', encoding='utf-8').read())` 로 실행한다. "
                "먼저 read_file 로 읽어 인자와 동작을 확인해라."
                if script else
                f"필요한 절을 read_file 로 `skills/{slug}/{sub}/{filename}` 에서 읽어라. 통째로 외우려 하지 마라."))
-    sk = save(label, desc, body, slug=slug if target else None, always=always, enabled=enabled, sort_order=order)
-    put_file(sk["slug"], f"{sub}/{filename}", data)
+    for s in scripts:
+        body += (f" 함께 쓰는 스크립트는 `skills/{slug}/scripts/{s}` 다: run_python 안에서 "
+                 f"`exec(open('skills/{slug}/scripts/{s}', encoding='utf-8').read())` 로 불러 자료가 말하는 함수를 쓴다.")
+    return body
+
+
+def file_skill_paths(filename: str, scripts: tuple[str, ...] = ()) -> list[str]:
+    """Where a bundled file skill's files land inside its folder."""
+    sub = "scripts" if filename.endswith(".py") else "references"
+    return [f"{sub}/{filename}"] + [f"scripts/{s}" for s in scripts]
+
+
+def _seed_file_skill(label: str, desc: str, filename: str, data: bytes, enabled: bool, order: int,
+                     target: dict | None = None, *, method: bool | None = None,
+                     scripts: dict[str, bytes] | None = None) -> dict:
+    """Install or replace one bundled file skill. `method`/`scripts` default
+    to this server's seeds; the skill update passes a release's instead."""
+    if method is None:
+        method = filename in METHOD_FILES
+    if scripts is None:
+        scripts = {s: (SEED_DIR / s).read_bytes() for s in SEED_SCRIPTS.get(filename, ())}
+    slug = target["slug"] if target else _unique_slug(label)
+    always = target.get("always", False) if target else False
+    body = file_skill_body(slug, filename, method, tuple(scripts))
+    sk = save(label, desc, body, slug=slug if target else None, always=always,
+              enabled=enabled, sort_order=order)
+    paths = file_skill_paths(filename, tuple(scripts))
+    put_file(sk["slug"], paths[0], data)
+    for name, payload in scripts.items():
+        put_file(sk["slug"], f"scripts/{name}", payload)
     return get(sk["slug"]) or {}
+
+
+def stamp_meta(slug: str, updates: dict[str, str]) -> None:
+    """Rewrite front-matter keys only (no revision archived: the body and the
+    user's choices are untouched) - provenance such as the bundle version."""
+    with _EDIT_LOCK:
+        md = _dir(slug) / SKILL_FILE
+        meta, body = parse(md.read_text(encoding="utf-8", errors="replace"))
+        meta.update(updates)
+        md.write_text(render(meta, body), encoding="utf-8")
 
 
 @_locked
@@ -1063,27 +1090,11 @@ def sync_bundled() -> dict:
 
     User-created skills and enable/order choices survive. This does not fetch
     or update server code and does not depend on one-time migration markers.
+    The same path as the selective skill update (skillbundle), for every entry.
     """
-    # Check the complete bundle before overwriting any installed content.
-    payloads = {filename: (SEED_DIR / filename).read_bytes() for filename in SEED_FILES}
-    for scripts in SEED_SCRIPTS.values():
-        for script in scripts:
-            (SEED_DIR / script).read_bytes()
-    created = updated = 0
-    for name, desc, body in SEEDS:
-        target = find(name)
-        save(name, desc, body, slug=target["slug"] if target else None,
-             always=target.get("always", False) if target else False)
-        updated += int(target is not None)
-        created += int(target is None)
-    for filename, (label, desc, enabled) in SEED_FILES.items():
-        target = find(label)
-        _seed_file_skill(label, desc, filename, payloads[filename],
-                         target["enabled"] if target else enabled,
-                         target["sortOrder"] if target else len(list_all()), target=target)
-        updated += int(target is not None)
-        created += int(target is None)
-    return {"updated": updated, "created": created}
+    from . import skillbundle
+    bundle = skillbundle.server_bundle()  # reads every file before any write
+    return skillbundle.apply(bundle, [e["name"] for e in bundle["entries"]])
 
 
 def migrate_rows_once() -> None:
