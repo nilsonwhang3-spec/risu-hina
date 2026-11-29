@@ -13,80 +13,238 @@
       "description": "Reading or writing RisuAI CBS `{{tag}}` syntax in cards, lorebooks, regex, and prompts: what tags such as {{getvar}}, {{random}}, {{#when}} mean, comparison operators, and how they behave per context.",
       "file": "risuai-cbs.md",
       "enabled": true,
-      "method": true
+      "method": true,
+      "history": {
+        "risuai-cbs.md": [
+          "b08b05f1d3c38080",
+          "6f61966884d90651",
+          "29e6f9ec4977ebb6",
+          "b3f9a647d62e3c73",
+          "8cd3b9ced94a1357",
+          "600c499ff05c61ed",
+          "ca52d08a15c78bf8",
+          "b5b787554a9698a2",
+          "e2374e5b0d3bbe78",
+          "cd32b2ee40d640b7",
+          "0621f3dad8be932e",
+          "c2337183a3867fcb"
+        ]
+      }
     },
     {
       "name": "RisuAI 로어북 작성 규칙",
       "description": "Always before writing or editing lorebook entries: ### and [] heading hierarchy, priority bands placed low-to-high with budget cutoff, roster vs detail entries, @@ positions, sim-bot vs solo-bot layouts, and a whole-order review.",
       "file": "risuai-lorebook-style.md",
       "enabled": true,
-      "method": true
+      "method": true,
+      "history": {
+        "risuai-lorebook-style.md": [
+          "24904b818fe0c74a",
+          "edad44777beb75df",
+          "59ec2e52d01ef677",
+          "cc05fbd87db85bcb",
+          "2d05ab313e6c9980",
+          "2d45a33f8f9cc2f1",
+          "e6a17427b4c39584",
+          "ad0cb2210a40be75",
+          "7da45c704786acb7",
+          "4bc4514a2eb18752",
+          "abafd3e79df59040",
+          "fa06541674ff2f95"
+        ]
+      }
     },
     {
       "name": "RisuAI 로어북 구조",
       "description": "Deciding lorebook structure and activation: bot lorebook (global, stored in the card, reused across chats) vs chat lorebook (local), entry schema, key matching, @@decorators, insertion position and depth, token budget, CBS/Lua control.",
       "file": "risuai-lorebook.md",
       "enabled": true,
-      "method": true
+      "method": true,
+      "history": {
+        "risuai-lorebook.md": [
+          "3c3299c5eea9925c",
+          "453544abe695e648",
+          "66fc4ef02714335f",
+          "cd7b8f7487966311",
+          "da87aa48f9dfe699",
+          "a1ad6ca596c0398b",
+          "6dc9df1612c5049f",
+          "9d8fad2069a53657",
+          "971d6431da7d1929",
+          "7c873a266309b9e1",
+          "fec1ccf1de1ef797",
+          "fd0eec7f8278dfdf",
+          "17040a09108127ba",
+          "ef1d283d4f33a9b7",
+          "5336ebc7cfe65834",
+          "c7d94f4ce2651428"
+        ]
+      }
     },
     {
       "name": "RisuAI 시뮬봇 구조와 제작",
       "description": "Designing, building, or reviewing a multi-character simulation bot: world/cast/NPC/place/event lorebook layout, roster vs detail entries, public vs hidden state, pacing and event mechanisms (clock, phases, triggers).",
       "file": "risuai-simbot.md",
       "enabled": true,
-      "method": true
+      "method": true,
+      "history": {
+        "risuai-simbot.md": [
+          "f9a3e7d91c9a2bed",
+          "61302d7d72614643",
+          "64b4adea3124c6cf",
+          "d67a478a408174a1",
+          "155f2eb16cca6c74",
+          "eb1bcb2468fc9ae6",
+          "4627a78eba6899af",
+          "4f04b90cefb3be64",
+          "ba197e8deecf67ff",
+          "77f416a869b4e3f5"
+        ]
+      }
     },
     {
       "name": "RisuAI 일인봇 구조와 제작",
       "description": "Designing, building, or reviewing a single-character bot: sheet in description vs lorebook, relationship stages, secrets and hooks, keeping the character consistent and charming (voice, contrasts, agency, no repetition), greetings.",
       "file": "risuai-solobot.md",
       "enabled": true,
-      "method": true
+      "method": true,
+      "history": {
+        "risuai-solobot.md": [
+          "19c15f88d849a8b8",
+          "5ba72b796771fcf6",
+          "be01e7a755cccb4c",
+          "fc3a56cfe9aa5ccc",
+          "bcc7b1927cf6c16b",
+          "f2dd868596c7bcd2"
+        ]
+      }
     },
     {
       "name": "RisuAI 정규식 작성법",
       "description": "Writing or fixing RisuAI regex scripts: choosing editinput/editoutput/editprocess/editdisplay, order, flags, CBS in replacements, erase/hide/wrap recipes for status tags, images, and HTML, and debugging rules that do not match.",
       "file": "risuai-regex.md",
       "enabled": true,
-      "method": true
+      "method": true,
+      "history": {
+        "risuai-regex.md": [
+          "306a11ab62921583",
+          "b08f059ee1560012",
+          "0aa4f34ccc69b37c",
+          "93f19097736849a3",
+          "f151a1e84d10739b",
+          "98014a3c0a94eef8"
+        ]
+      }
     },
     {
       "name": "RisuAI 처리 순서 (정규식·Lua 훅)",
       "description": "When regex (editinput/editoutput/editprocess/editdisplay), Lua listenEdit hooks, and triggers run in one turn, in what order, and what gets saved. Use when building regex, triggers, or background HTML, or explaining where a tag survives.",
       "file": "risuai-hooks.md",
       "enabled": true,
-      "method": true
+      "method": true,
+      "history": {
+        "risuai-hooks.md": [
+          "27cd5b72b94656c3",
+          "4b73f55b43571c03",
+          "66b1a4ab6f7bc0c4",
+          "3f4fe62935651f37",
+          "08680ef62bedefaf",
+          "34bbfe484f6dd8dc",
+          "1aa56b658a3f6088",
+          "f10f353e12105ee8",
+          "9e11419248cd8887",
+          "77ff15b4b86623e2"
+        ]
+      }
     },
     {
       "name": "RisuAI Lua 트리거",
       "description": "Reading or writing a card's Lua trigger script: API, hooks, variables, lorebook and LLM calls, plus advanced patterns (state machines, reroll-safe snapshots, dynamic lore activation, clocks, stats, aux-model calls).",
       "file": "risuai-lua.md",
       "enabled": true,
-      "method": true
+      "method": true,
+      "history": {
+        "risuai-lua.md": [
+          "7a549746004b6c35",
+          "79a5a2d676f4978c",
+          "57179c47973f2742",
+          "c5f6b4f9c06fedb0",
+          "767684e36ca9b92a",
+          "1b4fd94ca689f3ff",
+          "9cfb0eb55985b388",
+          "b0da26dc558f32ee",
+          "0dbe1b010ca1b60e",
+          "d29601dfef236cc8",
+          "a379021dba740b55",
+          "efd6e3b607d04512"
+        ]
+      }
     },
     {
       "name": "charx 카드 구조",
       "description": "사용자가 .charx 카드 파일을 올렸고 그 내부 구조(설정·에셋·로어북)를 알아야 할 때.",
       "file": "charx-cards.md",
-      "enabled": true
+      "enabled": true,
+      "history": {
+        "charx-cards.md": [
+          "095f5da8a8527289",
+          "279b51c7a4dcf069",
+          "ed49616b26887904",
+          "917fa1e4a784ea90"
+        ]
+      }
     },
     {
       "name": "charx 풀기",
       "description": "사용자가 올린 .charx 카드를 읽기 좋은 폴더로 풀어 조사해야 할 때.",
       "file": "charx_unpack.py",
-      "enabled": true
+      "enabled": true,
+      "history": {
+        "charx_unpack.py": [
+          "6538e6c8a83fe629",
+          "96501de8e25a7de0",
+          "bff15628f9f32477",
+          "32b78977dc50b0ee"
+        ]
+      }
     },
     {
       "name": "에셋 스튜디오 이미지 가공",
       "description": "에셋 스튜디오 이미지 가공과 캐릭터 스타일 카드·캐릭터 레퍼런스를 다룰 때. prompt.md 스타일 태그, preset.json의 mode·강도·충실도, NAIS 레퍼런스 버킷 규칙. Pillow는 run_python에서 설치한다.",
       "file": "studio-image-ops.md",
-      "enabled": true
+      "enabled": true,
+      "history": {
+        "studio-image-ops.md": [
+          "2c159b8dcefe5112",
+          "0a2f18edce71cac6",
+          "0ccedcbf3cb3dcf2",
+          "73e395110d776cae",
+          "116620859619b349",
+          "92b4aa71082105bc",
+          "edaa9788678fa1ee",
+          "ff676ed3269b8dfe",
+          "bc8fb977e2a6d18f",
+          "c813e80c8cae29b8",
+          "7762461050a5f34d",
+          "09662e6bc39a7817",
+          "0b1521c1a92791a7",
+          "87c75053546928d3"
+        ]
+      }
     },
     {
       "name": "보고 조정하기 (이미지 생성 루프)",
       "description": "생성한 이미지를 직접 보고(view_image) 프롬프트·파라미터를 하나씩 고쳐 다시 생성할 때, 폴더의 후보를 검수해 채택/버림 제안을 적을 때. \"보고 고쳐\", \"맞는지 확인해\", \"검수해\" 같은 요청.",
       "file": "vision-loop.md",
-      "enabled": true
+      "enabled": true,
+      "history": {
+        "vision-loop.md": [
+          "3553325b41fc94be",
+          "4e689be31a3c056e",
+          "fcbc47119e35fd65",
+          "961badd139643de3"
+        ]
+      }
     },
     {
       "name": "아카라이브 HTML 작성",
@@ -95,28 +253,78 @@
       "enabled": true,
       "scripts": [
         "arca_build.py"
-      ]
+      ],
+      "history": {
+        "arca-html.md": [
+          "eb4b3f1baec9ab1c",
+          "5ee9dfd2de68a085",
+          "c112e34ad92189ab",
+          "2967a60f4551712d"
+        ],
+        "arca_build.py": [
+          "22460ef76573c57a",
+          "00c6cd5044f3c9ae"
+        ]
+      }
     },
     {
       "name": "RisuAI 옵션 패널 (슬라이딩 드로어)",
       "description": "Building or fixing a settings (⚙) sliding option drawer: risu-btn buttons and onButtonClick, panel HTML injected by Lua editDisplay into the tip message, CSS checkbox open/close and tabs, options feeding prompts.",
       "file": "risuai-option-panel.md",
       "enabled": true,
-      "method": true
+      "method": true,
+      "history": {
+        "risuai-option-panel.md": [
+          "531dc77c3de3504b",
+          "28610485e1dabfd7",
+          "f60ebcbb90aaee6c",
+          "d6b5d94a96e3549d",
+          "692c908bc27791c9",
+          "0df1edcac15afe8f",
+          "90234df43e8b7c65",
+          "0911407b5b3858bc"
+        ]
+      }
     },
     {
       "name": "RisuAI 에셋 출력식",
       "description": "Writing the instruction that makes the model emit image tags matching the bot's asset list (usually in the global note override): {{assetlist}} check and base-fallback regex, per-character tiers, SFW/NSFW keyword design, aux-model (axLLM) delegation.",
       "file": "risuai-asset-output.md",
       "enabled": true,
-      "method": true
+      "method": true,
+      "history": {
+        "risuai-asset-output.md": [
+          "f4464747553e5553",
+          "d81aa5a20bf080c7",
+          "0d7a1407221cf8bd",
+          "e2cd8f3cc6b6a109",
+          "bc8d282a644ca8fd",
+          "7308bb9a99152cac",
+          "1b13da6f6bab3c6a",
+          "304880840e55fd9c"
+        ]
+      }
     },
     {
       "name": "RisuAI 상태창",
       "description": "Building or fixing the status block the model emits at the end of each reply: TAG OUTPUT instruction, {{position::PI}} + @@position pt_PI placement, regex conversion, backgroundHTML CSS, optional Lua parsing.",
       "file": "risuai-status-panel.md",
       "enabled": true,
-      "method": true
+      "method": true,
+      "history": {
+        "risuai-status-panel.md": [
+          "11e90bc4c6e19e2b",
+          "92c137521bf7d05f",
+          "ca96bc6018f51337",
+          "1dc182396ac069c7",
+          "adf2d9f422fc32d7",
+          "bb8226f69dc4a3da",
+          "6aa5e71f6af1b65e",
+          "2c0f6cc90a6ff4b7",
+          "daa21f963f12473a",
+          "72c0b852a033b7b1"
+        ]
+      }
     },
     {
       "name": "RisuAI 소스 대조 검증",
@@ -126,7 +334,19 @@
       "method": true,
       "scripts": [
         "risu_sources.py"
-      ]
+      ],
+      "history": {
+        "risuai-source-check.md": [
+          "7f8df2d5773d8167",
+          "a21a89e45f17528a",
+          "7a0d35d590b5ce9d",
+          "39b3eefbb9ff84d7"
+        ],
+        "risu_sources.py": [
+          "380fe62c91aa5670",
+          "a3b566209d92fdca"
+        ]
+      }
     }
   ]
 }

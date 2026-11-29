@@ -27,6 +27,8 @@ run "chatfmt round-trip"      "$PY" tests/test_roundtrip.py
 run "skill guidance upgrades" "$PY" tests/test_skill_guidance.py
 run "manual skill sync HTTP" "$PY" tests/test_skill_sync_http.py
 run "skill update from a release (manifest, status, selective apply)" "$PY" tests/test_skill_bundle.py
+# Legacy installs are judged against every shipped version of each seed file.
+run "skill manifest history covers committed seeds" "$PY" tools/skill_history.py --check
 run "durable plans and learning review" "$PY" tests/test_workplan.py
 run "Vertex token renewal"    "$PY" tests/test_vertexauth.py
 run "Sign in with ChatGPT"     "$PY" tests/test_codexauth.py

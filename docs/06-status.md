@@ -55,8 +55,11 @@
   the latest release tag via `raw.githubusercontent.com/<repo>/<tag>/pyserver/app/seeds/` (repo = the update setting),
   fetching every file before any write. Each skill gets a content hash (its version) and a status — new / current /
   update / modified — from the installed folder's signature (description, SKILL.md body, bundle-owned files) against
-  the stamp written at the last update (`bundle_hash`, `bundle_sig`, `bundle_source` in the front matter; legacy
-  installs compare against this server's seeds). `GET /skills/bundle`, `POST /skills/bundle/apply` (items carry the
+  the stamp written at the last update (`bundle_hash`, `bundle_sig`, `bundle_source` in the front matter). An install
+  from before the stamps is judged by its files: each must be byte-for-byte some version ever committed — the manifest
+  carries `history` (short sha256, LF and CRLF forms) per file, written by `tools/skill_history.py` (the gate runs
+  `--check`, so editing a seed without refreshing it blocks); a script newer than the install does not count as an edit.
+  On the test server this turned 6 false "modified" into "update". `GET /skills/bundle`, `POST /skills/bundle/apply` (items carry the
   listed hash; a moved release is 409/400, nothing written). `sync_bundled` (the old all-at-once sync) now runs the
   same apply. Panel: 스킬 → [스킬 업데이트] modal; new and clean updates are pre-ticked, edited skills are shown but
   not ticked and need a second click; enable/always/order and custom skills are kept. Releases before this one have no

@@ -173,6 +173,39 @@ class SkillBundleTests(unittest.TestCase):
         skills.save(cbs, "my description", sk["body"], slug=sk["slug"], always=True)
         self.assertEqual(self.by_name(skillbundle.status(bundle))[cbs]["status"], "modified")
 
+    def test_legacy_install_of_an_old_shipped_version_is_an_update(self):
+        skills.seed_once()  # no stamps, as installed before §1-134
+        lua = skills.SEED_FILES["risuai-lua.md"][0]
+        cbs = skills.SEED_FILES["risuai-cbs.md"][0]
+        old = b"an older shipped risuai-lua.md\n"
+        skills.put_file(skills.find(lua)["slug"], "references/risuai-lua.md", old)
+        skills.put_file(skills.find(cbs)["slug"], "references/risuai-cbs.md", b"never shipped")
+        manifest = json.loads((skills.SEED_DIR / "manifest.json").read_text(encoding="utf-8"))
+        for e in manifest["skills"]:
+            if e.get("file") == "risuai-lua.md":
+                e.setdefault("history", {}).setdefault("risuai-lua.md", []).append(
+                    skillbundle._sha(old)[:16])
+        # An old install has no script the new version added: still an update, not an edit.
+        arca = skills.SEED_FILES["arca-html.md"][0]
+        (skills.root() / skills.find(arca)["slug"] / "scripts" / "arca_build.py").unlink()
+        items = self.by_name(skillbundle.status(self.release(manifest=manifest)))
+        self.assertEqual(items[lua]["status"], "update")
+        self.assertEqual(items[cbs]["status"], "modified")
+        self.assertIn(items[arca]["status"], ("update",))
+        # Against this server's own seeds, an unedited old install is an update too.
+        with patch.object(skills, "SEED_DIR", skills.SEED_DIR):
+            items = self.by_name(skillbundle.status(skillbundle.server_bundle()))
+        self.assertEqual(items[cbs]["status"], "modified")
+
+    def test_manifest_history_shape_is_validated(self):
+        bad = {"format": 1, "skills": [{"name": "a", "description": "d", "file": "x.md",
+                                         "history": {"other.md": ["0" * 16]}}]}
+        with self.assertRaises(skills.SkillError):
+            skills.validate_manifest(bad)
+        bad["skills"][0]["history"] = {"x.md": ["not-a-hash"]}
+        with self.assertRaises(skills.SkillError):
+            skills.validate_manifest(bad)
+
     def test_new_skill_from_release_is_created(self):
         skills.seed_once()
         manifest = json.loads((skills.SEED_DIR / "manifest.json").read_text(encoding="utf-8"))

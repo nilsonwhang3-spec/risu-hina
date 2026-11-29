@@ -727,11 +727,19 @@ def validate_manifest(data: Any) -> list[dict]:
                 raise SkillError(f"스킬 목록의 파일 이름을 쓸 수 없습니다: {f!r}")
         if has_body and (e.get("scripts") or e.get("method")):
             raise SkillError(f"본문형 스킬에는 scripts/method 를 쓸 수 없습니다: {name}")
+        history = e.get("history") or {}
+        if not isinstance(history, dict) or any(
+                f not in files or not isinstance(hs, list)
+                or not all(isinstance(h, str) and re.fullmatch(r"[0-9a-f]{16}", h) for h in hs)
+                for f, hs in history.items()):
+            raise SkillError(f"스킬 목록의 history 형식이 잘못되었습니다: {name}")
         out.append({"name": name, "description": desc,
                     **({"body": e["body"]} if has_body else {"file": e["file"]}),
                     "enabled": e.get("enabled", True) is not False,
                     "method": bool(e.get("method")),
-                    "scripts": [str(s) for s in e.get("scripts") or []]})
+                    "scripts": [str(s) for s in e.get("scripts") or []],
+                    # short sha256 of every committed version of each file (tools/skill_history.py)
+                    "history": {f: list(hs) for f, hs in history.items()}})
     return out
 
 

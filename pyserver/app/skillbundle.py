@@ -197,21 +197,44 @@ def status(bundle: dict) -> dict:
                 if stamped:
                     clean = cur == stamped
                 else:
-                    # Installed before stamps existed: unmodified means "as this
-                    # server's seeds would install it".
-                    le = local.get(e["name"].lower())
-                    if bundle["source"] == "server" or le is None:
-                        clean = False
-                    else:
-                        try:
-                            clean = cur == expected_signature(sk["slug"], le[0], le[1])
-                        except KeyError:
-                            clean = False
+                    clean = _legacy_clean(sk, e, bundle["files"], local.get(e["name"].lower()))
                 item["status"] = "update" if clean else "modified"
         items.append(item)
     newer = updater._ver_tuple(bundle["tag"]) > updater._ver_tuple(config.VERSION)
     return {"source": bundle["source"], "tag": bundle["tag"], "backendVersion": config.VERSION,
             "newerThanBackend": newer, "items": items}
+
+
+def _legacy_clean(skill: dict, entry: dict, files: dict[str, bytes],
+                  local: tuple[dict, dict] | None) -> bool:
+    """An install from before the stamps: unedited when every bundle-owned
+    file is byte-for-byte some version that was ever shipped (the manifest's
+    history, this server's seeds or the bundle itself). The SKILL.md body of
+    a file skill is generated, so only the files and - for a body skill - the
+    body decide. Anything else is treated as the user's edit."""
+    if "body" in entry:
+        bodies = {entry["body"].strip()}
+        if local and "body" in local[0]:
+            bodies.add(local[0]["body"].strip())
+        return skill["body"].strip() in bodies
+    folder = skills.root() / skill["slug"]
+    sources = [entry["file"]] + entry["scripts"]
+    for rel, src in zip(_paths(entry), sources):
+        f = folder / rel
+        if not f.is_file():
+            if src in entry["scripts"]:
+                continue  # a script newer than the installed version: not an edit
+            return False
+        known = set(entry["history"].get(src) or [])
+        known.add(_sha(files[src])[:16])
+        if local:
+            le, lfiles = local
+            known.update(le["history"].get(src) or [])
+            if src in lfiles:
+                known.add(_sha(lfiles[src])[:16])
+        if _sha(f.read_bytes())[:16] not in known:
+            return False
+    return True
 
 
 def _apply_one(entry: dict, files: dict[str, bytes], order: int) -> bool:
