@@ -8,6 +8,7 @@
  */
 import { el, clear, modal, pollWhileVisible } from '../dom';
 import { smallScreen } from '../blobimg';
+import { v5UsageSpent, v5UsageText, v5UsageTitle } from '../v5usage';
 import { askName } from '../kit';
 import { state, type StudioJob } from '../../state';
 import { BackendError } from '../../transport';
@@ -134,8 +135,8 @@ export function statusRow(): HTMLElement {
                    text: `Anlas ${acc.anlas}` }),
       el('span', {
         class: 'badge' + (acc.usageNegative ? ' warn' : ''),
-        title: 'v5 사용량 — Anlas 와 별개의 한도입니다',
-        text: `v5 ${acc.usagePercent ?? '?'}%`,
+        title: v5UsageTitle(acc),
+        text: v5UsageText(acc),
       }),
       el('span', { class: 'hint', text: `tier ${acc.tier ?? '?'}` }),
     );
@@ -499,7 +500,8 @@ async function finishJob(j: StudioJob): Promise<void> {
   const spent = j.result?.anlasSpent;
   hub.notice(`배치 ${j.state} — ${j.result?.saved ?? 0}장 저장`
     + (j.result?.failed ? `, ${j.result.failed}장 실패` : '')
-    + (typeof spent === 'number' ? ` · Anlas ${spent} 소모` : ''),
+    + (typeof spent === 'number' ? ` · Anlas ${spent} 소모` : '')
+    + (v5UsageSpent(j.result?.usageSpent) ? ` · ${v5UsageSpent(j.result?.usageSpent)}` : ''),
     j.state === 'error' ? 'err' : 'ok');
   S.queueJob = j;
   S.jobId = '';

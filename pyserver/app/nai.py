@@ -262,10 +262,14 @@ def subscription() -> dict:
                  + int(steps.get("purchasedTrainingSteps") or 0),
         "fixed": int(steps.get("fixedTrainingStepsLeft") or 0),
         "purchased": int(steps.get("purchasedTrainingSteps") or 0),
-        # The v5 quota. Reported as NovelAI reports it - nothing is derived
-        # from it, because what it counts was never watched changing.
+        # The v5 quota: the REMAINING percent, which goes down as v5 images
+        # are made (measured 2026-11-29: ~6-12 plain 832x1216 images per
+        # percent, docs/09 §2). No generation response carries it.
         "usagePercent": usage.get("percent"),
         "usageNegative": bool(usage.get("isNegative")),
+        "usagePurchased": usage.get("purchasedPercent"),
+        # Reported as is; its unit was never seen non-zero (assumed seconds).
+        "usageNextSeconds": usage.get("timeUntilNextPercent"),
         "tier": d.get("tier"),
         "active": bool(d.get("active")),
         "expiresAt": d.get("expiresAt"),
@@ -277,6 +281,17 @@ def anlas() -> int:
         return int(subscription()["anlas"])
     except Exception:  # noqa: BLE001
         return -1
+
+
+def meters() -> tuple[int, int | None]:
+    """(Anlas, remaining v5 usage percent) from one read; (-1, None) on failure.
+    A batch reads it before and after to report both differences."""
+    try:
+        s = subscription()
+        pct = s.get("usagePercent")
+        return int(s["anlas"]), (int(pct) if isinstance(pct, (int, float)) else None)
+    except Exception:  # noqa: BLE001
+        return -1, None
 
 
 # --- models ------------------------------------------------------------------

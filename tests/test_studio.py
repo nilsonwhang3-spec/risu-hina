@@ -398,7 +398,7 @@ import time as _t  # noqa: E402
 
 from app import nai as _nai  # noqa: E402
 
-_orig_gen, _orig_anlas = _nai.generate, _nai.anlas
+_orig_gen, _orig_anlas, _orig_meters = _nai.generate, _nai.anlas, _nai.meters
 _par = {"cur": 0, "max": 0}
 _plk = _th.Lock()
 
@@ -415,6 +415,7 @@ def _fake_gen(model, prompt, negative="", params=None, vibes=None, charrefs=None
 
 _nai.generate = _fake_gen
 _nai.anlas = lambda: -1
+_nai.meters = lambda: (-1, None)
 try:
     from app import studiojob as _sj  # noqa: E402
 
@@ -433,6 +434,7 @@ try:
 finally:
     _nai.generate = _orig_gen
     _nai.anlas = _orig_anlas
+    _nai.meters = _orig_meters
 
 print("\ntest_adoption_needs_no_copy")
 # The library and the workspace are one space: an image is adopted by its own

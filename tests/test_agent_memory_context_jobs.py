@@ -273,7 +273,7 @@ class Features(unittest.TestCase):
         def generated(*args):
             studiojob.cancel("cancel-mid")
             return b"png"
-        with patch.object(studiojob.nai, "anlas", side_effect=[100, 95]), \
+        with patch.object(studiojob.nai, "meters", side_effect=[(100, 159), (95, 158)]), \
              patch.object(studiojob.nai, "generate", side_effect=generated) as generate, \
              patch.object(studiojob.studio, "refs_for_characters", return_value=([], [])), \
              patch.object(studiojob.studio, "save_image", return_value={"path": "studio/output/sample.png"}):
@@ -281,7 +281,7 @@ class Features(unittest.TestCase):
         job = studiojob.get("cancel-mid")
         self.assertEqual(generate.call_count, 1)
         self.assertEqual(job["state"], "cancelled")
-        self.assertEqual(job["result"], {"saved": 1, "failed": 0, "anlasSpent": 5})
+        self.assertEqual(job["result"], {"saved": 1, "failed": 0, "anlasSpent": 5, "usageSpent": 1})
         self.assertEqual(job["payload"]["saved"], ["studio/output/sample.png"])
         self.assertNotIn("current", job["payload"])
 

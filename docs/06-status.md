@@ -44,6 +44,18 @@
 
 ## 0.15.41 (2026-10-11): §1-103~105 shared snapshots, image store, proposal progress, 새 대화, workspace speed, renamed bot folders
 
+## §1-135 (2026-11-29): the v5 quota shown as what remains, and per batch
+
+- **Request (user):** NovelAI v5 has its own usage limit — is it in the response? Then measure it and show it.
+- **Measured (docs/09 §2):** no generation response carries it (headers are Cloudflare's and the zip's only);
+  `/user/subscription` `usage{percent, purchasedPercent, isNegative, timeUntilNextPercent}` is the **remaining** v5
+  quota and goes down — 12 plain 832×1216 v5 images took it 159 → 158; Anlas unchanged (Opus).
+- **Change:** `nai.subscription` also returns `usagePurchased` / `usageNextSeconds` (unit assumed seconds — never seen
+  non-zero); `nai.meters()` reads Anlas and the percent in one call; a studio batch records `usageBefore/After` and
+  `result.usageSpent`; the agent's job report prints "v5 남은 사용량 a% → b%". Panel (`ui/v5usage.ts`): the three v5
+  badges read "v5 남은 N%" with a tooltip (what it is, ~6-12 images per 1%, purchased extra, time to the next percent
+  when non-zero, over-limit), and the batch notice / history line add "v5 −1%" when it moved.
+
 ## §1-134 (2026-11-29): 스킬 업데이트 from a release; arca HTML, reroll-safe checkpoints and reasoning bypass in the skills
 
 - **Request (user):** a skill update button that selectively syncs skills with the central repository's release; the

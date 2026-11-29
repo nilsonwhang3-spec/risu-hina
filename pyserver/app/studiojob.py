@@ -249,7 +249,7 @@ def _run_locked(job_id: str) -> None:
     folder = str(spec.get("folder") or "studio/output")
     params = dict(spec.get("params") or {})
 
-    payload["anlasBefore"] = nai.anlas()
+    payload["anlasBefore"], payload["usageBefore"] = nai.meters()
     _update(job_id, state="running", payload_json=payload)
 
     # References ride per ITEM (each item's own characters), cached so a
@@ -409,11 +409,14 @@ def _run_locked(job_id: str) -> None:
     with _preview_lock:
         _preview.pop(job_id, None)
     payload.pop("current", None)
-    payload["anlasAfter"] = nai.anlas()
+    payload["anlasAfter"], payload["usageAfter"] = nai.meters()
     before, after = payload["anlasBefore"], payload["anlasAfter"]
     spent = (before - after) if (before or 0) >= 0 and (after or 0) >= 0 else None
+    ub, ua = payload.get("usageBefore"), payload.get("usageAfter")
     result = {"saved": len(payload["saved"]), "failed": len(payload["failed"]),
-              "anlasSpent": spent}
+              "anlasSpent": spent,
+              # Remaining v5 percent used by the batch (0 is common: 1% is several images).
+              "usageSpent": (ub - ua) if isinstance(ub, int) and isinstance(ua, int) else None}
     with _lock:
         state = "cancelled" if job_id in _cancel else ("done" if not payload["failed"] else "partial")
         _update(job_id, state=state, payload_json=payload, result_json=result)

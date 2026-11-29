@@ -7,6 +7,7 @@
  * batch tab's live box. This module keeps only the shared renderer.
  */
 import { el } from '../dom';
+import { v5UsageSpent } from '../v5usage';
 import { workspaceImage } from '../blobimg';
 import { type StudioJob } from '../../state';
 import { S, stateLabel } from './store';
@@ -24,6 +25,8 @@ export function jobSection(j: StudioJob, live: boolean, open: boolean): HTMLElem
   if (p) bits.push(`${p.done}/${p.total}`);
   const spent = j.result?.anlasSpent;
   if (typeof spent === 'number') bits.push(`Anlas ${spent}`);
+  const usage = v5UsageSpent(j.result?.usageSpent);
+  if (usage) bits.push(usage);
 
   const sec = el('details', { class: 'jobsec' + (live ? ' live' : ''), dataset: { job: j.id },
                               ...(open ? { open: true } : {}) }) as HTMLDetailsElement;

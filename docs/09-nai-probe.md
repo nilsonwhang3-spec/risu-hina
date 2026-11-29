@@ -54,6 +54,16 @@ usage.timeUntilNextPercent               0
 
 The panel therefore shows two numbers, not one: Anlas, and `usage.percent`. Neither is derived from the other.
 
+**Measured 2026-11-29 (Opus, tier 3).** `usage` now reads
+`{percent, purchasedPercent, isNegative, timeUntilNextPercent}` (`purchasedPercent` is new). It is the **remaining**
+v5 quota and it goes **down**: twelve plain `nai-diffusion-5-full` images (832×1216, 28 steps) took it from 159 to 158,
+the step landing on the 6th image of the run - so one percent is somewhere around 6-12 such images (the fractional
+position at the start is unknown). Anlas did not move (9550+5112 throughout), `timeUntilNextPercent` stayed 0 and
+nothing came back within 30 s. On 2026-08-29 it read 196; the user had generated ~50 v5 images with character
+references shortly before this run. **No generation response carries any of it**: the `generate-image` response
+headers are Cloudflare's plus `content-disposition`/`content-type` only (v5 and v4.5 alike), so the meter can only be
+read from `/user/subscription` before and after a batch. One v4.5 image did not move it (too few to say v4.5 is free of it).
+
 Two neighbours, both 200:
 
 - `GET /user/data` — `priority{maxPriorityActions:1250, nextRefillAt, taskPriority:10}` + the whole `subscription`

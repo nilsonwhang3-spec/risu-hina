@@ -25,6 +25,7 @@
  */
 import { el, clear, ICON, iconBtn, pollWhileVisible } from './../dom';
 import { evictBlob } from '../blobimg';
+import { v5UsageText } from '../v5usage';
 import { state } from '../../state';
 import { threePane, showMobileCentre } from '../panes';
 import { bindAgent, mountAgent } from '../agentpane';
@@ -102,7 +103,7 @@ function drawAnlas(): void {
     return;
   }
   anlasBadge.textContent = `Anlas ${Number(acc.anlas).toLocaleString()}`;
-  anlasBadge.title = `NovelAI Anlas 잔량 ${acc.anlas} · v5 사용량 ${acc.usagePercent ?? '?'}% · tier ${acc.tier ?? '?'} (배치가 끝날 때마다 다시 읽습니다)`;
+  anlasBadge.title = `NovelAI Anlas 잔량 ${acc.anlas} · ${v5UsageText(acc)} · tier ${acc.tier ?? '?'} (배치가 끝날 때마다 다시 읽습니다)`;
   anlasBadge.classList.toggle('warn', Number(acc.anlas) < 200);
 }
 

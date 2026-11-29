@@ -2873,6 +2873,8 @@ def build(model: Any = None) -> Agent[Deps]:
             out.append(f"  실패 {f['name']}: {f['error']}")
         if p.get("anlasAfter") is not None and p.get("anlasBefore") is not None:
             out.append(f"Anlas {p['anlasBefore']} → {p['anlasAfter']}")
+        if p.get("usageAfter") is not None and p.get("usageBefore") is not None:
+            out.append(f"v5 남은 사용량 {p['usageBefore']}% → {p['usageAfter']}%")
         for s in (p.get("saved") or [])[-20:]:
             out.append("  " + s)
         return "\n".join(out)
@@ -2935,6 +2937,8 @@ def build(model: Any = None) -> Agent[Deps]:
             out.append(f"  실패 {f['name']}: {f['error']}")
         if p.get("anlasAfter") is not None and p.get("anlasBefore") is not None:
             out.append(f"Anlas {p['anlasBefore']} → {p['anlasAfter']}")
+        if p.get("usageAfter") is not None and p.get("usageBefore") is not None:
+            out.append(f"v5 남은 사용량 {p['usageBefore']}% → {p['usageAfter']}%")
         for s in (p.get("saved") or [])[-20:]:
             out.append("  " + s)
         return "\n".join(out)

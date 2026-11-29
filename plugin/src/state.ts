@@ -651,7 +651,9 @@ export interface StudioStatus {
   migrationNote?: string;
   account?: {
     anlas: number; fixed: number; purchased: number;
+    /** Remaining v5 quota percent (goes down); purchased extra; seconds to the next percent. */
     usagePercent: number | null; usageNegative: boolean;
+    usagePurchased?: number | null; usageNextSeconds?: number | null;
     tier: number | null; active: boolean; expiresAt: number | null;
   };
 }
@@ -755,8 +757,9 @@ export interface StudioJob {
     /** false once the stream broke and the rest runs without previews. */
     streaming?: boolean;
     anlasBefore: number | null; anlasAfter: number | null;
+    usageBefore?: number | null; usageAfter?: number | null;
   } | null;
-  result: { saved: number; failed: number; anlasSpent: number | null } | null;
+  result: { saved: number; failed: number; anlasSpent: number | null; usageSpent?: number | null } | null;
 }
 
 /**

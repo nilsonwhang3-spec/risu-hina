@@ -18,6 +18,7 @@ import { localHttpsHint, transport } from '../transport';
 import { copyToClipboard } from '../host';
 import { buildMcpCard } from './mcp-ui';
 import { buildStorageCleanup } from './storage-cleanup';
+import { v5UsageText, v5UsageTitle } from './v5usage';
 
 let aboutMount: HTMLElement | null = null;
 
@@ -396,7 +397,7 @@ function buildNaiCard(): { root: HTMLElement; refresh: () => Promise<void> } {
       meters.append(
         el('span', { class: 'badge', title: '레퍼런스 인코딩과 디렉터 툴이 쓰는 잔량', text: `Anlas ${a.anlas}` }),
         // Two currencies, neither derived from the other (docs/09 §2).
-        el('span', { class: 'badge', title: 'v5 사용량 — Anlas 와 별개의 한도', text: `v5 ${a.usagePercent ?? '?'}%` }),
+        el('span', { class: 'badge' + (a.usageNegative ? ' warn' : ''), title: v5UsageTitle(a), text: v5UsageText(a) }),
         el('span', { class: 'hint', text: `tier ${a.tier ?? '?'}${a.active ? '' : ' · 만료'}` }),
       );
     } else if (st.error) {
