@@ -1,7 +1,7 @@
 //@name risu-hina
-//@display-name Risu Hina v0.15.64
+//@display-name Risu Hina v0.15.65
 //@api 3.0
-//@version 0.15.64
+//@version 0.15.65
 //@update-url https://raw.githubusercontent.com/nilsonwhang3-spec/risu-hina/master/plugin/Risu.Hina.Plugin.js
 //@author Risu Hina
 
@@ -284,7 +284,7 @@
           this.tokenSafe = true;
           this.lastHealth = body;
           this.probeInfo = "";
-          this.gate = versionGate("0.15.64", String(body.version || ""));
+          this.gate = versionGate("0.15.65", String(body.version || ""));
           return body;
         }
         /** Why ordinary calls are refused right now (version mismatch), or ''. */
@@ -6369,6 +6369,12 @@ name: ${nm}
   function codexCommand(url) {
     return `codex mcp add risu-hina --url ${url} --bearer-token-env-var ${CODEX_ENV}`;
   }
+  function antigravityConfig(url, token2) {
+    return JSON.stringify({ mcpServers: { "risu-hina": {
+      serverUrl: url,
+      headers: { Authorization: `Bearer ${token2}` }
+    } } }, null, 2);
+  }
   function command(url, token2) {
     return `claude mcp add -s user --transport http risu-hina ${url} --header "Authorization: Bearer ${token2}"`;
   }
@@ -6471,9 +6477,11 @@ name: ${nm}
       const cmd = el("pre", { class: "mcpcmd", style: { whiteSpace: "pre-wrap", wordBreak: "break-all", userSelect: "all" } });
       let token2 = "";
       const codexCmd = el("pre", { class: "mcpcmd mcpcodex", style: { whiteSpace: "pre-wrap", wordBreak: "break-all", userSelect: "all" } });
+      const agCfg = el("pre", { class: "mcpcmd mcpantigravity", style: { whiteSpace: "pre-wrap", wordBreak: "break-all", userSelect: "all" } });
       const sync = () => {
         cmd.textContent = command(url.value.trim(), token2 ? "\u2022\u2022\u2022\u2022\u2022\u2022" : "<\uD1A0\uD070>");
         codexCmd.textContent = codexCommand(url.value.trim());
+        agCfg.textContent = antigravityConfig(url.value.trim(), token2 ? "\u2022\u2022\u2022\u2022\u2022\u2022" : "<\uD1A0\uD070>");
       };
       try {
         token2 = await mcp.token();
@@ -6500,7 +6508,7 @@ name: ${nm}
         }
         const local = /^(127\.|localhost$|\[?::1\]?$|0\.0\.0\.0$)/.test(host);
         urlWarn.style.display = local ? "" : "none";
-        urlWarn.textContent = local ? `${host} \uB294 \uBC31\uC5D4\uB4DC\uAC00 \uC124\uCE58\uB41C PC \uC790\uC2E0\uC785\uB2C8\uB2E4. MCP \uD074\uB77C\uC774\uC5B8\uD2B8(Claude Code\xB7Codex)\uAC00 \uAC19\uC740 PC\uC5D0 \uC788\uC744 \uB54C\uB9CC \uC811\uC18D\uB429\uB2C8\uB2E4.` : "";
+        urlWarn.textContent = local ? `${host} \uB294 \uBC31\uC5D4\uB4DC\uAC00 \uC124\uCE58\uB41C PC \uC790\uC2E0\uC785\uB2C8\uB2E4. MCP \uD074\uB77C\uC774\uC5B8\uD2B8(Claude Code\xB7Codex\xB7Antigravity)\uAC00 \uAC19\uC740 PC\uC5D0 \uC788\uC744 \uB54C\uB9CC \uC811\uC18D\uB429\uB2C8\uB2E4.` : "";
       };
       url.addEventListener("input", checkUrl);
       checkUrl();
@@ -6571,10 +6579,25 @@ name: ${nm}
       ]));
       detail.appendChild(codexCmd);
       detail.appendChild(el("div", { class: "row" }, [copyCodex, copyToken]));
+      const copyAg = el("button", { class: "primary tiny", text: "Antigravity \uC124\uC815 \uBCF5\uC0AC" });
+      copyAg.addEventListener("click", () => {
+        copyAg.textContent = copyToClipboard(antigravityConfig(url.value.trim(), token2)) ? "\uBCF5\uC0AC\uB428" : "\uBCF5\uC0AC \uC2E4\uD328";
+        setTimeout(() => {
+          copyAg.textContent = "Antigravity \uC124\uC815 \uBCF5\uC0AC";
+        }, 1500);
+      });
       detail.appendChild(el("div", { class: "hint", style: { marginTop: "8px" } }, [
-        "\uC0AC\uC6A9: \uD328\uB110 \uC0C1\uB2E8(\u{1F504} \uC67C\uCABD)\uC758 \u2018MCP \uC5F0\uACB0\u2019\uC744 \uB204\uB974\uACE0 \uD328\uB110\uC744 \uC5F4\uC5B4 \uB454 \uCC44\uB85C Claude Code \uC5D0\uC11C \uBD80\uB974\uC138\uC694. ",
-        "MCP \uB294 \uD328\uB110\uC5D0 \uC5F4\uB9B0 \uBD07\xB7\uCC57\uC5D0\uC11C\uB9CC \uB3D9\uC791\uD569\uB2C8\uB2E4. \uC218\uC815\uC740 \uC81C\uC548\uC73C\uB85C \uB4E4\uC5B4\uC624\uACE0, \uC774 \uD328\uB110\uC774\uB098 Claude Code \uCABD(approve_proposals \xB7 approve_staged)\uC5D0\uC11C \uC2B9\uC778\uD569\uB2C8\uB2E4. ",
-        "RisuAI \uBC18\uC601\uB3C4 Claude Code \uC5D0\uC11C \uC2B9\uC778\uD558\uBA74 \uC774 \uD328\uB110\uC774 \uC2E4\uD589\uD569\uB2C8\uB2E4. ",
+        "Antigravity \uB294 \uBA85\uB839 \uB300\uC2E0 \uC124\uC815 \uD30C\uC77C\uC5D0 \uB4F1\uB85D\uD569\uB2C8\uB2E4. \uC5D0\uC774\uC804\uD2B8 \uD328\uB110\uC758 \u22EF \u2192 MCP Servers \u2192 Manage MCP Servers \u2192 View raw config \uB85C ",
+        "mcp_config.json \uC744 \uC5F4\uACE0(\uC804\uC5ED \uD30C\uC77C: ~/.gemini/config/mcp_config.json, Windows \uB294 %USERPROFILE%\\.gemini\\config\\mcp_config.json), ",
+        '\uC544\uB798 \uB0B4\uC6A9\uC744 \uB123\uC740 \uB4A4 \uC800\uC7A5\uD558\uACE0 \uC0C8\uB85C\uACE0\uCE68\uD558\uC138\uC694. \uC774\uBBF8 \uB2E4\uB978 \uC11C\uBC84\uAC00 \uC788\uC73C\uBA74 "risu-hina" \uD56D\uBAA9\uB9CC mcpServers \uC548\uC5D0 \uCD94\uAC00\uD569\uB2C8\uB2E4. ',
+        "\uBCF5\uC0AC\uD55C \uC124\uC815\uC5D0\uB294 \uD1A0\uD070\uC774 \uADF8\uB300\uB85C \uB4E4\uC5B4 \uC788\uC2B5\uB2C8\uB2E4 \u2014 \uC774 \uD30C\uC77C\uC744 \uACF5\uC720\uD558\uAC70\uB098 \uC800\uC7A5\uC18C\uC5D0 \uC62C\uB9AC\uC9C0 \uB9C8\uC138\uC694."
+      ]));
+      detail.appendChild(agCfg);
+      detail.appendChild(el("div", { class: "row" }, [copyAg]));
+      detail.appendChild(el("div", { class: "hint", style: { marginTop: "8px" } }, [
+        "\uC0AC\uC6A9: \uD328\uB110 \uC0C1\uB2E8(\u{1F504} \uC67C\uCABD)\uC758 \u2018MCP \uC5F0\uACB0\u2019\uC744 \uB204\uB974\uACE0 \uD328\uB110\uC744 \uC5F4\uC5B4 \uB454 \uCC44\uB85C Claude Code\xB7Codex\xB7Antigravity \uC5D0\uC11C \uBD80\uB974\uC138\uC694. ",
+        "MCP \uB294 \uD328\uB110\uC5D0 \uC5F4\uB9B0 \uBD07\xB7\uCC57\uC5D0\uC11C\uB9CC \uB3D9\uC791\uD569\uB2C8\uB2E4. \uC218\uC815\uC740 \uC81C\uC548\uC73C\uB85C \uB4E4\uC5B4\uC624\uACE0, \uC774 \uD328\uB110\uC774\uB098 MCP \uD074\uB77C\uC774\uC5B8\uD2B8 \uCABD(approve_proposals \xB7 approve_staged)\uC5D0\uC11C \uC2B9\uC778\uD569\uB2C8\uB2E4. ",
+        "RisuAI \uBC18\uC601\uB3C4 MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uC5D0\uC11C \uC2B9\uC778\uD558\uBA74 \uC774 \uD328\uB110\uC774 \uC2E4\uD589\uD569\uB2C8\uB2E4. ",
         "\uD1A0\uD070\uC740 \uC774 \uBC31\uC5D4\uB4DC\uC5D0\uC11C \uD30C\uC774\uC36C \uC2E4\uD589(run_python)\uAE4C\uC9C0 \uD560 \uC218 \uC788\uB294 \uAD8C\uD55C\uC785\uB2C8\uB2E4 \u2014 \uACF5\uC720\uD558\uC9C0 \uB9C8\uC138\uC694."
       ]));
     };
@@ -6598,7 +6621,7 @@ name: ${nm}
       btn.classList.toggle("err", mcp.on && !!mcp.error);
       label2.textContent = !mcp.on ? "MCP \uC5F0\uACB0" : mcp.error ? "MCP \uC7AC\uC5F0\uACB0 \uC911" : "MCP \uC5F0\uACB0\uB428";
       const bot = mcp.context().botName;
-      btn.title = !mcp.on ? "Claude Code\xB7Codex \uB4F1 MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uAC00 \uC9C0\uAE08 \uC5F4\uB9B0 \uBD07\xB7\uCC57\uC744 \uB2E4\uB8F0 \uC218 \uC788\uAC8C \uD569\uB2C8\uB2E4. \uCF20 \uB3D9\uC548 \uC774 \uD328\uB110\uC744 \uC5F4\uC5B4 \uB450\uC138\uC694." : (mcp.error ? "\uC5F0\uACB0 \uC7AC\uC2DC\uB3C4 \uC911: " + mcp.error + "\n" : "") + `MCP \uC5F0\uACB0\uB428${bot ? " \xB7 " + bot : ""} \u2014 \uB204\uB974\uBA74 \uB055\uB2C8\uB2E4.
+      btn.title = !mcp.on ? "Claude Code\xB7Codex\xB7Antigravity \uB4F1 MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uAC00 \uC9C0\uAE08 \uC5F4\uB9B0 \uBD07\xB7\uCC57\uC744 \uB2E4\uB8F0 \uC218 \uC788\uAC8C \uD569\uB2C8\uB2E4. \uCF20 \uB3D9\uC548 \uC774 \uD328\uB110\uC744 \uC5F4\uC5B4 \uB450\uC138\uC694." : (mcp.error ? "\uC5F0\uACB0 \uC7AC\uC2DC\uB3C4 \uC911: " + mcp.error + "\n" : "") + `MCP \uC5F0\uACB0\uB428${bot ? " \xB7 " + bot : ""} \u2014 \uB204\uB974\uBA74 \uB055\uB2C8\uB2E4.
 ` + (mcp.lastCall ? `\uD638\uCD9C ${mcp.calls}\uD68C \xB7 \uB9C8\uC9C0\uB9C9 ${mcp.lastCall.tool} ${ago(mcp.lastCall.at)}` : "\uC544\uC9C1 \uD638\uCD9C \uC5C6\uC74C");
     };
     btn.addEventListener("click", async () => {
@@ -9289,6 +9312,10 @@ button.exbtn:hover:not(:disabled) { border-color: #2563eb; filter: none; backgro
 .md-p { margin: 0 0 6px; }
 .md-p:last-child { margin-bottom: 0; }
 .md-tablewrap { overflow-x: auto; margin: 4px 0 8px; }
+.cachehistory > summary { cursor: pointer; font-weight: 600; }
+.cachetable td { white-space: nowrap; }
+.cachetable td:nth-child(3) { max-width: 14em; overflow: hidden; text-overflow: ellipsis; }
+.cachetable tr.nocache td { opacity: .6; }
 .md-table { border-collapse: collapse; font-size: 12px; min-width: 50%; }
 .md-table th, .md-table td { border: 1px solid rgba(128,128,128,.3); padding: 3px 7px; text-align: left; vertical-align: top; }
 .md-table th { background: rgba(255,255,255,.06); font-weight: 600; }
@@ -17312,6 +17339,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       for (const inp of inputs.values()) inp.value = "";
       drawSim();
     });
+    const cacheLog = buildCacheHistory();
     void load();
     memorySection?.addEventListener("contextsettingschange", () => void load());
     return foldableCard("agent-advanced-card", "\uACE0\uAE09 \uC124\uC815 (\uACF5\uD1B5)", [
@@ -17323,9 +17351,66 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       ...rows,
       sim,
       measured,
+      cacheLog,
       el("div", { class: "row", style: { marginTop: "8px" } }, [save, reset, status]),
       memorySection ?? null
     ]);
+  }
+  function buildCacheHistory() {
+    const body = el("div", { class: "cachelog" });
+    const pct = (r) => `${Math.round(r * 100)}%`;
+    const when = (ts) => {
+      const d = new Date(ts * 1e3);
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    };
+    const load = async () => {
+      clear(body);
+      body.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\u2026" }));
+      let data;
+      try {
+        data = await transport.get("/agent/cache-history", { turns: "100" });
+      } catch (e) {
+        clear(body);
+        body.appendChild(el("div", { class: "hint warn", text: "\uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694\uD560 \uC218 \uC788\uC74C): " + (e instanceof Error ? e.message : String(e)) }));
+        return;
+      }
+      clear(body);
+      const refresh3 = el("button", { class: "ghost tiny", text: "\uC0C8\uB85C \uC77D\uAE30" });
+      refresh3.addEventListener("click", () => void load());
+      if (!data.turns.length) {
+        body.append(el("div", { class: "hint", text: "\uC544\uC9C1 \uAE30\uB85D\uB41C \uD134\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." }), refresh3);
+        return;
+      }
+      body.appendChild(el("div", { class: "row" }, [
+        el("span", { text: `\uCD5C\uADFC ${data.turns.length}\uD134 \uC804\uCCB4 \uCE90\uC2DC\uC728 ${pct(data.rate)}` }),
+        refresh3
+      ]));
+      for (const m of data.byModel) {
+        body.appendChild(el("div", { class: "hint", text: `${m.model || "(\uBAA8\uB378 \uBBF8\uC0C1)"} \xB7 ${m.turns}\uD134 \xB7 \uCE90\uC2DC\uC728 ${pct(m.rate)} \xB7 \uCE90\uC2DC \uC801\uC911 \uD134 ${m.hitTurns}/${m.turns} \xB7 \uC785\uB825 ${fmtN(m.input)} \uC911 \uCE90\uC2DC ${fmtN(m.cacheRead)}` }));
+      }
+      const head = el("tr", {}, ["\uC2DC\uAC01", "\uBAA8\uB378", "AI \uB300\uD654", "\uC785\uB825", "\uCE90\uC2DC \uC77D\uAE30", "\uCE90\uC2DC\uC728", "\uC694\uCCAD"].map((h, i) => el("th", { class: i >= 3 ? "num" : "", text: h })));
+      const rows = data.turns.map((t) => el("tr", { class: t.cacheRead ? "" : "nocache" }, [
+        el("td", { text: when(t.ts) }),
+        el("td", { text: t.model }),
+        el("td", { text: t.title || "\u2014", title: t.title }),
+        el("td", { class: "num", text: fmtN(t.input) }),
+        el("td", { class: "num", text: fmtN(t.cacheRead) }),
+        el("td", { class: "num", text: pct(t.rate) }),
+        el("td", { class: "num", text: String(t.requests) })
+      ]));
+      body.appendChild(el("div", { class: "md-tablewrap" }, [
+        el("table", { class: "md-table cachetable" }, [el("thead", {}, [head]), el("tbody", {}, rows)])
+      ]));
+    };
+    const box = el("details", { class: "cachehistory", style: { marginTop: "8px" } }, [
+      el("summary", { text: "\uCE90\uC2DC \uAE30\uB85D (\uD134\uBCC4 \uCE90\uC2DC\uC728)" }),
+      el("div", { class: "hint", style: { margin: "4px 0" }, text: "\uCE90\uC2DC\uC728 = \uADF8 \uD134\uC758 \uC785\uB825 \uC911 \uC81C\uACF5\uC790\uAC00 \uD504\uB86C\uD504\uD2B8 \uCE90\uC2DC\uB85C \uC77D\uC5B4 \uD560\uC778\uD55C \uBE44\uC728(\uD134 \uC548\uC758 \uC694\uCCAD \uC804\uCCB4 \uD569). 0%\uAC00 \uC774\uC5B4\uC9C0\uBA74 \uADF8 \uC81C\uACF5\uC790\xB7\uBAA8\uB378\uC774 \uCE90\uC2DC\uB97C \uD558\uC9C0 \uC54A\uAC70\uB098 \uCE90\uC2DC \uD1A0\uD070\uC744 \uBCF4\uACE0\uD558\uC9C0 \uC54A\uB294 \uAC83\uC785\uB2C8\uB2E4. \uC790\uB3D9 \uC694\uC57D\uC774\uB098 \uC9C0\uCE68\xB7\uB3C4\uAD6C\uAC00 \uBC14\uB010 \uC9C1\uD6C4\uC758 \uD134\uC740 \uCE90\uC2DC\uAC00 \uAE68\uC838 \uB0AE\uAC8C \uB098\uC624\uB294 \uAC8C \uC815\uC0C1\uC785\uB2C8\uB2E4." }),
+      body
+    ]);
+    box.addEventListener("toggle", () => {
+      if (box.open) void load();
+    });
+    return box;
   }
   function buildVisionCard() {
     const modeSel = el("select");
@@ -17520,7 +17605,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     };
     gKeySel.addEventListener("change", syncGeminiKey);
     const geminiPane = el("div", { class: "wsmode" }, [
-      el("div", { class: "hint", style: { marginBottom: "8px" }, text: "Google AI Studio \uB85C \uACE0\uC815\uB429\uB2C8\uB2E4 (generativelanguage.googleapis.com). Gemini \uAC00 Google \uAC80\uC0C9\uC73C\uB85C \uCC3E\uACE0 \uC77D\uC5B4 \uCD9C\uCC98\uAC00 \uBD99\uC740 \uB2F5\uC744 \uB3CC\uB824\uC90D\uB2C8\uB2E4." }),
+      el("div", { class: "hint", style: { marginBottom: "8px" }, text: "Google AI Studio \uD0A4\uB098 Vertex AI \uD0A4\uB85C Gemini \uAC00 Google \uAC80\uC0C9\uC73C\uB85C \uCC3E\uACE0 \uC77D\uC5B4 \uCD9C\uCC98\uAC00 \uBD99\uC740 \uB2F5\uC744 \uB3CC\uB824\uC90D\uB2C8\uB2E4. \uD0A4 \uBAA9\uB85D\uC5D0\uB294 \uC774 \uB450 \uC885\uB958\uB9CC \uB098\uC635\uB2C8\uB2E4 \u2014 OpenRouter \uB4F1 \uB2E4\uB978 \uD0A4\uB85C \uAC80\uC0C9\uD558\uB824\uBA74 \uC704\uC5D0\uC11C '\uBA54\uC778 \uC5D0\uC774\uC804\uD2B8 \uB0B4\uC7A5 \uAC80\uC0C9\uD234 \uC0AC\uC6A9'\uC744 \uACE0\uB974\uC138\uC694." }),
       el("label", { class: "field" }, [el("span", { text: "\uBAA8\uB378" }), gModel]),
       el("label", { class: "field" }, [el("span", { text: "API \uD0A4 (\uD0A4 \uBAA9\uB85D\uC5D0\uC11C)" }), gKeySel]),
       gKeyRow,
@@ -17572,7 +17657,13 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         gModel.placeholder = r.gemini.defaultModel;
         clear(gKeySel);
         gKeySel.appendChild(el("option", { value: "", text: r.gemini.apiKeySet ? "(\uC9C1\uC811 \uC785\uB825\uD55C \uD0A4 \uC0AC\uC6A9)" : "(\uC9C1\uC811 \uC785\uB825)" }));
-        for (const key of keyList) gKeySel.appendChild(el("option", { value: key.id, text: `${key.name}${key.provider ? " \xB7 " + key.provider : ""}` }));
+        const kinds = r.gemini.keyKinds;
+        for (const key of keyList) {
+          const kind = kinds ? kinds[key.id] : "aistudio";
+          if (!kind && key.id !== r.gemini.keyRef) continue;
+          const label2 = kind === "vertex" ? "Vertex" : kind === "aistudio" ? "AI Studio" : "\uC774 \uC6A9\uB3C4\uC5D0 \uC4F8 \uC218 \uC5C6\uB294 \uD0A4";
+          gKeySel.appendChild(el("option", { value: key.id, text: `${key.name} \xB7 ${label2}` }));
+        }
         setSelected(gKeySel, r.gemini.keyRef);
         gKey.placeholder = r.gemini.apiKeySet ? "(\uC800\uC7A5\uB41C \uD0A4 \uC720\uC9C0 \u2014 \uBC14\uAFB8\uB824\uBA74 \uC785\uB825)" : "Google AI Studio API \uD0A4";
         gInstr.value = r.gemini.instructions;
@@ -18961,7 +19052,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       diag = null;
     }
     const backend = diag ? `v${String(diag["version"] ?? "?")}` : `\uC5F0\uACB0 \uC548 \uB428 (${state.connectError || "\uC751\uB2F5 \uC5C6\uC74C"})`;
-    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.15.64"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
+    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.15.65"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
     const health = state.health ?? {};
     lines.push("\uD658\uACBD: " + [
       `RisuAI ${transport.hostPlatform || "?"}`,
@@ -19085,10 +19176,10 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           return;
         }
         if (!r.newer) {
-          const mismatch = r.current !== "0.15.64";
+          const mismatch = r.current !== "0.15.65";
           const ahead = r.ahead ?? (!!r.latest && r.latest !== r.current);
           say(
-            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.64"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
+            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.65"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
             mismatch || ahead ? "" : "ok"
           );
           return;
@@ -19181,7 +19272,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const server = await state.diagnostics();
         const report = {
           plugin: {
-            version: "0.15.64",
+            version: "0.15.65",
             platform: transport.hostPlatform,
             route: transport.routeKind,
             tokenAttached: transport.tokenAttached,
@@ -20724,7 +20815,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       el("pre", {
         class: "mono",
         text: [
-          `\uD50C\uB7EC\uADF8\uC778   v${"0.15.64"}`,
+          `\uD50C\uB7EC\uADF8\uC778   v${"0.15.65"}`,
           `\uBC31\uC5D4\uB4DC     ${h ? "v" + h.version : "\uBBF8\uC5F0\uACB0"}`,
           `\uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 ${h?.workspaces ?? "?"}\uAC1C`
         ].join("\n")
@@ -28838,14 +28929,14 @@ ${negative.value.trim()}
       if (reconnectTimer) healthEl.appendChild(el("span", { class: "hint", text: "\uC7AC\uC2DC\uB3C4 \uC911" }));
     } else if (transport.versionGate) {
       healthEl.className = "status bad";
-      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.64"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
+      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.65"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
       const go = el("button", { class: "primary tiny", text: transport.versionGate.includes("\uBC31\uC5D4\uB4DC\uB97C \uC5C5\uB370\uC774\uD2B8") ? "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8\uB85C" : "\uC548\uB0B4 \uBCF4\uAE30" });
       go.addEventListener("click", () => setTab("settings"));
       healthEl.appendChild(go);
       healthEl.title = transport.versionGate;
     } else {
       healthEl.appendChild(el("span", { class: "hint", text: `\uBC31\uC5D4\uB4DC v${h.version}` }));
-      const behind = backendBehind("0.15.64", h.version, h.installKind);
+      const behind = backendBehind("0.15.65", h.version, h.installKind);
       if (behind) {
         const b = el("button", { class: "ghost tiny behindchip", text: "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694", title: behind });
         b.addEventListener("click", () => {
@@ -28946,7 +29037,7 @@ ${negative.value.trim()}
     document.body.appendChild(el("div", { class: "wrap" }, [
       el("header", {}, [
         el("h1", { html: ICON.app + "<span>Risu Hina</span>" }),
-        el("span", { class: "dim", text: "v0.15.64" }),
+        el("span", { class: "dim", text: "v0.15.65" }),
         healthEl,
         el("span", { class: "spacer" }),
         // 승인 / 반영 for the whole bot, from every tab (§1-76).
@@ -29308,6 +29399,6 @@ ${negative.value.trim()}
       });
     } catch {
     }
-    console.log(`[risu-hina] v${"0.15.64"} loaded`);
+    console.log(`[risu-hina] v${"0.15.65"} loaded`);
   })();
 })();

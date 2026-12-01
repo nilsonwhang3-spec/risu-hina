@@ -1,4 +1,6 @@
-# 06. Implementation status — as of 2026-12-01 (v0.15.64, Risu Hina)
+# 06. Implementation status — as of 2026-12-01 (v0.15.65, Risu Hina)
+
+## 0.15.65 (2026-12-01): §1-137 MCP card explains Antigravity; §1-138 캐시 기록 (cache share per turn and per model); §1-139 Gemini search helper uses Vertex keys and refuses other keys
 
 ## 0.15.64 (2026-12-01): §1-136 Copilot Gemini summaries no longer fail (ContextCapacityError); a slow native web search waits 180s and stops instead of falling through
 
