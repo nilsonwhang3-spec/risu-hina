@@ -1783,6 +1783,17 @@ check('agent credential card present', !!findButton(document, '연결 테스트'
   check('the simulation names a per-request estimate', /요청 1회/.test(adv?.querySelector('.advsim')?.textContent || ''));
   adv?.querySelector('.foldhead')?.dispatchEvent(new window.Event('click', { bubbles: true }));
   check('the heading unfolds it', !adv?.classList.contains('folded') || adv?.querySelector('.foldbody')?.style.display === '');
+  // §1-138: 캐시 기록 reads /agent/cache-history when opened.
+  const cacheBox = adv?.querySelector('details.cachehistory');
+  check('the advanced card has a folded 캐시 기록', !!cacheBox && !cacheBox.open && /캐시 기록/.test(cacheBox.textContent));
+  if (cacheBox) {
+    cacheBox.open = true;
+    cacheBox.dispatchEvent(new window.Event('toggle'));
+    await settle(800);
+  }
+  const cacheText = cacheBox?.querySelector('.cachelog')?.textContent || '';
+  check('opening it reads the history from the backend (rows, or none yet)',
+        /전체 캐시율|아직 기록된 턴이 없습니다/.test(cacheText) && !/읽지 못했습니다/.test(cacheText), cacheText.slice(0, 160));
   // linkedom's <select> has no settable .value: the stamped `selected`
   // attribute is what setSelected wrote and what selectedValue falls back to.
   const chosen = () => modeSel?.querySelector('option[selected]')?.value;

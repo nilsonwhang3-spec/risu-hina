@@ -306,6 +306,8 @@ export function buildAdvancedCard(memorySection?: HTMLElement): HTMLElement {
   const reset = el('button', { class: 'ghost tiny', text: '권장값으로' });
   reset.addEventListener('click', () => { for (const inp of inputs.values()) inp.value = ''; drawSim(); });
 
+  const cacheLog = buildCacheHistory();
+
   void load();
   memorySection?.addEventListener('contextsettingschange', () => void load());
   return foldableCard('agent-advanced-card', '고급 설정 (공통)', [
@@ -314,9 +316,78 @@ export function buildAdvancedCard(memorySection?: HTMLElement): HTMLElement {
     ...rows,
     sim,
     measured,
+    cacheLog,
     el('div', { class: 'row', style: { marginTop: '8px' } }, [save, reset, status]),
     memorySection ?? null,
   ]);
+}
+
+interface CacheTurn {
+  ts: number; model: string; title: string; input: number; cacheRead: number;
+  output: number; requests: number; rate: number; cost: number | null;
+}
+interface CacheModel { model: string; turns: number; input: number; cacheRead: number; hitTurns: number; rate: number }
+
+/**
+ * 캐시 기록 (§1-138): the prompt-cache share of each AI turn's input, newest
+ * first, and per model. Read when opened, not with the card: the card is on
+ * every settings visit and this is a few hundred rows.
+ */
+function buildCacheHistory(): HTMLElement {
+  const body = el('div', { class: 'cachelog' });
+  const pct = (r: number) => `${Math.round(r * 100)}%`;
+  const when = (ts: number) => {
+    const d = new Date(ts * 1000);
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+  const load = async () => {
+    clear(body);
+    body.appendChild(el('div', { class: 'hint', text: '읽는 중…' }));
+    let data: { turns: CacheTurn[]; byModel: CacheModel[]; rate: number };
+    try {
+      data = await transport.get('/agent/cache-history', { turns: '100' });
+    } catch (e) {
+      clear(body);
+      body.appendChild(el('div', { class: 'hint warn', text: '읽지 못했습니다 (백엔드 업데이트 필요할 수 있음): ' + (e instanceof Error ? e.message : String(e)) }));
+      return;
+    }
+    clear(body);
+    const refresh = el('button', { class: 'ghost tiny', text: '새로 읽기' });
+    refresh.addEventListener('click', () => void load());
+    if (!data.turns.length) {
+      body.append(el('div', { class: 'hint', text: '아직 기록된 턴이 없습니다.' }), refresh);
+      return;
+    }
+    body.appendChild(el('div', { class: 'row' }, [
+      el('span', { text: `최근 ${data.turns.length}턴 전체 캐시율 ${pct(data.rate)}` }), refresh]));
+    for (const m of data.byModel) {
+      body.appendChild(el('div', { class: 'hint', text:
+        `${m.model || '(모델 미상)'} · ${m.turns}턴 · 캐시율 ${pct(m.rate)} · 캐시 적중 턴 ${m.hitTurns}/${m.turns} · 입력 ${fmtN(m.input)} 중 캐시 ${fmtN(m.cacheRead)}` }));
+    }
+    const head = el('tr', {}, ['시각', '모델', 'AI 대화', '입력', '캐시 읽기', '캐시율', '요청'].map((h, i) =>
+      el('th', { class: i >= 3 ? 'num' : '', text: h })));
+    const rows = data.turns.map(t => el('tr', { class: t.cacheRead ? '' : 'nocache' }, [
+      el('td', { text: when(t.ts) }),
+      el('td', { text: t.model }),
+      el('td', { text: t.title || '—', title: t.title }),
+      el('td', { class: 'num', text: fmtN(t.input) }),
+      el('td', { class: 'num', text: fmtN(t.cacheRead) }),
+      el('td', { class: 'num', text: pct(t.rate) }),
+      el('td', { class: 'num', text: String(t.requests) }),
+    ]));
+    body.appendChild(el('div', { class: 'md-tablewrap' }, [
+      el('table', { class: 'md-table cachetable' }, [el('thead', {}, [head]), el('tbody', {}, rows)])]));
+  };
+  const box = el('details', { class: 'cachehistory', style: { marginTop: '8px' } }, [
+    el('summary', { text: '캐시 기록 (턴별 캐시율)' }),
+    el('div', { class: 'hint', style: { margin: '4px 0' }, text:
+      '캐시율 = 그 턴의 입력 중 제공자가 프롬프트 캐시로 읽어 할인한 비율(턴 안의 요청 전체 합). '
+      + '0%가 이어지면 그 제공자·모델이 캐시를 하지 않거나 캐시 토큰을 보고하지 않는 것입니다. '
+      + '자동 요약이나 지침·도구가 바뀐 직후의 턴은 캐시가 깨져 낮게 나오는 게 정상입니다.' }),
+    body,
+  ]) as HTMLDetailsElement;
+  box.addEventListener('toggle', () => { if (box.open) void load(); });
+  return box;
 }
 
 /**
@@ -539,7 +610,7 @@ function buildWebsearchCard(): HTMLElement {
   const syncGeminiKey = () => { gKeyRow.style.display = selectedValue(gKeySel) ? 'none' : ''; };
   gKeySel.addEventListener('change', syncGeminiKey);
   const geminiPane = el('div', { class: 'wsmode' }, [
-    el('div', { class: 'hint', style: { marginBottom: '8px' }, text: 'Google AI Studio 로 고정됩니다 (generativelanguage.googleapis.com). Gemini 가 Google 검색으로 찾고 읽어 출처가 붙은 답을 돌려줍니다.' }),
+    el('div', { class: 'hint', style: { marginBottom: '8px' }, text: 'Google AI Studio 키나 Vertex AI 키로 Gemini 가 Google 검색으로 찾고 읽어 출처가 붙은 답을 돌려줍니다. 키 목록에는 이 두 종류만 나옵니다 — OpenRouter 등 다른 키로 검색하려면 위에서 \'메인 에이전트 내장 검색툴 사용\'을 고르세요.' }),
     el('label', { class: 'field' }, [el('span', { text: '모델' }), gModel]),
     el('label', { class: 'field' }, [el('span', { text: 'API 키 (키 목록에서)' }), gKeySel]),
     gKeyRow,
@@ -599,7 +670,15 @@ function buildWebsearchCard(): HTMLElement {
       gModel.placeholder = r.gemini.defaultModel;
       clear(gKeySel);
       gKeySel.appendChild(el('option', { value: '', text: r.gemini.apiKeySet ? '(직접 입력한 키 사용)' : '(직접 입력)' }));
-      for (const key of keyList) gKeySel.appendChild(el('option', { value: key.id, text: `${key.name}${key.provider ? ' · ' + key.provider : ''}` }));
+      // Only AI Studio / Vertex keys work here (§1-139); a saved choice that
+      // is neither stays visible, marked, so the user sees why it fails.
+      const kinds = r.gemini.keyKinds;
+      for (const key of keyList) {
+        const kind = kinds ? kinds[key.id] : 'aistudio';
+        if (!kind && key.id !== r.gemini.keyRef) continue;
+        const label = kind === 'vertex' ? 'Vertex' : kind === 'aistudio' ? 'AI Studio' : '이 용도에 쓸 수 없는 키';
+        gKeySel.appendChild(el('option', { value: key.id, text: `${key.name} · ${label}` }));
+      }
       setSelected(gKeySel, r.gemini.keyRef);
       gKey.placeholder = r.gemini.apiKeySet ? '(저장된 키 유지 — 바꾸려면 입력)' : 'Google AI Studio API 키';
       gInstr.value = r.gemini.instructions;

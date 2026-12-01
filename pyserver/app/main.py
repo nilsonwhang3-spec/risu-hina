@@ -1321,6 +1321,43 @@ def h_agent_usage(arg: dict) -> dict:
     }
 
 
+def h_agent_cache_history(arg: dict) -> dict:
+    """Prompt-cache hits turn by turn, for the 고급 설정 card's 캐시 기록:
+    how much of each turn's input the provider billed as a cache read, and
+    the same per model, so a provider or setting that stops caching shows."""
+    n = max(1, min(500, int(arg.get("turns") or 100)))
+    rows = db.query(
+        "SELECT m.usage_json, m.cost_usd, m.ts, m.session_id, s.title FROM agent_messages m "
+        "LEFT JOIN sessions s ON s.id = m.session_id "
+        "WHERE m.role = 'assistant' AND json_extract(m.usage_json, '$.input') > 0 "
+        "ORDER BY m.ts DESC, m.seq DESC LIMIT ?", (n,))
+    turns = []
+    for r in rows:
+        u = db.unjs(r["usage_json"], None) or {}
+        inp = int(u.get("input") or 0)
+        if not inp:
+            continue
+        cache = int(u.get("cacheRead") or 0)
+        turns.append({"ts": r["ts"], "model": str(u.get("model") or ""), "session": r["session_id"],
+                      "title": r["title"] or "", "input": inp, "cacheRead": cache,
+                      "output": int(u.get("output") or 0), "requests": int(u.get("requests") or 0),
+                      "rate": round(cache / inp, 3), "cost": r["cost_usd"]})
+    models: dict[str, dict] = {}
+    for t in turns:
+        m = models.setdefault(t["model"], {"model": t["model"], "turns": 0, "input": 0, "cacheRead": 0,
+                                           "hitTurns": 0, "last": 0.0})
+        m["turns"] += 1
+        m["input"] += t["input"]
+        m["cacheRead"] += t["cacheRead"]
+        m["hitTurns"] += 1 if t["cacheRead"] else 0
+        m["last"] = max(m["last"], t["ts"])
+    by_model = sorted(({**m, "rate": round(m["cacheRead"] / m["input"], 3) if m["input"] else 0}
+                       for m in models.values()), key=lambda m: -m["last"])
+    tot_in = sum(t["input"] for t in turns)
+    return {"turns": turns, "byModel": by_model,
+            "rate": round(sum(t["cacheRead"] for t in turns) / tot_in, 3) if tot_in else 0}
+
+
 def h_agent_learning(arg: dict) -> dict:
     from . import learning
     return {"reviews": learning.recent(str(arg.get("charKey") or ""))}
@@ -3045,6 +3082,7 @@ ROUTES: dict[str, Handler] = {
     "POST /agent/stop": h_agent_stop,
     "GET /chat/outcome": h_chat_outcome,
     "GET /agent/usage": h_agent_usage,
+    "GET /agent/cache-history": h_agent_cache_history,
     "GET /agent/notes": h_agent_notes,
     "GET /agent/learning": h_agent_learning,
     "POST /agent/notes/save": h_agent_note_save,

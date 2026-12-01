@@ -1212,6 +1212,10 @@ button.exbtn:hover:not(:disabled) { border-color: #2563eb; filter: none; backgro
 .md-p { margin: 0 0 6px; }
 .md-p:last-child { margin-bottom: 0; }
 .md-tablewrap { overflow-x: auto; margin: 4px 0 8px; }
+.cachehistory > summary { cursor: pointer; font-weight: 600; }
+.cachetable td { white-space: nowrap; }
+.cachetable td:nth-child(3) { max-width: 14em; overflow: hidden; text-overflow: ellipsis; }
+.cachetable tr.nocache td { opacity: .6; }
 .md-table { border-collapse: collapse; font-size: 12px; min-width: 50%; }
 .md-table th, .md-table td { border: 1px solid rgba(128,128,128,.3); padding: 3px 7px; text-align: left; vertical-align: top; }
 .md-table th { background: rgba(255,255,255,.06); font-weight: 600; }
