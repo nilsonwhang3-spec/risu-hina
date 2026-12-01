@@ -44,6 +44,13 @@ function codexCommand(url: string): string {
   return `codex mcp add risu-hina --url ${url} --bearer-token-env-var ${CODEX_ENV}`;
 }
 
+/** Antigravity has no `mcp add`: a remote server is an entry in its
+ * mcp_config.json, `serverUrl` (not `url`/`httpUrl`) plus headers. */
+function antigravityConfig(url: string, token: string): string {
+  return JSON.stringify({ mcpServers: { 'risu-hina': {
+    serverUrl: url, headers: { Authorization: `Bearer ${token}` } } } }, null, 2);
+}
+
 function command(url: string, token: string): string {
   // -s user: every folder, not just the one the terminal happened to be in.
   return `claude mcp add -s user --transport http risu-hina ${url} --header "Authorization: Bearer ${token}"`;
@@ -147,9 +154,11 @@ export function buildMcpCard(onMount?: (refresh: () => void) => void): HTMLEleme
     const cmd = el('pre', { class: 'mcpcmd', style: { whiteSpace: 'pre-wrap', wordBreak: 'break-all', userSelect: 'all' } });
     let token = '';
     const codexCmd = el('pre', { class: 'mcpcmd mcpcodex', style: { whiteSpace: 'pre-wrap', wordBreak: 'break-all', userSelect: 'all' } });
+    const agCfg = el('pre', { class: 'mcpcmd mcpantigravity', style: { whiteSpace: 'pre-wrap', wordBreak: 'break-all', userSelect: 'all' } });
     const sync = () => {
       cmd.textContent = command(url.value.trim(), token ? '••••••' : '<토큰>');
       codexCmd.textContent = codexCommand(url.value.trim());
+      agCfg.textContent = antigravityConfig(url.value.trim(), token ? '••••••' : '<토큰>');
     };
     try { token = await mcp.token(); tokenBox.value = token; } catch (e) { tokenBox.value = ''; statusLine.textContent += ' · 토큰을 읽지 못했습니다: ' + msg(e); }
     sync();
@@ -167,7 +176,7 @@ export function buildMcpCard(onMount?: (refresh: () => void) => void): HTMLEleme
       const local = /^(127\.|localhost$|\[?::1\]?$|0\.0\.0\.0$)/.test(host);
       urlWarn.style.display = local ? '' : 'none';
       urlWarn.textContent = local
-        ? `${host} 는 백엔드가 설치된 PC 자신입니다. MCP 클라이언트(Claude Code·Codex)가 같은 PC에 있을 때만 접속됩니다.`
+        ? `${host} 는 백엔드가 설치된 PC 자신입니다. MCP 클라이언트(Claude Code·Codex·Antigravity)가 같은 PC에 있을 때만 접속됩니다.`
         : '';
     };
     url.addEventListener('input', checkUrl);
@@ -217,10 +226,23 @@ export function buildMcpCard(onMount?: (refresh: () => void) => void): HTMLEleme
     ]));
     detail.appendChild(codexCmd);
     detail.appendChild(el('div', { class: 'row' }, [copyCodex, copyToken]));
+    const copyAg = el('button', { class: 'primary tiny', text: 'Antigravity 설정 복사' });
+    copyAg.addEventListener('click', () => {
+      copyAg.textContent = copyToClipboard(antigravityConfig(url.value.trim(), token)) ? '복사됨' : '복사 실패';
+      setTimeout(() => { copyAg.textContent = 'Antigravity 설정 복사'; }, 1500);
+    });
     detail.appendChild(el('div', { class: 'hint', style: { marginTop: '8px' } }, [
-      '사용: 패널 상단(🔄 왼쪽)의 ‘MCP 연결’을 누르고 패널을 열어 둔 채로 Claude Code 에서 부르세요. ',
-      'MCP 는 패널에 열린 봇·챗에서만 동작합니다. 수정은 제안으로 들어오고, 이 패널이나 Claude Code 쪽(approve_proposals · approve_staged)에서 승인합니다. ',
-      'RisuAI 반영도 Claude Code 에서 승인하면 이 패널이 실행합니다. ',
+      'Antigravity 는 명령 대신 설정 파일에 등록합니다. 에이전트 패널의 ⋯ → MCP Servers → Manage MCP Servers → View raw config 로 ',
+      'mcp_config.json 을 열고(전역 파일: ~/.gemini/config/mcp_config.json, Windows 는 %USERPROFILE%\\.gemini\\config\\mcp_config.json), ',
+      '아래 내용을 넣은 뒤 저장하고 새로고침하세요. 이미 다른 서버가 있으면 "risu-hina" 항목만 mcpServers 안에 추가합니다. ',
+      '복사한 설정에는 토큰이 그대로 들어 있습니다 — 이 파일을 공유하거나 저장소에 올리지 마세요.',
+    ]));
+    detail.appendChild(agCfg);
+    detail.appendChild(el('div', { class: 'row' }, [copyAg]));
+    detail.appendChild(el('div', { class: 'hint', style: { marginTop: '8px' } }, [
+      '사용: 패널 상단(🔄 왼쪽)의 ‘MCP 연결’을 누르고 패널을 열어 둔 채로 Claude Code·Codex·Antigravity 에서 부르세요. ',
+      'MCP 는 패널에 열린 봇·챗에서만 동작합니다. 수정은 제안으로 들어오고, 이 패널이나 MCP 클라이언트 쪽(approve_proposals · approve_staged)에서 승인합니다. ',
+      'RisuAI 반영도 MCP 클라이언트에서 승인하면 이 패널이 실행합니다. ',
       '토큰은 이 백엔드에서 파이썬 실행(run_python)까지 할 수 있는 권한입니다 — 공유하지 마세요.',
     ]));
   };
@@ -255,7 +277,7 @@ export function mcpHeaderSwitch(): HTMLElement {
     label.textContent = !mcp.on ? 'MCP 연결' : mcp.error ? 'MCP 재연결 중' : 'MCP 연결됨';
     const bot = mcp.context().botName;
     btn.title = !mcp.on
-      ? 'Claude Code·Codex 등 MCP 클라이언트가 지금 열린 봇·챗을 다룰 수 있게 합니다. 켠 동안 이 패널을 열어 두세요.'
+      ? 'Claude Code·Codex·Antigravity 등 MCP 클라이언트가 지금 열린 봇·챗을 다룰 수 있게 합니다. 켠 동안 이 패널을 열어 두세요.'
       : (mcp.error ? '연결 재시도 중: ' + mcp.error + '\n' : '')
         + `MCP 연결됨${bot ? ' · ' + bot : ''} — 누르면 끕니다.\n`
         + (mcp.lastCall ? `호출 ${mcp.calls}회 · 마지막 ${mcp.lastCall.tool} ${ago(mcp.lastCall.at)}` : '아직 호출 없음');

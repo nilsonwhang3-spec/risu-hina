@@ -17,6 +17,12 @@ overrides): hina_status → hina_guide → load_skill → propose_lore_add → a
 copy. Codex takes the bearer from an environment variable, so the card offers `codex mcp add risu-hina --url
 <url>/mcp --bearer-token-env-var RISUHINA_MCP_TOKEN` plus a 토큰 복사 button, and says to set the variable first.
 
+**Antigravity.** No `mcp add` command: a remote server is an entry in `mcp_config.json` (opened from the agent panel's
+⋯ → MCP Servers → Manage MCP Servers → View raw config; the global file is `~/.gemini/config/mcp_config.json`). The
+card shows and copies `{"mcpServers": {"risu-hina": {"serverUrl": "<url>/mcp", "headers": {"Authorization":
+"Bearer <token>"}}}}` - `serverUrl`, since Antigravity's IDE docs say the legacy `url` / `httpUrl` are not read.
+Format from Antigravity's MCP docs (2026-12-01); not measured against a running Antigravity.
+
 **The add-on (`mcpaddon.py`).** Not in the release zips. `pip install --only-binary=:all: --target
 <data>/addons/mcp/py3XX.new -c constraints.txt mcp==2.2.0`, where the constraints pin every distribution the running
 interpreter has (so pip cannot pick a starlette FastAPI refuses); on success the folder is swapped in, copies of

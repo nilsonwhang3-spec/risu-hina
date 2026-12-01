@@ -48,6 +48,17 @@
 
 ## 0.15.41 (2026-10-11): §1-103~105 shared snapshots, image store, proposal progress, 새 대화, workspace speed, renamed bot folders
 
+## §1-137 (2026-12-01): the MCP card explains Antigravity too
+
+- **Request (user):** 고급 설정 → MCP shows how to register Claude Code and Codex; add Antigravity.
+- **Change (`ui/mcp-ui.ts`):** Antigravity has no `mcp add`; the card says where its `mcp_config.json` is (agent
+  panel ⋯ → MCP Servers → Manage MCP Servers → View raw config; global `~/.gemini/config/mcp_config.json`) and shows
+  the `risu-hina` entry (`serverUrl` + `headers.Authorization: Bearer`, token masked) with an [Antigravity 설정 복사]
+  button that copies it with the real token, plus a warning that the file then holds the token. The local-address
+  warning, the usage line and the title-row switch tooltip name Antigravity alongside Claude Code / Codex. docs/08 §0.
+- **Test:** plugin smoke parses the box as JSON (serverUrl ends in /mcp, Bearer header, token not shown). Format from
+  Antigravity's MCP docs; not measured against a running Antigravity.
+
 ## §1-136 (2026-12-01): Copilot Gemini summaries no longer fail; a slow native web search stops instead of falling through
 
 - **Report 1 (Copilot Pro+, gemini-4-carbon):** ContextCapacityError around 145K tokens with "이번에는 대화 요약이

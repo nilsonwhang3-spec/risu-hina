@@ -3676,6 +3676,14 @@ console.log('\ntest_mcp_switch');
           /PC 자신입니다/.test(document.querySelector('.hint.warn')?.textContent || ''),
           (document.querySelector('.hint.warn')?.textContent || '(no warning)').slice(0, 120));
     check('the command hides the token until copied', !/hmcp_/.test(document.querySelector('.mcpcmd')?.textContent || 'x'));
+    {
+      const ag = document.querySelector('.mcpantigravity')?.textContent || '';
+      let entry = null;
+      try { entry = JSON.parse(ag)?.mcpServers?.['risu-hina']; } catch { /* not JSON */ }
+      check('advanced tab shows the Antigravity mcp_config.json entry (serverUrl + Bearer header)',
+            /\/mcp$/.test(entry?.serverUrl || '') && /^Bearer /.test(entry?.headers?.Authorization || '')
+              && !/hmcp_/.test(ag), ag.slice(0, 200) || '(no antigravity box)');
+    }
     await closeSettings();
     clickById(document, 'tab-chats');
     await settle(400);
