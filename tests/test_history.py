@@ -98,6 +98,21 @@ check("the nudges go with them",
 check("requests and replies alternate again",
       all(kinds[i] != kinds[i + 1] for i in range(len(kinds) - 1)), str(kinds))
 check("the real conversation is kept", len(clean) == 6 and clean[-1].parts[0].content == "네", str(kinds))
+# pydantic-ai 2.7x builds that nudge as a RetryFeedbackPart (§1-141).
+from pydantic_ai.messages import RetryFeedbackPart  # noqa: E402
+from pydantic_ai import Agent  # noqa: E402
+from pydantic_ai.models.function import FunctionModel  # noqa: E402
+_calls = []
+def _empty_then_text(messages, info):
+    _calls.append(1)
+    return ModelResponse(parts=[]) if len(_calls) == 1 else ModelResponse(parts=[TextPart(content="네")])
+_run = Agent(FunctionModel(_empty_then_text)).run_sync("다시")
+_nudges = [p for m in _run.all_messages() for p in m.parts if isinstance(p, (RetryFeedbackPart, RetryPromptPart))]
+check("a 2.7x run nudges an empty reply with a retry part", bool(_nudges), str([type(p).__name__ for p in _nudges]))
+clean = drop_empty_replies(_run.all_messages())
+check("and that nudge goes with the empty reply too",
+      not any(isinstance(p, (RetryFeedbackPart, RetryPromptPart)) for m in clean for p in m.parts)
+      and [type(m).__name__ for m in clean] == ["ModelRequest", "ModelResponse"], str([type(m).__name__ for m in clean]))
 tool_retry = [ModelRequest(parts=[RetryPromptPart(content="bad args", tool_name="read_file", tool_call_id="c2")])]
 check("a tool's own retry prompt is kept", drop_empty_replies(tool_retry) == tool_retry)
 

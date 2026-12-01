@@ -30,6 +30,7 @@ from pydantic_ai.messages import (
     PartDeltaEvent,
     PartStartEvent,
     RetryPromptPart,
+    RetryFeedbackPart,
     TextPart,
     TextPartDelta,
     ThinkingPart,
@@ -249,8 +250,11 @@ def drop_empty_replies(messages: list) -> list:
             # Built-in tool parts (web search on some providers) are kept.
             if all(isinstance(p, (TextPart, ThinkingPart)) for p in m.parts):
                 continue
+        # The nudge after an empty reply: a RetryPromptPart with no tool on
+        # histories from pydantic-ai 2.33, a RetryFeedbackPart from 2.7x (§1-141).
         if isinstance(m, ModelRequest) and m.parts and all(
-                isinstance(p, RetryPromptPart) and not p.tool_name for p in m.parts):
+                isinstance(p, RetryFeedbackPart) or (isinstance(p, RetryPromptPart) and not p.tool_name)
+                for p in m.parts):
             continue
         out.append(m)
     return out

@@ -232,6 +232,28 @@ async def compress(messages: list, budget: int, model, session_id: str = "", for
 
 class AutoContext(AbstractCapability):
     async def before_model_request(self, ctx, request_context):
+        """Everything below rewrites the history, not just this request: the
+        clipped tool results, the handoff, the plan and the summary must be
+        there for the next request and the stored turn. pydantic-ai 2.33 wrote
+        a before-hook's request list back to history; from 2.7x the request
+        list is a copy and only appends reach history, so an in-place edit or
+        a summary lasted one request - the plan vanished on the tool step and
+        every request summarized again (§1-141). The run's history is
+        `ctx.messages`; write the result there as well."""
+        history = getattr(ctx, "messages", None)
+        persist = (isinstance(history, list) and history is not request_context.messages
+                   and len(request_context.messages) == len(history))
+        # A plain copy: no deprecated append write-back, one place that persists.
+        request_context.messages = list(request_context.messages)
+        try:
+            # Even when the run then stops at the hard budget: a summary that
+            # was paid for stays (as it did on 2.33).
+            return await self._prepare(ctx, request_context)
+        finally:
+            if persist and request_context.messages != history:
+                history[:] = request_context.messages
+
+    async def _prepare(self, ctx, request_context):
         from . import session, tooloutput
         from .agent import _int_cfg
         for ix, message in enumerate(request_context.messages):

@@ -36,6 +36,35 @@ class Features(unittest.TestCase):
         self.assertEqual(result.all_messages()[0].parts[0].content, prompt)
         self.assertEqual(len(result.all_messages()), 2)
 
+    def test_summary_persists_across_the_requests_of_a_run(self):
+        # §1-141: on pydantic-ai 2.7x a before-hook's request list is a copy;
+        # a summary written only there was redone on every request of the run.
+        summaries = 0
+        def respond(messages, info):
+            nonlocal summaries
+            if not info.function_tools:          # the summarizer agent has no tools
+                summaries += 1
+                return ModelResponse(parts=[TextPart(content="요약본")])
+            last = messages[-1].parts[-1]
+            if getattr(last, "part_kind", "") == "tool-return":
+                return ModelResponse(parts=[TextPart(content="done")])
+            return ModelResponse(parts=[ToolCallPart("look", {}, "t1")])
+        ag = Agent(FunctionModel(respond), deps_type=agent.Deps, capabilities=[agentcontext.AutoContext()])
+        @ag.tool_plain
+        def look() -> str:
+            return "ok"
+        history = []
+        for i in range(12):
+            history += [ModelRequest(parts=[UserPromptPart(content=f"q{i} " + "x" * 3000)]),
+                        ModelResponse(parts=[TextPart(content=f"a{i} " + "y" * 3000)])]
+        settings = {"autoCompact": True, "contextWindowTokens": 20000, "maxTokens": 1000}
+        with patch.object(config, "section", return_value=settings):
+            result = asyncio.run(ag.run("go", message_history=history, deps=agent.Deps("chat", "A", "", Path(DATA.name))))
+        self.assertEqual(result.output, "done")
+        self.assertEqual(summaries, 1, "the tool step must reuse the summary, not make another")
+        self.assertIn("요약본", str(result.all_messages()))
+        self.assertLess(len(result.all_messages()), len(history))
+
     def test_equal_character_counts_use_token_budget(self):
         def fail(*args): raise AssertionError("A single message should only be clipped")
         ascii_messages = [ModelRequest(parts=[ToolReturnPart("read", "x" * 3000, "c")])]

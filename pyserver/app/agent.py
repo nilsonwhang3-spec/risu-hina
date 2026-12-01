@@ -574,6 +574,20 @@ def _fill_completion(out: Any, model: Any) -> None:
         out.model = str(model or "")
 
 
+def _error_text(e: Exception) -> str:
+    """An APIStatusError's own words: the message, the parsed body and the raw
+    response. openai 3.61 dropped the body from str(e) ("Error code: 429"),
+    so a per-day Vertex quota read as contention and was waited on for two
+    minutes, and an OpenRouter in-flight 402 would no longer be recognised
+    (§1-141). Every check of an error's text goes through here."""
+    parts = [str(e), str(getattr(e, "body", "") or "")]
+    try:
+        parts.append(e.response.text)  # type: ignore[attr-defined]
+    except Exception:  # noqa: BLE001 - a streamed or missing response
+        pass
+    return " ".join(parts)
+
+
 IN_FLIGHT_TRIES = 3
 IN_FLIGHT_WAIT_MAX_S = 30.0
 
@@ -591,7 +605,7 @@ async def _in_flight_retry(orig: Any, a: tuple, kw: dict) -> Any:
         try:
             return await orig(*a, **kw)
         except openai.APIStatusError as e:
-            if e.status_code != 402 or "in_flight" not in str(e).lower() or i == IN_FLIGHT_TRIES:
+            if e.status_code != 402 or "in_flight" not in _error_text(e).lower() or i == IN_FLIGHT_TRIES:
                 raise
             try:
                 wait = float(e.response.headers.get("retry-after") or 0)
@@ -627,7 +641,7 @@ def _is_contention(e: Exception) -> bool:
     # explanation. Vertex's contention 429 says RESOURCE_EXHAUSTED and
     # "Resource exhausted, please try again later".
     # ("generate_content_requests_per_day", "per day", "PerDay").
-    return re.search(r"per[ _-]?day", str(e), re.IGNORECASE) is None
+    return re.search(r"per[ _-]?day", _error_text(e), re.IGNORECASE) is None
 
 
 async def _contention_retry(call: Any) -> Any:

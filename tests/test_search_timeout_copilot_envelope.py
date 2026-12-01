@@ -18,21 +18,24 @@ sys.stdout.reconfigure(encoding="utf-8")  # the log prints Korean and em dashes
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pyserver"))
 from openai._models import construct_type  # noqa: E402
 from openai.types.chat import ChatCompletion  # noqa: E402
-from pydantic_ai.models.openai import _ChatCompletion  # noqa: E402
+from pydantic_ai.models.openai import OpenAIChatModel  # noqa: E402
+from pydantic_ai.providers.openai import OpenAIProvider  # noqa: E402
 
 from app import agent, websearch as W  # noqa: E402
 
 # --- 1. Copilot envelope -------------------------------------------------------
+# The model's own validation hook (the class behind it moved in pydantic-ai 2.7x).
+_validate = OpenAIChatModel("m", provider=OpenAIProvider(api_key="x"))._validate_completion
 raw = {"choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "요약"}}],
        "created": 1, "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}}
 out = construct_type(type_=ChatCompletion, value=raw)
 try:
-    _ChatCompletion.model_validate(out.model_dump())
+    _validate(out)
     raise AssertionError("the bare response should not validate")
 except Exception as e:  # noqa: BLE001
     assert "ValidationError" in type(e).__name__, e
 agent._fill_completion(out, "gemini-4-carbon")
-v = _ChatCompletion.model_validate(out.model_dump())
+v = _validate(out)
 assert v.object == "chat.completion" and v.model == "gemini-4-carbon"
 full = construct_type(type_=ChatCompletion, value={**raw, "id": "x", "model": "m", "object": "chat.completion"})
 agent._fill_completion(full, "other")

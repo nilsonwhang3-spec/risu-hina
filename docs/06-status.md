@@ -50,6 +50,32 @@
 
 ## 0.15.41 (2026-10-11): §1-103~105 shared snapshots, image store, proposal progress, 새 대화, workspace speed, renamed bot folders
 
+## §1-141 (2026-12-01): pydantic-ai 2.33.0 → 2.77.0 (openai 3.3.1 → 3.61.0)
+
+- **Why:** §1-140 (GHSA-4cj4-hgwf-4hc4 applies to Hina's stored-and-reloaded history).
+- **History writes (`agentcontext.AutoContext`):** from 2.7x `before_model_request` gets a copy of the history; only
+  `append`/`extend` are mirrored back (deprecated). Hina's in-place edits — clipped tool results, the continuity
+  handoff, the plan, and the summary that replaces the head — lasted one request: the plan vanished on the tool step,
+  and every request of a turn summarized again. `before_model_request` now works on a plain copy and writes the result
+  to `ctx.messages` (the run's history) in a `finally`, so a paid summary stays even when the run then stops at the hard
+  budget. Skipped when the request list and history differ in length (a resumed suspended response).
+  New test: `test_summary_persists_across_the_requests_of_a_run` — old code on 2.77 makes 2 summaries, fixed 1.
+- **Error text (`agent._error_text`):** openai 3.61's `str(APIStatusError)` is "Error code: 429" without the body, so a
+  per-day Vertex quota read as contention (waited ~2 min) and an OpenRouter in-flight 402 would not be recognised. Both
+  checks read message + parsed body + response text.
+- **Empty-reply nudge (`session.drop_empty_replies`, §1-122):** 2.7x answers an empty reply with a `RetryFeedbackPart`
+  (2.33: a tool-less `RetryPromptPart`); only the old kind was dropped, so the stored history would read request,
+  request, response again — the shape that jammed conversations. Both are dropped now (test_history: a real 2.77 run).
+- **Copilot envelope:** 2.77 still validates `object` strictly (`LenientChatCompletion`); `_fill_completion` stays. Its
+  test uses the model's `_validate_completion` hook instead of the moved private class.
+- **Checked, no change:** GPT-6 / GPT-5.6 names already go to `OpenAIResponsesModel`; OpenRouter `openai/gpt-5.4` keeps
+  the chat flag off. Copilot `gpt-5.4` over chat has `openai_chat_function_tools_require_reasoning_off` on, so with
+  사고 on and tools 2.77 refuses before sending (unmeasured whether Copilot accepted it on 2.33). 60 recent stored
+  histories from the test server (2,842 tool calls, 163 thinking parts) load and round-trip on 2.77.
+- **Locks:** `requirements.in` 2.77.0; the three locks regenerated with the old lock as constraints except the
+  pydantic family (truststore 0.10.4 → 0.10.5 required); LF endings. Gemini through `OpenAIChatModel` now reports final
+  streamed usage instead of summed running totals and counts thinking as output — cost / 캐시 기록 numbers change.
+
 ## §1-140 (2026-12-01): pydantic-ai 2.77 checked — not upgraded (gate BLOCKED)
 
 - **Asked (user):** does pydantic need an update? Pinned `pydantic-ai-slim[openai]==2.33.0` (openai 3.3.1, pydantic 2.13.4,
