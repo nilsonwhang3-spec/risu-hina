@@ -46,6 +46,31 @@
 
 ## 0.15.41 (2026-10-11): §1-103~105 shared snapshots, image store, proposal progress, 새 대화, workspace speed, renamed bot folders
 
+## §1-136 (2026-12-01): Copilot Gemini summaries no longer fail; a slow native web search stops instead of falling through
+
+- **Report 1 (Copilot Pro+, gemini-4-carbon):** ContextCapacityError around 145K tokens with "이번에는 대화 요약이
+  실패했습니다"; the same preset on OpenRouter / OpenCode Go never hit it. The same report's connection test failed with
+  `Invalid response from openai chat completions endpoint … object Input should be 'chat.completion' [input_value=None]`.
+- **Cause:** Copilot's Gemini answers a non-streamed chat request without the `object` field. pydantic-ai validates the
+  whole ChatCompletion and refuses it. The agent streams, so turns worked; the context summary and the connection test
+  do not, so every summary failed, the history never shrank and the run stopped at the hard budget
+  (window 220,000 − instructions/tools − max output). The reporter's guess (a missing `X-GitHub-Api-Version` header
+  hiding the model's extended context) does not apply: the window is Hina's own '자동 요약 기준' setting, never read
+  from the provider.
+- **Change:** `agent._fill_completion` — the client wrapper fills `object` / `id` / `model` on a non-streamed
+  ChatCompletion that lacks them. Streams and complete responses pass through.
+- **Report 2 (OpenRouter Gemini, native web search):** the card's test searched (slowly), chat searches "timed out".
+- **Cause:** one native-shape attempt had 60s. The agent's real, multi-part query on a thinking model ran past that
+  where the short test query did not, and a timeout of the remembered shape fell through to the three other shapes
+  (60s each, plus the openai client's own retries inside that window) — minutes, then all TimeoutError.
+- **Change (`websearch.py`):** a shape already known to work — the remembered native shape, the Gemini helper — gets
+  `USE_TIMEOUT` 180s; if it still times out the search stops with an explanation (slow model: split the query, or use a
+  faster model / an external provider) instead of trying the others. Probing unknown shapes (the card's test) stays at
+  60s each; the openai clients of the search shapes no longer retry. The limit rides a ContextVar (`_within`).
+- **Test:** `tests/test_search_timeout_copilot_envelope.py` (gate): the bare Copilot shape fails validation before and
+  passes after; the remembered shape timing out makes one call at the long limit and does not fall through. Not measured
+  against a real Copilot Pro+ account or OpenRouter key.
+
 ## §1-135 (2026-11-29): the v5 quota shown as what remains, and per batch
 
 - **Request (user):** NovelAI v5 has its own usage limit — is it in the response? Then measure it and show it.

@@ -546,10 +546,32 @@ def _client(base: str, key: Any, drop: set[str], timeout: float) -> Any:
                 out = await _contention_retry(lambda: _in_flight_retry(_orig, a, kw))
             else:
                 out = await _in_flight_retry(_orig, a, kw)
+            if _chat:
+                _fill_completion(out, kw.get("model"))
             return toolsigs.capture(out) if _chat else out
 
         res.create = create  # type: ignore[method-assign]
     return c
+
+
+def _fill_completion(out: Any, model: Any) -> None:
+    """A non-streamed chat completion with the envelope fields filled in.
+    GitHub Copilot's Gemini models answer a plain (non-stream) request
+    without `object` (2026-11-25 report, gemini-4-carbon): pydantic-ai
+    validates the whole ChatCompletion and refused it - "Input should be
+    'chat.completion' ... input_value=None". The agent streams, so its turns
+    worked; the context summary and the connection test do not stream, so
+    every summary failed and the run stopped at the hard budget with
+    ContextCapacityError. Streams and other providers pass through."""
+    from openai.types.chat import ChatCompletion
+    if not isinstance(out, ChatCompletion):
+        return
+    if getattr(out, "object", None) is None:
+        out.object = "chat.completion"
+    if getattr(out, "id", None) is None:
+        out.id = ""
+    if getattr(out, "model", None) is None:
+        out.model = str(model or "")
 
 
 IN_FLIGHT_TRIES = 3

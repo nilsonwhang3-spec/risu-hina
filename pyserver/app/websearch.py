@@ -23,6 +23,7 @@ was the engine, and neither could be tested as one thing.
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import html
 import json
 import re
@@ -39,6 +40,38 @@ MAX_RESULTS = 8
 # One native-shape attempt. The measured ones were 4-17s; a gateway that
 # holds a request longer than this is not going to answer.
 NATIVE_TIMEOUT = 60
+# A shape already known to work (the remembered native shape, the Gemini
+# helper) gets longer. A thinking model searching for the agent's real,
+# multi-part question ran past 60s where the card's short test query
+# finished (2026-12 report, OpenRouter Gemini): every chat search then
+# "timed out" and fell through to three shapes that cannot work, about
+# four more minutes, before the turn heard about it.
+USE_TIMEOUT = 180
+_LIMIT: contextvars.ContextVar[int] = contextvars.ContextVar("websearch_timeout", default=NATIVE_TIMEOUT)
+
+
+def _timeout() -> int:
+    return _LIMIT.get()
+
+
+def _is_timeout(e: BaseException) -> bool:
+    return isinstance(e, TimeoutError) or "Timeout" in type(e).__name__
+
+
+async def _within(seconds: int, call: Awaitable[str]) -> str:
+    """`call` with the clients inside it held to `seconds` (and the whole
+    attempt too, a little past that)."""
+    token = _LIMIT.set(seconds)
+    try:
+        return await asyncio.wait_for(call, seconds + 5)
+    finally:
+        _LIMIT.reset(token)
+
+
+def _slow(seconds: int, what: str) -> str:
+    return (f"검색이 {seconds}초 안에 끝나지 않았습니다 ({what}). 검색 방식은 맞지만 모델이 검색·추론에 오래 걸립니다 — "
+            "검색어를 짧게 나눠 다시 시도하거나, 웹 검색 툴을 더 빠른 모델(Gemini 보조 에이전트의 flash 등)이나 "
+            "외부 검색 제공자로 바꿔 주세요")
 
 MODES: list[dict] = [
     {"id": "native", "name": "메인 에이전트 내장 검색툴 사용",
@@ -183,10 +216,12 @@ async def run(query: str) -> str:
         if m == "native":
             return await _native(query)
         if m == "gemini":
-            return await _gemini_search(_gemini_model(), _gemini_key(), _gemini_instructions(), query)
+            return await _within(USE_TIMEOUT, _gemini_search(_gemini_model(), _gemini_key(), _gemini_instructions(), query))
         return await asyncio.to_thread(search, query)
     except Exception as e:  # noqa: BLE001
         log.warn("websearch (%s) failed: %s", m, e)
+        if m == "gemini" and _is_timeout(e):
+            return "검색에 실패했습니다 (gemini): " + _slow(USE_TIMEOUT, f"Google AI Studio · {_gemini_model()}")
         return f"검색에 실패했습니다 ({m}): {type(e).__name__}: {str(e)[:300]}"
 
 
@@ -202,7 +237,7 @@ async def test(query: str) -> dict:
             shape, text = await _native_probe(query, force=True)
             detail = f"{_SHAPE_LABELS.get(shape, shape)} · {_agent_cfg().get('model') or ''}"
         elif m == "gemini":
-            text = await _gemini_search(_gemini_model(), _gemini_key(), _gemini_instructions(), query)
+            text = await _within(USE_TIMEOUT, _gemini_search(_gemini_model(), _gemini_key(), _gemini_instructions(), query))
             detail = f"Google AI Studio · {_gemini_model()}"
         else:
             text = await asyncio.to_thread(search, query)
@@ -241,7 +276,7 @@ async def _grounded(url: str, auth: dict, instructions: str, question: str) -> s
         "contents": [{"role": "user", "parts": [{"text": question}]}],
         "tools": [{"google_search": {}}],
     }
-    async with httpx.AsyncClient(timeout=NATIVE_TIMEOUT) as c:
+    async with httpx.AsyncClient(timeout=_timeout()) as c:
         r = await c.post(url, headers={**auth, "Content-Type": "application/json"}, json=body)
     if r.status_code >= 400:
         raise RuntimeError(f"HTTP {r.status_code}: {r.text[:300]}")
@@ -348,12 +383,25 @@ async def _native_probe(query: str, force: bool = False) -> tuple[str, str]:
                            "Google 검색을 씁니다. 웹 검색 툴을 'Gemini 보조 에이전트'나 '외부 검색 제공자'로 바꿔 주세요")
     remembered = str(_cfg().get("nativeShape") or "")
     order = cands
-    if remembered and not force:
-        order = [c for c in cands if c[0] == remembered] + [c for c in cands if c[0] != remembered]
     errors: list[str] = []
+    known = dict(cands).get(remembered) if remembered and not force else None
+    if known is not None:
+        # The shape that worked before gets the long limit. A timeout means
+        # slow, not wrong: the other shapes would only add minutes of failure.
+        order = [c for c in cands if c[0] != remembered]
+        try:
+            text = await _within(USE_TIMEOUT, known(query))
+        except Exception as e:  # noqa: BLE001
+            if _is_timeout(e):
+                raise RuntimeError(_slow(USE_TIMEOUT, _SHAPE_LABELS.get(remembered, remembered))) from e
+            errors.append(f"{_SHAPE_LABELS.get(remembered, remembered)}: {type(e).__name__}: {str(e)[:160]}")
+        else:
+            if text and text.strip():
+                return remembered, text
+            errors.append(f"{_SHAPE_LABELS.get(remembered, remembered)}: 빈 응답")
     for shape, fn in order:
         try:
-            text = await asyncio.wait_for(fn(query), NATIVE_TIMEOUT + 5)
+            text = await _within(NATIVE_TIMEOUT, fn(query))
         except Exception as e:  # noqa: BLE001
             errors.append(f"{_SHAPE_LABELS.get(shape, shape)}: {type(e).__name__}: {str(e)[:160]}")
             continue
@@ -376,7 +424,7 @@ async def _codex_search(model: str, q: str, reasoning: str) -> str:
         model=model, instructions=_NATIVE_INSTRUCTIONS,
         input=[{"role": "user", "content": q}],
         tools=[{"type": "web_search"}], reasoning={"effort": reasoning or "low"},
-        timeout=NATIVE_TIMEOUT,
+        timeout=_timeout(),
     )
     return _responses_text(r)
 
@@ -396,7 +444,7 @@ def _responses_text(r: Any) -> str:
 
 async def _openai_responses_search(base: str, key: str, model: str, q: str) -> str:
     import openai
-    c = openai.AsyncOpenAI(base_url=base, api_key=key or keys.NO_KEY, timeout=NATIVE_TIMEOUT)
+    c = openai.AsyncOpenAI(base_url=base, api_key=key or keys.NO_KEY, timeout=_timeout(), max_retries=0)
     r = await c.responses.create(model=model, instructions=_NATIVE_INSTRUCTIONS,
                                  input=[{"role": "user", "content": q}], tools=[{"type": "web_search"}])
     return _responses_text(r)
@@ -404,7 +452,7 @@ async def _openai_responses_search(base: str, key: str, model: str, q: str) -> s
 
 async def _openai_chat_tool(base: str, key: str, model: str, q: str, extra: dict) -> str:
     import openai
-    c = openai.AsyncOpenAI(base_url=base, api_key=key or keys.NO_KEY, timeout=NATIVE_TIMEOUT)
+    c = openai.AsyncOpenAI(base_url=base, api_key=key or keys.NO_KEY, timeout=_timeout(), max_retries=0)
     r = await c.chat.completions.create(
         model=model,
         messages=[{"role": "system", "content": _NATIVE_INSTRUCTIONS}, {"role": "user", "content": q}],
@@ -448,7 +496,7 @@ async def _anthropic_search(base: str, key: str, model: str, q: str) -> str:
         "messages": [{"role": "user", "content": q}],
         "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": 5}],
     }
-    async with httpx.AsyncClient(timeout=NATIVE_TIMEOUT) as c:
+    async with httpx.AsyncClient(timeout=_timeout()) as c:
         r = await c.post(url, headers={"x-api-key": key, "anthropic-version": "2023-06-01",
                                        "Content-Type": "application/json"}, json=body)
     if r.status_code >= 400:
