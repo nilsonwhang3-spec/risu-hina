@@ -9,7 +9,7 @@ a mode that decides who actually touches the web:
               shape is found by trying, not by whitelisting hosts: the test
               button runs the candidates and remembers the first that answers
               (`nativeShape`), so a gateway we have never seen still gets a go.
-    gemini    a helper agent pinned to Google AI Studio with Google Search
+    gemini    a helper agent on Google AI Studio or Vertex AI with Google Search
               grounding: instructions, model (gemini-3.7-flash), a key from
               the key list or typed in. Cheap, and it reads the pages itself.
     provider  a search API returns title/url/snippet and the main agent reads
@@ -78,7 +78,7 @@ MODES: list[dict] = [
      "note": "일반 에이전트의 모델·주소가 제공하는 검색을 그대로 씁니다 (OpenAI/codex web_search, Vercel 게이트웨이 검색, "
              "Ollama 클라우드 검색, Anthropic·Gemini 내장 검색 …). 되는지는 테스트로 확인합니다 — 첫 성공한 방식을 기억합니다."},
     {"id": "gemini", "name": "Gemini 보조 에이전트 사용",
-     "note": "Google AI Studio 의 Gemini 가 Google 검색으로 찾고 읽어 정리한 답(출처 포함)을 돌려줍니다. 저렴하고 정확한 편입니다."},
+     "note": "Google AI Studio·Vertex AI 의 Gemini 가 Google 검색으로 찾고 읽어 정리한 답(출처 포함)을 돌려줍니다. 저렴하고 정확한 편입니다."},
     {"id": "provider", "name": "외부 검색 제공자 사용",
      "note": "검색 API 가 제목·URL·요약을 돌려주고 일반 에이전트가 읽습니다. DuckDuckGo 는 키 없이 바로 됩니다."},
 ]
@@ -144,6 +144,70 @@ def _gemini_key() -> str:
     return str(c.get("geminiApiKey") or "").strip()
 
 
+def gemini_key_kind(row: dict | None) -> str:
+    """Which Google surface a key row talks to: 'vertex', 'aistudio', or ''
+    for a key the helper cannot use. The picker used to list every key and the
+    helper sent whichever was picked to AI Studio - an OpenRouter key or a
+    Vertex service-account JSON came back 400 API_KEY_INVALID (2026-12-01
+    report: "옾라로 해도 버텍스로 해도 항상 HTTP 400")."""
+    if not row:
+        return ""
+    host = _host(str(row.get("baseUrl") or "")).lower()
+    provider = str(row.get("provider") or "").lower()
+    if "aiplatform.googleapis.com" in host or provider == "vertex":
+        return "vertex"
+    if "generativelanguage.googleapis.com" in host or provider in ("google", "gemini", "aistudio"):
+        return "aistudio"
+    key = str(row.get("apiKey") or "").strip()
+    if not host and not provider and key.startswith(("AIza", "AQ.")):
+        return "aistudio"
+    return ""
+
+
+def _gemini_target(model: str) -> tuple[str, dict]:
+    """The generateContent URL and credential for the helper's key."""
+    c = _cfg()
+    ref = str(c.get("geminiKeyRef") or "").strip()
+    if ref:
+        row = keys.get(ref)
+        kind = gemini_key_kind(row)
+        if kind == "vertex":
+            base, token = keys.runtime(str(row.get("baseUrl") or "").rstrip("/"), str(row.get("apiKey") or ""))
+            name = model if "/" in model else "google/" + model
+            return _vertex_generate_url(base, name), {"Authorization": f"Bearer {token}"}
+        if kind == "aistudio":
+            return f"{GEMINI_BASE}/models/{model}:generateContent", {"x-goog-api-key": str(row.get("apiKey") or "")}
+        if row:
+            raise RuntimeError(
+                f"고른 키 '{row.get('name') or ref}'({row.get('provider') or _host(str(row.get('baseUrl') or '')) or '알 수 없음'})는 "
+                "Google AI Studio·Vertex 키가 아닙니다. Gemini 보조 에이전트는 Google 검색 grounding 을 쓰므로 그 두 키만 됩니다 — "
+                "OpenRouter 등으로 검색하려면 웹 검색 툴을 '메인 에이전트 내장 검색툴 사용'으로 바꿔 주세요")
+    key = str(c.get("geminiApiKey") or "").strip()
+    if not key:
+        raise RuntimeError("Google AI Studio API 키가 없습니다")
+    return f"{GEMINI_BASE}/models/{model}:generateContent", {"x-goog-api-key": key}
+
+
+def _gemini_key_kinds() -> dict:
+    out = {}
+    for row in keys.list_all():
+        kind = gemini_key_kind(keys.get(str(row.get("id") or "")))
+        if kind:
+            out[row["id"]] = kind
+    return out
+
+
+def _gemini_label() -> str:
+    ref = str(_cfg().get("geminiKeyRef") or "").strip()
+    kind = gemini_key_kind(keys.get(ref)) if ref else "aistudio"
+    return f"{'Vertex AI' if kind == 'vertex' else 'Google AI Studio'} · {_gemini_model()}"
+
+
+async def _gemini_helper(question: str) -> str:
+    url, auth = await asyncio.to_thread(_gemini_target, _gemini_model())
+    return await _grounded(url, auth, _gemini_instructions(), question)
+
+
 def _gemini_model() -> str:
     return str(_cfg().get("geminiModel") or "").strip() or GEMINI_DEFAULT_MODEL
 
@@ -178,7 +242,7 @@ def why_not() -> str:
     if m == "native":
         return "내장 검색은 일반 에이전트의 모델·주소·키가 있어야 합니다 (⚙ → 에이전트 → 일반 에이전트에서 프리셋을 고르세요)"
     if m == "gemini":
-        return "Gemini 보조 에이전트에는 Google AI Studio API 키가 필요합니다 (⚙ → 에이전트 → 웹 검색 툴)"
+        return "Gemini 보조 에이전트에는 Google AI Studio 또는 Vertex AI 키가 필요합니다 (⚙ → 에이전트 → 웹 검색 툴)"
     meta = next((p for p in PROVIDERS if p["id"] == provider_id()), None)
     if meta is None:
         return f"모르는 검색 제공자입니다: {provider_id()}"
@@ -216,12 +280,12 @@ async def run(query: str) -> str:
         if m == "native":
             return await _native(query)
         if m == "gemini":
-            return await _within(USE_TIMEOUT, _gemini_search(_gemini_model(), _gemini_key(), _gemini_instructions(), query))
+            return await _within(USE_TIMEOUT, _gemini_helper(query))
         return await asyncio.to_thread(search, query)
     except Exception as e:  # noqa: BLE001
         log.warn("websearch (%s) failed: %s", m, e)
         if m == "gemini" and _is_timeout(e):
-            return "검색에 실패했습니다 (gemini): " + _slow(USE_TIMEOUT, f"Google AI Studio · {_gemini_model()}")
+            return "검색에 실패했습니다 (gemini): " + _slow(USE_TIMEOUT, _gemini_label())
         return f"검색에 실패했습니다 ({m}): {type(e).__name__}: {str(e)[:300]}"
 
 
@@ -237,8 +301,8 @@ async def test(query: str) -> dict:
             shape, text = await _native_probe(query, force=True)
             detail = f"{_SHAPE_LABELS.get(shape, shape)} · {_agent_cfg().get('model') or ''}"
         elif m == "gemini":
-            text = await _within(USE_TIMEOUT, _gemini_search(_gemini_model(), _gemini_key(), _gemini_instructions(), query))
-            detail = f"Google AI Studio · {_gemini_model()}"
+            text = await _within(USE_TIMEOUT, _gemini_helper(query))
+            detail = _gemini_label()
         else:
             text = await asyncio.to_thread(search, query)
             detail = provider_id()
@@ -678,6 +742,9 @@ def status() -> dict:
             "keyRef": ref, "apiKeySet": bool(str(c.get("geminiApiKey") or "").strip()),
             "instructions": str(c.get("geminiInstructions") or ""),
             "defaultInstructions": GEMINI_DEFAULT_INSTRUCTIONS,
+            # Which saved keys the helper can use ('vertex' | 'aistudio');
+            # the picker lists only these (§1-139).
+            "keyKinds": _gemini_key_kinds(),
         },
         "providers": PROVIDERS,
         "provider": provider_id(),

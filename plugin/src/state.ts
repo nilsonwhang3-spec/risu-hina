@@ -251,6 +251,8 @@ export interface WebsearchStatus {
   gemini: {
     model: string; defaultModel: string; keyRef: string; apiKeySet: boolean;
     instructions: string; defaultInstructions: string;
+    /** Saved keys the helper can use (§1-139); older backends omit it. */
+    keyKinds?: Record<string, 'vertex' | 'aistudio'>;
   };
   providers: WebsearchProvider[];
   provider: string;

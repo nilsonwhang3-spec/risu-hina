@@ -37,6 +37,8 @@ run "Keyless endpoint (local LLM, no API key)" "$PY" tests/test_keyless_endpoint
 run "OpenCode session header (x-opencode-session)" "$PY" tests/test_opencode_session_header.py
 run "GitHub Copilot key (device login, token swap, headers)" "$PY" tests/test_copilot_key.py
 run "Copilot envelope & native search timeout" "$PY" tests/test_search_timeout_copilot_envelope.py
+run "cache history (per turn, per model)" "$PY" tests/test_cache_history.py
+run "Gemini helper picks AI Studio / Vertex by key" "$PY" tests/test_websearch_gemini_keys.py
 run "provider plan & hints"   "$PY" tests/test_providers.py
 run "history thinking ids"    "$PY" tests/test_history.py
 run "partial replace"         "$PY" tests/test_textedit.py

@@ -48,6 +48,44 @@
 
 ## 0.15.41 (2026-10-11): §1-103~105 shared snapshots, image store, proposal progress, 새 대화, workspace speed, renamed bot folders
 
+## §1-140 (2026-12-01): pydantic-ai 2.77 checked — not upgraded (gate BLOCKED)
+
+- **Asked (user):** does pydantic need an update? Pinned `pydantic-ai-slim[openai]==2.33.0` (openai 3.3.1, pydantic 2.13.4,
+  genai-prices 0.1.4); latest 2.77.0 (openai 3.61.0, pydantic 2.14.4, genai-prices 0.2.5).
+- **Why it matters:** GHSA-4cj4-hgwf-4hc4 (medium, fixed 2.66.0) — a tool result shaped like a serialized file part is
+  rebuilt as that file when history is reloaded. Hina stores and reloads history through `ModelMessagesTypeAdapter`,
+  and tool results carry third-party text (web search, imported cards). Also: Gemini through `OpenAIChatModel` stops
+  summing streamed running usage totals and counts thinking as output — cost and cache figures change.
+- **Measured:** the full gate on a scratch venv with 2.77.0: four sections fail — durable plans (`workplan` hand-over
+  `[1, 0] != [1, 1]`; plan lost after compaction), continuity (`Snapshot two` handoff missing from the request), stream
+  side events (a per-day Vertex 429 is waited on — `_is_contention` reads `str(e)`, whose text changed with openai
+  3.61), and `tests/test_search_timeout_copilot_envelope.py` (`_ChatCompletion` is gone; `pydantic_ai.models.openai`
+  is a package now). The first two are `AutoContext.before_model_request` injecting `UserPromptPart`s — 2.77 moved
+  run-start context placement and compaction receipts. An upgrade is its own task: fix those four, then re-run.
+
+## §1-139 (2026-12-01): the Gemini search helper uses Vertex keys, and refuses other keys before they reach Google
+
+- **Report:** helper web search always failed `HTTP 400 … API key not valid (API_KEY_INVALID)` "with OpenRouter and with
+  Vertex", for a long time.
+- **Cause:** the helper's key list showed every saved key, and the helper sent whichever was picked to AI Studio
+  (`x-goog-api-key`): an OpenRouter key or a Vertex service-account JSON.
+- **Change (`websearch.py`):** `gemini_key_kind(row)` = `vertex` (aiplatform host / provider vertex) | `aistudio`
+  (generativelanguage host / provider google, or a bare `AIza`/`AQ.` key) | `''`. `_gemini_target` sends a Vertex key
+  to `…/publishers/google/models/<m>:generateContent` with the exchanged OAuth token (same as the native Vertex shape),
+  AI Studio as before, and any other key raises before a request with what to use instead. The status carries
+  `gemini.keyKinds`; the picker lists only those keys (a saved incompatible choice stays, marked), and the card text
+  says AI Studio or Vertex. Test: `tests/test_websearch_gemini_keys.py` (gate).
+
+## §1-138 (2026-12-01): 캐시 기록 — prompt-cache share per turn and per model
+
+- **Request (user):** a cache-rate / cache-hit history log in settings.
+- **Change:** `GET /agent/cache-history?turns=N` (≤500, default 100) reads the assistant rows' `usage_json`
+  (`input`, `cacheRead`, `requests`, `model`; input > 0 filtered in SQL so the limit counts real turns) with the AI
+  conversation's title, plus per-model totals (rate, hit turns). 고급 설정 (공통) gets a folded 캐시 기록 that loads on
+  open: overall rate, one line per model, and a table (시각 · 모델 · AI 대화 · 입력 · 캐시 읽기 · 캐시율 · 요청),
+  zero-cache rows dimmed. Rates are the provider's reported cache reads; a provider that reports none reads 0%.
+- **Test:** `tests/test_cache_history.py` (gate); plugin smoke opens it against the real backend.
+
 ## §1-137 (2026-12-01): the MCP card explains Antigravity too
 
 - **Request (user):** 고급 설정 → MCP shows how to register Claude Code and Codex; add Antigravity.
