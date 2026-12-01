@@ -1,4 +1,6 @@
-# 06. Implementation status — as of 2026-11-29 (v0.15.63, Risu Hina)
+# 06. Implementation status — as of 2026-12-01 (v0.15.64, Risu Hina)
+
+## 0.15.64 (2026-12-01): §1-136 Copilot Gemini summaries no longer fail (ContextCapacityError); a slow native web search waits 180s and stops instead of falling through
 
 ## 0.15.63 (2026-11-29): §1-134 스킬 업데이트 from a release, arca HTML / reroll-safe checkpoints / reasoning bypass in the skills; §1-135 v5 remaining quota
 
