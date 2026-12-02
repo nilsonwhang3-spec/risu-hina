@@ -1,4 +1,6 @@
-# 06. Implementation status — as of 2026-12-01 (v0.15.65, Risu Hina)
+# 06. Implementation status — as of 2026-12-02 (v0.15.66, Risu Hina)
+
+## 0.15.66 (2026-12-02): §1-141 pydantic-ai 2.33 → 2.77 (GHSA-4cj4-hgwf-4hc4); §1-142 정보 · 로그 leads with the 캐시 기록 chart and every chat's AI conversations (paged, open, delete)
 
 ## 0.15.65 (2026-12-01): §1-137 MCP card explains Antigravity; §1-138 캐시 기록 (cache share per turn and per model); §1-139 Gemini search helper uses Vertex keys and refuses other keys
 

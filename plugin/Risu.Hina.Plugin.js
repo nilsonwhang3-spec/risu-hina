@@ -1,7 +1,7 @@
 //@name risu-hina
-//@display-name Risu Hina v0.15.65
+//@display-name Risu Hina v0.15.66
 //@api 3.0
-//@version 0.15.65
+//@version 0.15.66
 //@update-url https://raw.githubusercontent.com/nilsonwhang3-spec/risu-hina/master/plugin/Risu.Hina.Plugin.js
 //@author Risu Hina
 
@@ -36,12 +36,12 @@
     }
   }
   function parseLine(line) {
-    const s = line.trim();
-    if (!s) return void 0;
+    const s2 = line.trim();
+    if (!s2) return void 0;
     try {
-      return JSON.parse(s);
+      return JSON.parse(s2);
     } catch {
-      return { type: "raw", text: s };
+      return { type: "raw", text: s2 };
     }
   }
   async function readJson(res) {
@@ -131,7 +131,7 @@
     return `\uC694\uCCAD\uC774 RisuAI \uC911\uACC4 \uC11C\uBC84\uB97C \uAC70\uCCD0 \uC774 \uC8FC\uC18C\uC5D0 \uB2FF\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 \u2014 ${PLAIN_FETCH} \uB97C \uCF1C\uACE0, \uBE0C\uB77C\uC6B0\uC800\uAC00 \uBB3B\uB294 "\uB85C\uCEEC \uB124\uD2B8\uC6CC\uD06C \uC561\uC138\uC2A4"\uB97C \uD5C8\uC6A9\uD574 \uC8FC\uC138\uC694. `;
   }
   function backendBehind(plugin, backend, installKind = "") {
-    const v = (s) => s.split(".").map((x) => parseInt(x, 10) || 0);
+    const v = (s2) => s2.split(".").map((x) => parseInt(x, 10) || 0);
     if (!backend) return "";
     const [pa, pb, pc] = v(plugin);
     const [ba, bb, bc] = v(backend);
@@ -150,13 +150,13 @@
   }
   async function toError(res) {
     const body = await readJson(res);
-    let msg27 = body && typeof body === "object" && "error" in body ? String(body.error) : `HTTP ${res.status}`;
+    let msg28 = body && typeof body === "object" && "error" in body ? String(body.error) : `HTTP ${res.status}`;
     if (res.status === 401) {
-      msg27 = '\uD1A0\uD070\uC774 \uB9DE\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uBC31\uC5D4\uB4DC PC \uC758 data/token.txt \uB0B4\uC6A9\uC744 \u2699 \u2192 \uC5F0\uACB0 \u2192 \uD1A0\uD070\uC5D0 \uB123\uACE0 "\uC800\uC7A5\uD558\uACE0 \uC5F0\uACB0"\uC744 \uB20C\uB7EC \uC8FC\uC138\uC694 (127.0.0.1 \uB85C \uC811\uC18D\uD560 \uB54C\uB294 \uBE44\uC6CC\uB3C4 \uB429\uB2C8\uB2E4).';
+      msg28 = '\uD1A0\uD070\uC774 \uB9DE\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uBC31\uC5D4\uB4DC PC \uC758 data/token.txt \uB0B4\uC6A9\uC744 \u2699 \u2192 \uC5F0\uACB0 \u2192 \uD1A0\uD070\uC5D0 \uB123\uACE0 "\uC800\uC7A5\uD558\uACE0 \uC5F0\uACB0"\uC744 \uB20C\uB7EC \uC8FC\uC138\uC694 (127.0.0.1 \uB85C \uC811\uC18D\uD560 \uB54C\uB294 \uBE44\uC6CC\uB3C4 \uB429\uB2C8\uB2E4).';
     } else if (res.status === 429) {
-      msg27 = "\uD2C0\uB9B0 \uD1A0\uD070\uC774 \uC5EC\uB7EC \uBC88 \uAC70\uBD80\uB418\uC5B4 \uC7A0\uC2DC \uB9C9\uD614\uC2B5\uB2C8\uB2E4. 1\uBD84 \uB4A4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.";
+      msg28 = "\uD2C0\uB9B0 \uD1A0\uD070\uC774 \uC5EC\uB7EC \uBC88 \uAC70\uBD80\uB418\uC5B4 \uC7A0\uC2DC \uB9C9\uD614\uC2B5\uB2C8\uB2E4. 1\uBD84 \uB4A4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.";
     }
-    return new BackendError(res.status, msg27, body);
+    return new BackendError(res.status, msg28, body);
   }
   function clientLog(level, event, detail) {
     return transport.post("/clientlog", { level, event, detail }).then(() => void 0).catch(() => void 0);
@@ -284,7 +284,7 @@
           this.tokenSafe = true;
           this.lastHealth = body;
           this.probeInfo = "";
-          this.gate = versionGate("0.15.65", String(body.version || ""));
+          this.gate = versionGate("0.15.66", String(body.version || ""));
           return body;
         }
         /** Why ordinary calls are refused right now (version mismatch), or ''. */
@@ -495,8 +495,8 @@
     }
   }
   async function persistBaseline() {
-    const s = await saved();
-    return s?.available ? s.now : null;
+    const s2 = await saved();
+    return s2?.available ? s2.now : null;
   }
   function fmt(t) {
     if (!t) return "?";
@@ -542,19 +542,19 @@
     timer = null;
     const p = pending;
     if (!p) return;
-    const s = await saved();
-    if (!s || !s.available) {
+    const s2 = await saved();
+    if (!s2 || !s2.available) {
       pending = null;
       clearBanner(false);
       return;
     }
-    if ((s.savedAt ?? 0) >= p.since) {
+    if ((s2.savedAt ?? 0) >= p.since) {
       pending = null;
       clearBanner(true);
       return;
     }
-    const waited = s.now - p.since;
-    if (waited >= WARN_AFTER_S) showBanner(s.savedAt);
+    const waited = s2.now - p.since;
+    if (waited >= WARN_AFTER_S) showBanner(s2.savedAt);
     if (waited >= WATCH_FOR_S) {
       pending = null;
       return;
@@ -1581,10 +1581,10 @@
           report();
           while (!cancelled) {
             await sleep(opts.pollMs ?? 1500);
-            const s2 = await transport.get("/assets/status", { charKey }, 18e4);
-            absorb(s2);
+            const s3 = await transport.get("/assets/status", { charKey }, 18e4);
+            absorb(s3);
             report();
-            if (!s2.pulling) break;
+            if (!s3.pulling) break;
           }
           if (cancelled) return finish("cancelled");
           step = "manifest(after pull)";
@@ -1602,8 +1602,8 @@
           if (cancelled) return finish("cancelled");
         }
         step = "status(final)";
-        const s = await transport.get("/assets/status", { charKey }, 18e4);
-        absorb(s);
+        const s2 = await transport.get("/assets/status", { charKey }, 18e4);
+        absorb(s2);
         return finish("done");
       } catch (e) {
         if (e instanceof BackendError && e.status === 404) {
@@ -1800,13 +1800,13 @@
   }
   function flatten(text2, spans, weights = []) {
     const bounds = /* @__PURE__ */ new Set([0, text2.length]);
-    for (const s of spans) {
-      bounds.add(s.start);
-      bounds.add(s.end);
+    for (const s2 of spans) {
+      bounds.add(s2.start);
+      bounds.add(s2.end);
     }
-    for (const s of weights) {
-      bounds.add(s.start);
-      bounds.add(s.end);
+    for (const s2 of weights) {
+      bounds.add(s2.start);
+      bounds.add(s2.end);
     }
     const sorted = [...bounds].filter((n) => n >= 0 && n <= text2.length).sort((a, b) => a - b);
     const ranges = [];
@@ -1814,10 +1814,10 @@
       const start = sorted[i];
       const end = sorted[i + 1];
       let best = null;
-      for (const s of spans) {
-        if (s.start <= start && start < s.end && (!best || s.prio > best.prio)) best = s;
+      for (const s2 of spans) {
+        if (s2.start <= start && start < s2.end && (!best || s2.prio > best.prio)) best = s2;
       }
-      const bg = best ? best.bg : weightBackground(weights.find((s) => s.start <= start && start < s.end)?.weight ?? 1);
+      const bg = best ? best.bg : weightBackground(weights.find((s2) => s2.start <= start && start < s2.end)?.weight ?? 1);
       const prev = ranges[ranges.length - 1];
       if (prev && prev.bg === bg) prev.end = end;
       else ranges.push({ start, end, bg });
@@ -2067,19 +2067,19 @@
         document.body.appendChild(pop);
       }
       while (pop.firstChild) pop.removeChild(pop.firstChild);
-      items5.slice(0, 8).forEach((s, i) => {
+      items5.slice(0, 8).forEach((s2, i) => {
         const b = el("button", { class: i === selected ? "on" : "" });
-        if (s.kind === "frag") {
-          const cut = s.name.lastIndexOf("/");
+        if (s2.kind === "frag") {
+          const cut = s2.name.lastIndexOf("/");
           if (cut > 0) {
-            b.appendChild(el("span", { class: "fold", text: "<" + s.name.slice(0, cut + 1) }));
-            b.appendChild(el("span", { class: "frag", text: s.name.slice(cut + 1) + ">" }));
+            b.appendChild(el("span", { class: "fold", text: "<" + s2.name.slice(0, cut + 1) }));
+            b.appendChild(el("span", { class: "frag", text: s2.name.slice(cut + 1) + ">" }));
           } else {
-            b.appendChild(el("span", { class: "frag", text: `<${s.name}>` }));
+            b.appendChild(el("span", { class: "frag", text: `<${s2.name}>` }));
           }
         } else {
-          b.appendChild(el("span", { text: s.tag }));
-          const c = fmtCount(s.count);
+          b.appendChild(el("span", { text: s2.tag }));
+          const c = fmtCount(s2.count);
           if (c) b.appendChild(el("span", { class: "cnt", text: c }));
         }
         b.addEventListener("mousedown", (e) => {
@@ -2146,10 +2146,10 @@
         });
       }, 160);
     };
-    const complete = (s) => {
+    const complete = (s2) => {
       if (tokenStart < 0) return;
       const cursor = ta.selectionStart;
-      let insert = s.kind === "frag" ? s.name + ">" : s.tag;
+      let insert = s2.kind === "frag" ? s2.name + ">" : s2.tag;
       if (!ta.value.slice(cursor).trimStart().startsWith(",")) insert += ", ";
       ta.value = ta.value.slice(0, tokenStart) + insert + ta.value.slice(cursor);
       close();
@@ -2896,7 +2896,7 @@
       fallback();
       return wrap;
     }
-    const lazy = opts.lazy ?? !!opts.thumb;
+    const lazy2 = opts.lazy ?? !!opts.thumb;
     const unload = opts.unload ?? (!!opts.thumb && unloadByDefault());
     let gen2 = 0;
     let held = false;
@@ -2926,7 +2926,7 @@
       }
       clear(wrap);
     };
-    if (lazy || unload) watchImage(wrap, start, unload ? stop : void 0);
+    if (lazy2 || unload) watchImage(wrap, start, unload ? stop : void 0);
     else start();
     return wrap;
   }
@@ -3291,7 +3291,7 @@ name: ${nm}
   function countFiles(n) {
     return n.files.length + n.children.reduce((sum, c) => sum + countFiles(c), 0);
   }
-  function stateLabel(s) {
+  function stateLabel(s2) {
     return {
       pending: "\uB300\uAE30",
       running: "\uC9C4\uD589 \uC911",
@@ -3299,7 +3299,7 @@ name: ${nm}
       partial: "\uC77C\uBD80 \uC2E4\uD328",
       error: "\uC624\uB958",
       cancelled: "\uC911\uB2E8\uB428"
-    }[s] ?? s;
+    }[s2] ?? s2;
   }
   function fmtSize(n) {
     if (n < 1024) return `${n}B`;
@@ -3537,10 +3537,10 @@ name: ${nm}
     let bytes;
     try {
       bytes = await fetch((p) => {
-        const pct = p.total > 0 ? Math.min(100, Math.round(p.loaded * 100 / p.total)) : 0;
-        fill2.style.width = p.total > 0 ? pct + "%" : "100%";
+        const pct2 = p.total > 0 ? Math.min(100, Math.round(p.loaded * 100 / p.total)) : 0;
+        fill2.style.width = p.total > 0 ? pct2 + "%" : "100%";
         bar3.classList.toggle("indeterminate", !(p.total > 0));
-        line.firstElementChild.textContent = p.total > 0 ? `${fmtSize(p.loaded)} / ${fmtSize(p.total)} (${pct}%)` : `${fmtSize(p.loaded)} \uBC1B\uC558\uC2B5\uB2C8\uB2E4\u2026`;
+        line.firstElementChild.textContent = p.total > 0 ? `${fmtSize(p.loaded)} / ${fmtSize(p.total)} (${pct2}%)` : `${fmtSize(p.loaded)} \uBC1B\uC558\uC2B5\uB2C8\uB2E4\u2026`;
       });
     } catch (e) {
       box.classList.add("failed");
@@ -3598,9 +3598,9 @@ name: ${nm}
 
   // src/state.ts
   function toBase64(bytes) {
-    let s = "";
-    for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
-    return btoa(s);
+    let s2 = "";
+    for (let i = 0; i < bytes.length; i += 32768) s2 += String.fromCharCode(...bytes.subarray(i, i + 32768));
+    return btoa(s2);
   }
   async function fileBase64(file) {
     const buf = new Uint8Array(await file.arrayBuffer());
@@ -4838,12 +4838,12 @@ name: ${nm}
             return ps.length || ms.length ? { charKey: "", card: { dirty: false, total: 0, conflicts: 0 }, chats: [], personas: ps, modules: ms } : null;
           }
           try {
-            const [s, ps, ms] = await Promise.all([
+            const [s2, ps, ms] = await Promise.all([
               transport.get("/workspace/dirty", { charKey: this.activeCharKey }),
               personas,
               modules
             ]);
-            return { ...s, personas: ps, modules: ms };
+            return { ...s2, personas: ps, modules: ms };
           } catch {
             return null;
           }
@@ -5003,6 +5003,39 @@ name: ${nm}
             localStorage.setItem("hina.carry", JSON.stringify(this.carry));
           } catch {
           }
+        }
+        /** Point the carry at a conversation picked from the AI 대화 목록 (any chat). */
+        pointCarry(sessionId, chatKey, label2) {
+          this.carry = { sessionId, chatKey, label: label2, at: Date.now() };
+          try {
+            localStorage.setItem("hina.carry", JSON.stringify(this.carry));
+          } catch {
+          }
+        }
+        /** Every chat's AI conversations, newest first, a page at a time (정보·로그 → AI 대화 목록). */
+        async allAgentSessions(q = "", limit = 50, offset = 0) {
+          const r = await transport.get(
+            "/sessions/all",
+            { q: q || void 0, limit: String(limit), offset: offset ? String(offset) : void 0 }
+          );
+          return { sessions: r.sessions ?? [], hasMore: !!r.hasMore };
+        }
+        /**
+         * Delete one AI conversation (POST /session/delete). True when it was the
+         * one the panel had open or was offering to carry, so the panel must reset.
+         */
+        async deleteAgentSession(sessionId) {
+          await transport.post("/session/delete", { sessionId });
+          let shown = false;
+          if (this.sessionId === sessionId) {
+            this.sessionId = "";
+            shown = true;
+          }
+          if (this.carry?.sessionId === sessionId) {
+            this.forgetCarry();
+            shown = true;
+          }
+          return shown;
         }
         forgetCarry() {
           this.carry = null;
@@ -6379,10 +6412,10 @@ name: ${nm}
     return `claude mcp add -s user --transport http risu-hina ${url} --header "Authorization: Bearer ${token2}"`;
   }
   function ago(at) {
-    const s = Math.max(0, Math.round(Date.now() / 1e3 - at));
-    if (s < 60) return `${s}\uCD08 \uC804`;
-    if (s < 3600) return `${Math.round(s / 60)}\uBD84 \uC804`;
-    return `${Math.round(s / 3600)}\uC2DC\uAC04 \uC804`;
+    const s2 = Math.max(0, Math.round(Date.now() / 1e3 - at));
+    if (s2 < 60) return `${s2}\uCD08 \uC804`;
+    if (s2 < 3600) return `${Math.round(s2 / 60)}\uBD84 \uC804`;
+    return `${Math.round(s2 / 3600)}\uC2DC\uAC04 \uC804`;
   }
   function buildMcpCard(onMount) {
     const statusLine = el("div", { class: "hint" });
@@ -6670,9 +6703,9 @@ name: ${nm}
     }
     return await state.decideAction(a.id, approve, a.chatKey || "");
   }
-  function opLabel(s) {
-    const where = s.seq !== null && s.seq !== void 0 ? `#${s.seq}` : "";
-    const what = s.op === "delete" ? "\uC0AD\uC81C" : s.op === "insert" ? "\uC0BD\uC785" : "\uC218\uC815";
+  function opLabel(s2) {
+    const where = s2.seq !== null && s2.seq !== void 0 ? `#${s2.seq}` : "";
+    const what = s2.op === "delete" ? "\uC0AD\uC81C" : s2.op === "insert" ? "\uC0BD\uC785" : "\uC218\uC815";
     return `\uD134 ${where} ${what}`.replace(/\s+/g, " ").trim();
   }
   var decidedListeners = [];
@@ -6797,7 +6830,7 @@ name: ${nm}
         yes.addEventListener("click", () => void decideStaged(true));
         no.addEventListener("click", () => void decideStaged(false));
         const chatName = state.workspace?.chats.find((c) => c.chatKey === state.activeChatKey)?.name || "\uC5F4\uB9B0 \uCC57";
-        const preview2 = staged.slice(0, 5).map((s) => `${opLabel(s)}${s.reason ? " \u2014 " + s.reason : ""}`);
+        const preview2 = staged.slice(0, 5).map((s2) => `${opLabel(s2)}${s2.reason ? " \u2014 " + s2.reason : ""}`);
         list2.appendChild(el("div", { class: "stagedrow" }, [
           el("span", { class: "badge", text: "\uD134" }),
           el("div", { class: "grow" }, [
@@ -9312,6 +9345,24 @@ button.exbtn:hover:not(:disabled) { border-color: #2563eb; filter: none; backgro
 .md-p { margin: 0 0 6px; }
 .md-p:last-child { margin-bottom: 0; }
 .md-tablewrap { overflow-x: auto; margin: 4px 0 8px; }
+/* \uC815\uBCF4\xB7\uB85C\uADF8 cards (\xA71-142): cache chart, every chat's AI conversations. */
+.cachehead { font-weight: 600; margin: 6px 0 2px; }
+.cachechartwrap { margin: 4px 0 8px; }
+.cachechart { display: block; width: 100%; height: auto; max-height: 220px; }
+.cachechart .cc-grid { stroke: rgba(128,128,128,.18); stroke-width: 1; }
+.cachechart .cc-base { stroke: rgba(128,128,128,.45); stroke-width: 1; }
+.cachechart .cc-axis { fill: currentColor; opacity: .6; font-size: 10px; }
+.cachechart .cc-bar { fill: #60a5fa; }
+.cachechart .cc-zero { fill: rgba(128,128,128,.55); }
+.cachechart .cc-hit { fill: transparent; }
+.cachechart .cc-col:hover .cc-hit { fill: rgba(128,128,128,.12); }
+.cachechart .cc-col:hover .cc-bar { fill: #93c5fd; }
+.cachechart .cc-avg { stroke: currentColor; opacity: .55; stroke-width: 1; stroke-dasharray: 4 3; }
+.cachechart .cc-avglab { fill: currentColor; opacity: .75; font-size: 10px; }
+.sesslist { max-height: 420px; overflow-y: auto; margin-top: 6px; }
+.sessrow.here { background: rgba(37,99,235,.08); }
+.sesshere { margin-left: 6px; font-size: 11px; padding: 0 5px; border-radius: 6px; border: 1px solid rgba(96,165,250,.5); color: #93c5fd; }
+#sessions-card input[type=search] { flex: 1; min-width: 0; }
 .cachehistory > summary { cursor: pointer; font-weight: 600; }
 .cachetable td { white-space: nowrap; }
 .cachetable td:nth-child(3) { max-width: 14em; overflow: hidden; text-overflow: ellipsis; }
@@ -10094,10 +10145,10 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     return cells2.length > 0 && cells2.every((c) => /^\s*:?-{1,}:?\s*$/.test(c)) && /-{2,}/.test(line);
   }
   function splitRow(line) {
-    let s = line.trim();
-    if (s.startsWith("|")) s = s.slice(1);
-    if (s.endsWith("|") && !s.endsWith("\\|")) s = s.slice(0, -1);
-    return s.split(/(?<!\\)\|/).map((c) => c.replace(/\\\|/g, "|"));
+    let s2 = line.trim();
+    if (s2.startsWith("|")) s2 = s2.slice(1);
+    if (s2.endsWith("|") && !s2.endsWith("\\|")) s2 = s2.slice(0, -1);
+    return s2.split(/(?<!\\)\|/).map((c) => c.replace(/\\\|/g, "|"));
   }
   function isBlockStart(line) {
     return /^\s*```/.test(line) || /^#{1,4}\s/.test(line) || /^\s*>/.test(line) || /^\s*(?:[-*+]|\d+\.)\s/.test(line) || /^\s*([-*_])\1{2,}\s*$/.test(line);
@@ -10697,11 +10748,11 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       const loading = el("div", { class: "hint agentloading", text: "\uB300\uD654\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" });
       this.log.appendChild(loading);
       try {
-        const s = await state.agentSession(sessionId, limit);
+        const s2 = await state.agentSession(sessionId, limit);
         if (this.destroyed) return;
         loading.remove();
-        this.setPlan(s.plan ?? { revision: 0, mode: "execute", document: "", tasks: [] });
-        if (!s.agentReady) {
+        this.setPlan(s2.plan ?? { revision: 0, mode: "execute", document: "", tasks: [] });
+        if (!s2.agentReady) {
           this.status.textContent = "";
           this.log.appendChild(el("div", { class: "notice" }, [
             el("div", { text: "\uC5D0\uC774\uC804\uD2B8 \uC790\uACA9\uC99D\uBA85\uC774 \uC544\uC9C1 \uC124\uC815\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4." }),
@@ -10714,24 +10765,24 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           return;
         }
         this.send.disabled = false;
-        this.status.textContent = s.session ? "" : "\uC0C8 \uB300\uD654";
-        const hidden = Math.max(0, (s.messagesTotal ?? s.messages.length) - s.messages.length);
+        this.status.textContent = s2.session ? "" : "\uC0C8 \uB300\uD654";
+        const hidden = Math.max(0, (s2.messagesTotal ?? s2.messages.length) - s2.messages.length);
         if (hidden > 0) {
           const more = el("button", { class: "ghost tiny", text: `\uC774\uC804 \uBA54\uC2DC\uC9C0 ${hidden}\uAC1C \uB354 \uBCF4\uAE30` });
           more.addEventListener("click", () => {
-            void this.render(s.session?.sessionId, limit + _AgentPanel.pageSize() * 4);
+            void this.render(s2.session?.sessionId, limit + _AgentPanel.pageSize() * 4);
           });
           this.log.appendChild(el("div", { class: "bubble note" }, [more]));
         }
-        for (const m of s.messages) {
+        for (const m of s2.messages) {
           if (m.role === "user") this.addBubble("user", String(m.content ?? ""));
           else if (m.role === "assistant") {
             this.addBubble("assistant", String(m.content ?? ""), m.usage ?? void 0, m.cost);
           }
         }
         this.syncPlaceholder();
-        if (!s.messages.length) this.log.appendChild(this.welcome());
-        this.setStaged(s.staged ?? []);
+        if (!s2.messages.length) this.log.appendChild(this.welcome());
+        this.setStaged(s2.staged ?? []);
         void this.refreshActions();
         void this.refreshOutputs();
         this.scroll();
@@ -10748,9 +10799,9 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
      * top: continue it here, or switch to this chat's own. Sending a message
      * counts as continuing - the user is typing into what they see.
      */
-    renderCarried(s) {
+    renderCarried(s2) {
       const from = state.carry?.label || "\uB2E4\uB978 \uCC57";
-      const sid = s.session.sessionId;
+      const sid = s2.session.sessionId;
       this.pendingCarry = sid;
       state.sessionId = "";
       clear(this.log);
@@ -10777,14 +10828,36 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         void this.render();
       });
       this.log.appendChild(banner2);
-      for (const m of s.messages) {
+      for (const m of s2.messages) {
         if (m.role === "user") this.addBubble("user", String(m.content ?? ""));
         else if (m.role === "assistant") this.addBubble("assistant", String(m.content ?? ""), m.usage ?? void 0, m.cost);
       }
-      this.send.disabled = s.agentReady === false;
+      this.send.disabled = s2.agentReady === false;
       this.status.textContent = "\uB2E4\uB978 \uCC57\uC758 \uB300\uD654";
       void this.refreshStaged();
       this.scroll();
+    }
+    /**
+     * Show one conversation picked from 정보·로그 → AI 대화 목록. This chat's
+     * opens as it is; another chat's is shown with the carry question on top
+     * (여기서 이어가기 / 이 챗의 대화로 전환), the same as after a bot switch.
+     * Returns why it could not, or '' when it is on screen.
+     */
+    async openSession(sessionId, chatKey, label2) {
+      if (this.busy) return "\uD788\uB098\uAC00 \uC544\uC9C1 \uC791\uC5C5 \uC911\uC785\uB2C8\uB2E4. \uB05D\uB09C \uB4A4 \uB2E4\uC2DC \uB20C\uB7EC \uC8FC\uC138\uC694.";
+      if (!state.agentChatKey) return "\uC9C0\uAE08 \uC5F4\uB9B0 \uBD07\xB7\uCC57\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uCC57 \uD0ED\uC5D0\uC11C \uCC57\uC744 \uACE0\uB978 \uB4A4 \uB2E4\uC2DC \uB20C\uB7EC \uC8FC\uC138\uC694.";
+      this.loaded = true;
+      if (chatKey === state.agentChatKey) {
+        this.pendingCarry = "";
+        this.carryDecided = true;
+        await this.render(sessionId);
+        return "";
+      }
+      state.pointCarry(sessionId, chatKey, label2);
+      this.pendingCarry = "";
+      this.carryDecided = false;
+      await this.render();
+      return this.pendingCarry === sessionId ? "" : "\uADF8 \uB300\uD654\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4(\uBA54\uC2DC\uC9C0\uAC00 \uC5C6\uAC70\uB098 \uC9C0\uC6CC\uC9C4 \uB300\uD654).";
     }
     /** Move the shown conversation to this chat (session.move). */
     async carryHere() {
@@ -10904,7 +10977,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           return;
         }
         if (stamp === this.outSeen) return;
-        const before = new Set(this.outSeen.split("|").map((s) => s.split(":")[0]));
+        const before = new Set(this.outSeen.split("|").map((s2) => s2.split(":")[0]));
         this.outSeen = stamp;
         const fresh = files.filter((f) => !before.has(f.path));
         if (!fresh.length) return;
@@ -11200,19 +11273,19 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           body.appendChild(el("div", { class: "hint", text: "\uC774\uC804 \uB300\uD654\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4." }));
           return;
         }
-        for (const s of sessions) {
+        for (const s2 of sessions) {
           const row = el("div", { class: "sessrow" }, [
             el("div", { class: "grow" }, [
-              el("div", { text: s.title }),
+              el("div", { text: s2.title }),
               el("div", {
                 class: "hint",
-                text: `${s.turns}\uD134` + (s.cost != null ? ` \xB7 $${Number(s.cost).toFixed(4)}` : "")
+                text: `${s2.turns}\uD134` + (s2.cost != null ? ` \xB7 $${Number(s2.cost).toFixed(4)}` : "")
               })
             ])
           ]);
           row.addEventListener("click", async () => {
             close();
-            await this.render(s.sessionId);
+            await this.render(s2.sessionId);
           });
           body.appendChild(row);
         }
@@ -11319,8 +11392,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       bubble.appendChild(thinking);
       const startedAt = Date.now();
       const tick2 = () => {
-        const s = Math.floor((Date.now() - startedAt) / 1e3);
-        elapsed.textContent = `${Math.floor(s / 60)}m ${s % 60}s`;
+        const s2 = Math.floor((Date.now() - startedAt) / 1e3);
+        elapsed.textContent = `${Math.floor(s2 / 60)}m ${s2 % 60}s`;
       };
       this.clearTimer();
       this.timer = setInterval(tick2, 1e3);
@@ -11498,12 +11571,12 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
               break;
             }
             case "wait": {
-              const n = Number(e.attempt ?? 0), of = Number(e.tries ?? 0), s = Number(e.seconds ?? 0);
-              setThinking(true, `\uBAA8\uB378 \uC11C\uBC84\uAC00 \uBD90\uBE55\uB2C8\uB2E4(429) \xB7 \uC57D ${s}\uCD08 \uB4A4 \uB2E4\uC2DC \uBCF4\uB0C5\uB2C8\uB2E4 (${n}/${of})`);
+              const n = Number(e.attempt ?? 0), of = Number(e.tries ?? 0), s2 = Number(e.seconds ?? 0);
+              setThinking(true, `\uBAA8\uB378 \uC11C\uBC84\uAC00 \uBD90\uBE55\uB2C8\uB2E4(429) \xB7 \uC57D ${s2}\uCD08 \uB4A4 \uB2E4\uC2DC \uBCF4\uB0C5\uB2C8\uB2E4 (${n}/${of})`);
               quietTimer = setTimeout(() => {
                 quietTimer = null;
                 setThinking(true, `\uB2E4\uC2DC \uBCF4\uB0C8\uC2B5\uB2C8\uB2E4 (${n}/${of}) \xB7 \uC751\uB2F5\uC744 \uAE30\uB2E4\uB9AC\uB294 \uC911\uC785\uB2C8\uB2E4\u2026`);
-              }, Math.max(1, s) * 1e3);
+              }, Math.max(1, s2) * 1e3);
               this.scroll();
               break;
             }
@@ -12005,7 +12078,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     syncAgentContext();
     if (!panel) {
       panel = new AgentPanel({
-        onStagedChanged: (s) => hooks.onStagedChanged(s),
+        onStagedChanged: (s2) => hooks.onStagedChanged(s2),
         onApplied: () => hooks.onApplied(),
         notice: (t, k) => hooks.notice(t, k)
       });
@@ -12652,9 +12725,9 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         el("span", { class: "hint", text: b.phase || "\uBD88\uB7EC\uC624\uB294 \uC911\u2026" })
       ]) : null;
     }
-    const mark = (s) => s === "done" ? "\u2713" : s === "err" ? "\u2715" : s === "skip" ? "\u2013" : "";
-    const step = (s, label2) => el("div", { class: "bootstep " + s }, [
-      s === "run" ? el("span", { class: "spin" }) : el("span", { class: "bootmark", text: mark(s) }),
+    const mark = (s2) => s2 === "done" ? "\u2713" : s2 === "err" ? "\u2715" : s2 === "skip" ? "\u2013" : "";
+    const step = (s2, label2) => el("div", { class: "bootstep " + s2 }, [
+      s2 === "run" ? el("span", { class: "spin" }) : el("span", { class: "bootmark", text: mark(s2) }),
       el("span", { text: label2 })
     ]);
     return el("div", { class: "bootbox" }, [
@@ -12973,9 +13046,9 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     body.appendChild(listArea);
     const dirtyBadges = /* @__PURE__ */ new Map();
     const paintDirty = () => {
-      const s = dirty.value;
+      const s2 = dirty.value;
       for (const [key, b] of dirtyBadges) {
-        const c = s?.chats.find((x) => x.chatKey === key);
+        const c = s2?.chats.find((x) => x.chatKey === key);
         const on = !!c && c.dirty;
         b.textContent = on ? `\uBBF8\uBC18\uC601 ${c.total || c.conflicts}` : "";
         b.style.display = on ? "" : "none";
@@ -14924,7 +14997,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     };
   }
   function countFiles2(n) {
-    return n.files.length + n.kids.reduce((s, k) => s + countFiles2(k), 0);
+    return n.files.length + n.kids.reduce((s2, k) => s2 + countFiles2(k), 0);
   }
   function folderNavigation(n) {
     const writable = !n.virtual && USER_AREAS.has(n.area.area);
@@ -15907,7 +15980,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       }
     }
     const todo = extractZips === null ? plain : [...plain, ...zips];
-    const totalBytes = todo.reduce((s, t) => s + t.file.size, 0) || 1;
+    const totalBytes = todo.reduce((s2, t) => s2 + t.file.size, 0) || 1;
     let sentBytes = 0;
     let done = 0;
     let failed = 0;
@@ -15969,7 +16042,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       paint2();
     };
     const sendBatch = async (batch) => {
-      const bytes = batch.reduce((s, b) => s + b.file.size, 0);
+      const bytes = batch.reduce((s2, b) => s2 + b.file.size, 0);
       try {
         const entries = await Promise.all(batch.map(async ({ file, rel }) => ({
           name: file.name,
@@ -17339,7 +17412,6 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       for (const inp of inputs.values()) inp.value = "";
       drawSim();
     });
-    const cacheLog = buildCacheHistory();
     void load();
     memorySection?.addEventListener("contextsettingschange", () => void load());
     return foldableCard("agent-advanced-card", "\uACE0\uAE09 \uC124\uC815 (\uACF5\uD1B5)", [
@@ -17351,66 +17423,9 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       ...rows,
       sim,
       measured,
-      cacheLog,
       el("div", { class: "row", style: { marginTop: "8px" } }, [save, reset, status]),
       memorySection ?? null
     ]);
-  }
-  function buildCacheHistory() {
-    const body = el("div", { class: "cachelog" });
-    const pct = (r) => `${Math.round(r * 100)}%`;
-    const when = (ts) => {
-      const d = new Date(ts * 1e3);
-      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-    };
-    const load = async () => {
-      clear(body);
-      body.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\u2026" }));
-      let data;
-      try {
-        data = await transport.get("/agent/cache-history", { turns: "100" });
-      } catch (e) {
-        clear(body);
-        body.appendChild(el("div", { class: "hint warn", text: "\uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694\uD560 \uC218 \uC788\uC74C): " + (e instanceof Error ? e.message : String(e)) }));
-        return;
-      }
-      clear(body);
-      const refresh3 = el("button", { class: "ghost tiny", text: "\uC0C8\uB85C \uC77D\uAE30" });
-      refresh3.addEventListener("click", () => void load());
-      if (!data.turns.length) {
-        body.append(el("div", { class: "hint", text: "\uC544\uC9C1 \uAE30\uB85D\uB41C \uD134\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." }), refresh3);
-        return;
-      }
-      body.appendChild(el("div", { class: "row" }, [
-        el("span", { text: `\uCD5C\uADFC ${data.turns.length}\uD134 \uC804\uCCB4 \uCE90\uC2DC\uC728 ${pct(data.rate)}` }),
-        refresh3
-      ]));
-      for (const m of data.byModel) {
-        body.appendChild(el("div", { class: "hint", text: `${m.model || "(\uBAA8\uB378 \uBBF8\uC0C1)"} \xB7 ${m.turns}\uD134 \xB7 \uCE90\uC2DC\uC728 ${pct(m.rate)} \xB7 \uCE90\uC2DC \uC801\uC911 \uD134 ${m.hitTurns}/${m.turns} \xB7 \uC785\uB825 ${fmtN(m.input)} \uC911 \uCE90\uC2DC ${fmtN(m.cacheRead)}` }));
-      }
-      const head = el("tr", {}, ["\uC2DC\uAC01", "\uBAA8\uB378", "AI \uB300\uD654", "\uC785\uB825", "\uCE90\uC2DC \uC77D\uAE30", "\uCE90\uC2DC\uC728", "\uC694\uCCAD"].map((h, i) => el("th", { class: i >= 3 ? "num" : "", text: h })));
-      const rows = data.turns.map((t) => el("tr", { class: t.cacheRead ? "" : "nocache" }, [
-        el("td", { text: when(t.ts) }),
-        el("td", { text: t.model }),
-        el("td", { text: t.title || "\u2014", title: t.title }),
-        el("td", { class: "num", text: fmtN(t.input) }),
-        el("td", { class: "num", text: fmtN(t.cacheRead) }),
-        el("td", { class: "num", text: pct(t.rate) }),
-        el("td", { class: "num", text: String(t.requests) })
-      ]));
-      body.appendChild(el("div", { class: "md-tablewrap" }, [
-        el("table", { class: "md-table cachetable" }, [el("thead", {}, [head]), el("tbody", {}, rows)])
-      ]));
-    };
-    const box = el("details", { class: "cachehistory", style: { marginTop: "8px" } }, [
-      el("summary", { text: "\uCE90\uC2DC \uAE30\uB85D (\uD134\uBCC4 \uCE90\uC2DC\uC728)" }),
-      el("div", { class: "hint", style: { margin: "4px 0" }, text: "\uCE90\uC2DC\uC728 = \uADF8 \uD134\uC758 \uC785\uB825 \uC911 \uC81C\uACF5\uC790\uAC00 \uD504\uB86C\uD504\uD2B8 \uCE90\uC2DC\uB85C \uC77D\uC5B4 \uD560\uC778\uD55C \uBE44\uC728(\uD134 \uC548\uC758 \uC694\uCCAD \uC804\uCCB4 \uD569). 0%\uAC00 \uC774\uC5B4\uC9C0\uBA74 \uADF8 \uC81C\uACF5\uC790\xB7\uBAA8\uB378\uC774 \uCE90\uC2DC\uB97C \uD558\uC9C0 \uC54A\uAC70\uB098 \uCE90\uC2DC \uD1A0\uD070\uC744 \uBCF4\uACE0\uD558\uC9C0 \uC54A\uB294 \uAC83\uC785\uB2C8\uB2E4. \uC790\uB3D9 \uC694\uC57D\uC774\uB098 \uC9C0\uCE68\xB7\uB3C4\uAD6C\uAC00 \uBC14\uB010 \uC9C1\uD6C4\uC758 \uD134\uC740 \uCE90\uC2DC\uAC00 \uAE68\uC838 \uB0AE\uAC8C \uB098\uC624\uB294 \uAC8C \uC815\uC0C1\uC785\uB2C8\uB2E4." }),
-      body
-    ]);
-    box.addEventListener("toggle", () => {
-      if (box.open) void load();
-    });
-    return box;
   }
   function buildVisionCard() {
     const modeSel = el("select");
@@ -18061,19 +18076,19 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     };
     const refresh3 = async () => {
       try {
-        const s = await state.codexStatus();
-        if (s.usageUrl) usage.setAttribute("href", s.usageUrl);
-        const who = s.email || "\uACC4\uC815";
-        line.textContent = s.loggedIn ? `ChatGPT \uC694\uAE08\uC81C \uC0AC\uC6A9 \uC911 \xB7 ${who}` : s.signedIn && !s.planEnabled ? `\uB85C\uADF8\uC778\uB428 \xB7 ${who} \xB7 \uC694\uAE08\uC81C \uC0AC\uC6A9\uC774 \uD5C8\uC6A9\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4` : "\uB85C\uADF8\uC778\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. ChatGPT \uACC4\uC815\uC73C\uB85C \uACC4\uC18D\uD558\uBA74 \uC5D0\uC774\uC804\uD2B8\uAC00 ChatGPT \uC694\uAE08\uC81C\uB85C \uB3D9\uC791\uD569\uB2C8\uB2E4.";
+        const s2 = await state.codexStatus();
+        if (s2.usageUrl) usage.setAttribute("href", s2.usageUrl);
+        const who = s2.email || "\uACC4\uC815";
+        line.textContent = s2.loggedIn ? `ChatGPT \uC694\uAE08\uC81C \uC0AC\uC6A9 \uC911 \xB7 ${who}` : s2.signedIn && !s2.planEnabled ? `\uB85C\uADF8\uC778\uB428 \xB7 ${who} \xB7 \uC694\uAE08\uC81C \uC0AC\uC6A9\uC774 \uD5C8\uC6A9\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4` : "\uB85C\uADF8\uC778\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. ChatGPT \uACC4\uC815\uC73C\uB85C \uACC4\uC18D\uD558\uBA74 \uC5D0\uC774\uC804\uD2B8\uAC00 ChatGPT \uC694\uAE08\uC81C\uB85C \uB3D9\uC791\uD569\uB2C8\uB2E4.";
         clear(notes);
-        if (s.legacy && !s.registered) {
+        if (s2.legacy && !s2.registered) {
           notes.appendChild(el("div", {
             class: "notice warn",
             style: { marginBottom: "6px" },
             text: "\uC608\uC804 \uBC29\uC2DD(Codex CLI \uB85C\uADF8\uC778)\uC740 \uB354 \uC774\uC0C1 \uC4F0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. OpenAI \uACF5\uC2DD \uBC29\uC2DD\uC73C\uB85C \uD55C \uBC88 \uB2E4\uC2DC \uB85C\uADF8\uC778\uD574 \uC8FC\uC138\uC694."
           }));
         }
-        if (s.signedIn && !s.planEnabled && withLogin) {
+        if (s2.signedIn && !s2.planEnabled && withLogin) {
           const allow = el("button", { class: "primary tiny", text: "\uC694\uAE08\uC81C \uC0AC\uC6A9 \uD5C8\uC6A9" });
           allow.addEventListener("click", () => void begin("", true));
           notes.appendChild(el("div", { class: "notice warn", style: { marginBottom: "6px" } }, [
@@ -18081,7 +18096,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
             el("div", { style: { marginTop: "4px" } }, [allow])
           ]));
         }
-        if (s.welcome && withLogin) {
+        if (s2.welcome && withLogin) {
           const ok = el("button", { class: "primary tiny", text: "\uD655\uC778" });
           ok.addEventListener("click", () => {
             void state.codexWelcomeSeen().then(refresh3, () => void 0);
@@ -18092,22 +18107,22 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
             el("div", { class: "row", style: { marginTop: "4px" } }, [ok])
           ]));
         }
-        login.style.display = s.loggedIn || s.signedIn && !s.planEnabled ? "none" : "";
-        logout.style.display = s.signedIn ? "" : "none";
-        addAccount.style.display = s.registered ? "" : "none";
-        const others = s.accounts.filter((a) => !a.active);
+        login.style.display = s2.loggedIn || s2.signedIn && !s2.planEnabled ? "none" : "";
+        logout.style.display = s2.signedIn ? "" : "none";
+        addAccount.style.display = s2.registered ? "" : "none";
+        const others = s2.accounts.filter((a) => !a.active);
         switchRow.style.display = others.length ? "" : "none";
         clear(accountSel);
         for (const a of others) accountSel.appendChild(el("option", { value: a.clientId, text: a.email || a.clientId.slice(0, 16) }));
-        if (s.loggedIn) {
+        if (s2.loggedIn) {
           pasteRow.style.display = "none";
           stopPoll();
         }
         clear(models);
         if (modelInput) {
-          if (s.modelsError) models.appendChild(el("span", { class: "hint", text: "\uBAA8\uB378 \uBAA9\uB85D\uC744 \uBABB \uAC00\uC838\uC654\uC2B5\uB2C8\uB2E4: " + s.modelsError }));
-          for (const m of s.models) {
-            const b = el("button", { class: "ghost tiny", text: s.modelNames?.[m] || m, title: m });
+          if (s2.modelsError) models.appendChild(el("span", { class: "hint", text: "\uBAA8\uB378 \uBAA9\uB85D\uC744 \uBABB \uAC00\uC838\uC654\uC2B5\uB2C8\uB2E4: " + s2.modelsError }));
+          for (const m of s2.models) {
+            const b = el("button", { class: "ghost tiny", text: s2.modelNames?.[m] || m, title: m });
             b.addEventListener("click", () => {
               modelInput.value = m;
             });
@@ -18328,17 +18343,17 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           listMount2.appendChild(el("div", { class: "hint", text: "\uB4F1\uB85D\uB41C \uC2A4\uD0AC\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." }));
           return;
         }
-        for (const s of r.skills) listMount2.appendChild(row(s));
+        for (const s2 of r.skills) listMount2.appendChild(row(s2));
       } catch (e) {
         clear(listMount2);
         listMount2.appendChild(el("div", { class: "notice err", text: msg18(e) }));
       }
     };
-    const row = (s) => {
-      const toggle = el("input", { type: "checkbox", checked: s.enabled, title: "\uCF1C\uBA74 \uBAA9\uB85D\uC5D0 \uC2E4\uB824 \uC5D0\uC774\uC804\uD2B8\uAC00 \uBD88\uB7EC\uC62C \uC218 \uC788\uC2B5\uB2C8\uB2E4" });
+    const row = (s2) => {
+      const toggle = el("input", { type: "checkbox", checked: s2.enabled, title: "\uCF1C\uBA74 \uBAA9\uB85D\uC5D0 \uC2E4\uB824 \uC5D0\uC774\uC804\uD2B8\uAC00 \uBD88\uB7EC\uC62C \uC218 \uC788\uC2B5\uB2C8\uB2E4" });
       toggle.addEventListener("change", async () => {
         try {
-          await state.toggleSkill(s.id, toggle.checked);
+          await state.toggleSkill(s2.id, toggle.checked);
           await refresh3();
         } catch (e) {
           toggle.checked = !toggle.checked;
@@ -18346,28 +18361,28 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         }
       });
       const editBtn = el("button", { class: "ghost tiny", text: "\uC218\uC815" });
-      editBtn.addEventListener("click", () => void openEditor2(s.id, refresh3, say, { maxBody, maxDesc }));
+      editBtn.addEventListener("click", () => void openEditor2(s2.id, refresh3, say, { maxBody, maxDesc }));
       const del = el("button", { class: "ghost tiny" });
       armed(del, "\uC0AD\uC81C", "\uD3F4\uB354\uC9F8 \uC9C0\uC6C1\uB2C8\uB2E4", async () => {
         try {
-          await state.deleteSkill(s.id);
+          await state.deleteSkill(s2.id);
           await refresh3();
         } catch (e) {
           say(msg18(e), "err");
         }
       });
-      const files = s.files?.length ? ` \xB7 \uD30C\uC77C ${s.files.length}` : "";
-      return el("div", { class: "pickrow" + (s.enabled ? "" : " off") }, [
+      const files = s2.files?.length ? ` \xB7 \uD30C\uC77C ${s2.files.length}` : "";
+      return el("div", { class: "pickrow" + (s2.enabled ? "" : " off") }, [
         toggle,
         el("div", { class: "grow" }, [
           el("div", { class: "pickname" }, [
-            el("span", { text: s.name }),
-            s.always ? el("span", { class: "badge warn", text: "\uD56D\uC0C1" }) : null,
-            s.files?.some((f) => f.path.startsWith("scripts/")) ? el("span", { class: "badge", text: "PY" }) : null,
-            s.enabled ? null : el("span", { class: "badge", text: "\uAEBC\uC9D0" })
+            el("span", { text: s2.name }),
+            s2.always ? el("span", { class: "badge warn", text: "\uD56D\uC0C1" }) : null,
+            s2.files?.some((f) => f.path.startsWith("scripts/")) ? el("span", { class: "badge", text: "PY" }) : null,
+            s2.enabled ? null : el("span", { class: "badge", text: "\uAEBC\uC9D0" })
           ]),
-          el("div", { class: "hint", text: s.description || "(\uC124\uBA85 \uC5C6\uC74C)" }),
-          el("div", { class: "hint dim", text: `skills/${s.id} \xB7 \uBCF8\uBB38 ${s.bodyChars.toLocaleString()}\uC790${files}` })
+          el("div", { class: "hint", text: s2.description || "(\uC124\uBA85 \uC5C6\uC74C)" }),
+          el("div", { class: "hint dim", text: `skills/${s2.id} \xB7 \uBCF8\uBB38 ${s2.bodyChars.toLocaleString()}\uC790${files}` })
         ]),
         editBtn,
         del
@@ -19052,7 +19067,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       diag = null;
     }
     const backend = diag ? `v${String(diag["version"] ?? "?")}` : `\uC5F0\uACB0 \uC548 \uB428 (${state.connectError || "\uC751\uB2F5 \uC5C6\uC74C"})`;
-    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.15.65"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
+    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.15.66"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
     const health = state.health ?? {};
     lines.push("\uD658\uACBD: " + [
       `RisuAI ${transport.hostPlatform || "?"}`,
@@ -19116,8 +19131,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     return line.slice(22, 27).trim().toLowerCase();
   }
   function logEntry(entry) {
-    const rows = entry.split("\n").map((s) => s.trimEnd()).filter(Boolean);
-    const cut = (s, n) => s.length > n ? s.slice(0, n) + "\u2026" : s;
+    const rows = entry.split("\n").map((s2) => s2.trimEnd()).filter(Boolean);
+    const cut = (s2, n) => s2.length > n ? s2.slice(0, n) + "\u2026" : s2;
     if (rows.length < 2) return [cut(entry, 240)];
     const last = rows[rows.length - 1];
     return [cut(rows[0], 240), "  \u2026 " + cut(last.trim(), 600)];
@@ -19176,10 +19191,10 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           return;
         }
         if (!r.newer) {
-          const mismatch = r.current !== "0.15.65";
+          const mismatch = r.current !== "0.15.66";
           const ahead = r.ahead ?? (!!r.latest && r.latest !== r.current);
           say(
-            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.65"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
+            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.66"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
             mismatch || ahead ? "" : "ok"
           );
           return;
@@ -19272,7 +19287,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const server = await state.diagnostics();
         const report = {
           plugin: {
-            version: "0.15.65",
+            version: "0.15.66",
             platform: transport.hostPlatform,
             route: transport.routeKind,
             tokenAttached: transport.tokenAttached,
@@ -19601,7 +19616,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       body.replaceChildren(el("div", { class: "hint", style: { margin: "6px 0" }, text: hint }), list2.root);
     };
     const drawSummary2 = () => {
-      const by = (s) => bots.filter((b) => b.state === s).length;
+      const by = (s2) => bots.filter((b) => b.state === s2).length;
       const checked = Math.max(0, ...bots.map((b) => b.checkedAt || 0));
       const unchecked = bots.filter((b) => !b.state).length;
       summary.textContent = `Hina\uC758 \uBD07 ${bots.length}\uAC1C \xB7 RisuAI\uC5D0 \uC788\uC74C ${by("live")} \xB7 \uD734\uC9C0\uD1B5 ${by("trash")} \xB7 \uC5C6\uC74C ${by("missing")}` + (unchecked ? ` \xB7 \uB300\uC870 \uC548 \uB428 ${unchecked}` : "") + (checked ? ` \xB7 \uB9C8\uC9C0\uB9C9 \uB300\uC870 ${fmtTime(checked * 1e3)}` : " \xB7 \uC544\uC9C1 \uB300\uC870\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4");
@@ -19672,12 +19687,12 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       }
     });
     const item = el("div", { class: "chatitem botcleanrow" });
-    const when = b.state === "trash" && b.purgeAt ? ` \xB7 RisuAI\uAC00 ${fmtTime(b.purgeAt)}\uC5D0 \uC601\uAD6C \uC0AD\uC81C` : "";
+    const when2 = b.state === "trash" && b.purgeAt ? ` \xB7 RisuAI\uAC00 ${fmtTime(b.purgeAt)}\uC5D0 \uC601\uAD6C \uC0AD\uC81C` : "";
     item.append(
       ctx.pick(b),
       el("span", { class: "grow" }, [
         el("div", { text: b.name || "(\uC774\uB984 \uC5C6\uC74C)" }),
-        el("div", { class: "hint", text: `\uCC57 ${b.chats}\uAC1C \xB7 ${b.turns}\uD134 \xB7 Hina \uC218\uC815 ${fmtTime(b.updatedAt * 1e3)}${when}` + (b.pendingActions ? ` \xB7 \uC2B9\uC778 \uB300\uAE30 ${b.pendingActions}` : "") + (b.snapshots ? ` \xB7 \uBD07 \uC2A4\uB0C5\uC0F7 ${b.snapshots}\uAC1C` + (b.snapshotHeir ? ` \u2192 \uC0AD\uC81C\uD558\uBA74 '${b.snapshotHeir}'(\uC73C)\uB85C \uB118\uC5B4\uAC10` : " (\uC0AD\uC81C\uD558\uBA74 \uD568\uAED8 \uC9C0\uC6CC\uC9D0)") : "") }),
+        el("div", { class: "hint", text: `\uCC57 ${b.chats}\uAC1C \xB7 ${b.turns}\uD134 \xB7 Hina \uC218\uC815 ${fmtTime(b.updatedAt * 1e3)}${when2}` + (b.pendingActions ? ` \xB7 \uC2B9\uC778 \uB300\uAE30 ${b.pendingActions}` : "") + (b.snapshots ? ` \xB7 \uBD07 \uC2A4\uB0C5\uC0F7 ${b.snapshots}\uAC1C` + (b.snapshotHeir ? ` \u2192 \uC0AD\uC81C\uD558\uBA74 '${b.snapshotHeir}'(\uC73C)\uB85C \uB118\uC5B4\uAC10` : " (\uC0AD\uC81C\uD558\uBA74 \uD568\uAED8 \uC9C0\uC6CC\uC9D0)") : "") }),
         note
       ])
     );
@@ -19770,24 +19785,24 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   function buildSnapshotCard() {
     let rows = [];
     const summary = el("div", { class: "hint", text: "\uBD88\uB7EC\uC624\uB294 \uC911\u2026" });
-    const key = (s) => `${s.type}:${s.id}`;
+    const key = (s2) => `${s2.type}:${s2.id}`;
     const list2 = pagedList({
       key,
-      text: (s) => `${s.owner} ${s.sub} ${s.label}`,
+      text: (s2) => `${s2.owner} ${s2.sub} ${s2.label}`,
       sort: (a, b) => b.createdAt - a.createdAt,
       chips: [
         [
           ["all", "\uC804\uCCB4", () => true],
-          ["bot", "\uBD07", (s) => s.type === "bot"],
-          ["module", "\uBAA8\uB4C8", (s) => s.type === "module"],
-          ["chat", "\uCC57", (s) => s.type === "chat"],
-          ["persona", "\uD398\uB974\uC18C\uB098", (s) => s.type === "persona"]
+          ["bot", "\uBD07", (s2) => s2.type === "bot"],
+          ["module", "\uBAA8\uB4C8", (s2) => s2.type === "module"],
+          ["chat", "\uCC57", (s2) => s2.type === "chat"],
+          ["persona", "\uD398\uB974\uC18C\uB098", (s2) => s2.type === "persona"]
         ],
         [
           ["all", "\uBAA8\uB450", () => true],
-          ["user", "\uC9C1\uC811 \uB9CC\uB4E0 \uAC83", (s) => !s.auto],
-          ["auto", "\uC790\uB3D9 \uBC31\uC5C5", (s) => s.auto],
-          ["orphan", "\uC8FC\uC778\uC774 \uC5C6\uB294 \uAC83", (s) => s.orphan || s.ownerState === "missing" || s.ownerState === "trash"]
+          ["user", "\uC9C1\uC811 \uB9CC\uB4E0 \uAC83", (s2) => !s2.auto],
+          ["auto", "\uC790\uB3D9 \uBC31\uC5C5", (s2) => s2.auto],
+          ["orphan", "\uC8FC\uC778\uC774 \uC5C6\uB294 \uAC83", (s2) => s2.orphan || s2.ownerState === "missing" || s2.ownerState === "trash"]
         ]
       ],
       row: snapshotRow,
@@ -19810,9 +19825,9 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         summary.textContent = "\uC2A4\uB0C5\uC0F7\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e);
         return;
       }
-      const total = rows.reduce((n, s) => n + s.bytes, 0);
-      const auto = rows.filter((s) => s.auto);
-      summary.textContent = `\uC2A4\uB0C5\uC0F7 ${rows.length}\uAC1C \xB7 ${fmtSize(total)} (\uC790\uB3D9 \uBC31\uC5C5 ${auto.length}\uAC1C \xB7 ${fmtSize(auto.reduce((n, s) => n + s.bytes, 0))})`;
+      const total = rows.reduce((n, s2) => n + s2.bytes, 0);
+      const auto = rows.filter((s2) => s2.auto);
+      summary.textContent = `\uC2A4\uB0C5\uC0F7 ${rows.length}\uAC1C \xB7 ${fmtSize(total)} (\uC790\uB3D9 \uBC31\uC5C5 ${auto.length}\uAC1C \xB7 ${fmtSize(auto.reduce((n, s2) => n + s2.bytes, 0))})`;
       list2.set(rows);
     };
     const card2 = el("div", { class: "card" }, [
@@ -19823,20 +19838,20 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     ]);
     return { card: card2, load };
   }
-  function snapshotRow(s, ctx) {
+  function snapshotRow(s2, ctx) {
     const item = el("div", { class: "chatitem botcleanrow" });
-    const gone = s.orphan ? "\uC8FC\uC778 \uC5C6\uC74C" : s.ownerState === "missing" ? "RisuAI\uC5D0 \uC5C6\uC74C" : s.ownerState === "trash" ? "RisuAI \uD734\uC9C0\uD1B5" : "";
+    const gone = s2.orphan ? "\uC8FC\uC778 \uC5C6\uC74C" : s2.ownerState === "missing" ? "RisuAI\uC5D0 \uC5C6\uC74C" : s2.ownerState === "trash" ? "RisuAI \uD734\uC9C0\uD1B5" : "";
     item.append(
-      ctx.pick(s),
-      el("span", { class: "badge", text: SNAP_TYPE[s.type] }),
+      ctx.pick(s2),
+      el("span", { class: "badge", text: SNAP_TYPE[s2.type] }),
       el("span", { class: "grow" }, [
-        el("div", { text: s.label || "(\uC774\uB984 \uC5C6\uC74C)" }),
-        el("div", { class: "hint", text: [s.owner, s.sub, fmtTime(s.createdAt * 1e3), fmtSize(s.bytes)].filter(Boolean).join(" \xB7 ") })
+        el("div", { text: s2.label || "(\uC774\uB984 \uC5C6\uC74C)" }),
+        el("div", { class: "hint", text: [s2.owner, s2.sub, fmtTime(s2.createdAt * 1e3), fmtSize(s2.bytes)].filter(Boolean).join(" \xB7 ") })
       ])
     );
-    if (s.auto) item.appendChild(el("span", { class: "badge", text: "\uC790\uB3D9" }));
+    if (s2.auto) item.appendChild(el("span", { class: "badge", text: "\uC790\uB3D9" }));
     if (gone) item.appendChild(el("span", { class: "badge warn", text: gone }));
-    item.appendChild(ctx.del(s, item));
+    item.appendChild(ctx.del(s2, item));
     return item;
   }
   function buildTempCard() {
@@ -20042,7 +20057,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       current3 = localStorage.getItem(SECTION_KEY) || "orphans";
     } catch {
     }
-    if (!sections.some((s) => s[0] === current3)) current3 = "orphans";
+    if (!sections.some((s2) => s2[0] === current3)) current3 = "orphans";
     const show = (id) => {
       current3 = id;
       try {
@@ -20069,8 +20084,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     show(current3);
     onMount?.(async () => {
       if (refreshOrphans) await refreshOrphans();
-      const s = sections.find((x) => x[0] === current3);
-      if (s?.[3] && loaded.has(current3) && current3 !== "temp") await s[3]();
+      const s2 = sections.find((x) => x[0] === current3);
+      if (s2?.[3] && loaded.has(current3) && current3 !== "temp") await s2[3]();
     });
     return el("div", {}, [nav, panes]);
   }
@@ -20099,6 +20114,261 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   }
   function v5UsageSpent(spent) {
     return typeof spent === "number" && spent !== 0 ? `v5 ${spent > 0 ? "\u2212" : "+"}${Math.abs(spent)}%` : "";
+  }
+
+  // src/ui/infocards.ts
+  init_dom();
+  init_state();
+  init_transport();
+  var fmtN2 = (n) => Math.round(n).toLocaleString();
+  var pct = (r) => `${Math.round(r * 100)}%`;
+  var when = (ts) => {
+    const d = new Date(ts * 1e3);
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  var msg21 = (e) => e instanceof Error ? e.message : String(e);
+  var onShow = /* @__PURE__ */ new WeakMap();
+  function paneShown(pane) {
+    for (const c of pane.children) onShow.get(c)?.();
+  }
+  function lazy(card2, load) {
+    let done = false;
+    onShow.set(card2, () => {
+      if (!done) {
+        done = true;
+        void load();
+      }
+    });
+    return () => {
+      if (done) void load();
+    };
+  }
+  var SVG = "http://www.w3.org/2000/svg";
+  function s(tag, attrs, kids = []) {
+    const n = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+    for (const c of kids) n.appendChild(c);
+    return n;
+  }
+  function cacheChart(turns, overall) {
+    const W = 600, H = 160, L = 30, R = 8, T = 20, B = 18;
+    const pw = W - L - R, ph = H - T - B;
+    const list2 = [...turns].reverse();
+    const n = Math.max(list2.length, 1);
+    const step = pw / n;
+    const gap = step > 6 ? 2 : step > 3 ? 1 : 0;
+    const bw = Math.max(1, step - gap);
+    const y = (r) => T + ph * (1 - Math.max(0, Math.min(1, r)));
+    const root2 = s("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      class: "cachechart",
+      role: "img",
+      "aria-label": `\uD134\uBCC4 \uCE90\uC2DC\uC728 \uB9C9\uB300 \uADF8\uB798\uD504, ${list2.length}\uD134, \uC804\uCCB4 ${pct(overall)}`
+    });
+    for (const g of [0, 0.5, 1]) {
+      root2.appendChild(s("line", { x1: L, x2: W - R, y1: y(g), y2: y(g), class: g === 0 ? "cc-base" : "cc-grid" }));
+      const t = s("text", { x: L - 5, y: y(g) + 3.5, class: "cc-axis", "text-anchor": "end" });
+      t.textContent = pct(g);
+      root2.appendChild(t);
+    }
+    list2.forEach((t, i) => {
+      const x = L + i * step + gap / 2;
+      const tip = `${when(t.ts)} \xB7 ${t.model || "\uBAA8\uB378 \uBBF8\uC0C1"}
+${t.title || "\u2014"}
+\uC785\uB825 ${fmtN2(t.input)} \uC911 \uCE90\uC2DC ${fmtN2(t.cacheRead)} = ${pct(t.rate)} \xB7 \uC694\uCCAD ${t.requests}\uD68C`;
+      const col = s("g", { class: "cc-col" });
+      const title = s("title", {});
+      title.textContent = tip;
+      col.appendChild(title);
+      col.appendChild(s("rect", { x: L + i * step, y: T, width: step, height: ph, class: "cc-hit" }));
+      if (t.cacheRead > 0) {
+        const top = y(t.rate);
+        const h = Math.max(1.5, T + ph - top);
+        const r = Math.min(4, bw / 2, h);
+        col.appendChild(s("path", { class: "cc-bar", d: `M${x},${T + ph} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${T + ph} Z` }));
+      } else {
+        col.appendChild(s("rect", { x, y: T + ph - 2, width: bw, height: 2, class: "cc-zero" }));
+      }
+      root2.appendChild(col);
+    });
+    if (list2.length) {
+      root2.appendChild(s("line", { x1: L, x2: W - R, y1: y(overall), y2: y(overall), class: "cc-avg" }));
+      root2.appendChild(s("line", { x1: W - R - 78, x2: W - R - 60, y1: 8, y2: 8, class: "cc-avg" }));
+      const lab = s("text", { x: W - R, y: 11.5, class: "cc-avglab", "text-anchor": "end" });
+      lab.textContent = `\uC804\uCCB4 ${pct(overall)}`;
+      root2.appendChild(lab);
+      const first = s("text", { x: L, y: H - 4, class: "cc-axis" });
+      first.textContent = when(list2[0].ts);
+      const last = s("text", { x: W - R, y: H - 4, class: "cc-axis", "text-anchor": "end" });
+      last.textContent = when(list2[list2.length - 1].ts);
+      root2.append(first, last);
+    }
+    return root2;
+  }
+  function buildCacheCard(onMount) {
+    const body = el("div", { class: "cachelog" }, [el("div", { class: "hint", text: "\uC774 \uD0ED\uC744 \uC5F4\uBA74 \uC77D\uC2B5\uB2C8\uB2E4." })]);
+    const turnsSel = el("select", {}, ["50", "100", "200", "500"].map((v) => el("option", { value: v, text: `\uCD5C\uADFC ${v}\uD134`, ...v === "100" ? { selected: "selected" } : {} })));
+    const refresh3 = el("button", { class: "ghost tiny", text: "\uC0C8\uB85C \uC77D\uAE30" });
+    const load = async () => {
+      clear(body);
+      body.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\u2026" }));
+      let data;
+      try {
+        data = await transport.get("/agent/cache-history", { turns: turnsSel.value || "100" });
+      } catch (e) {
+        clear(body);
+        body.appendChild(el("div", { class: "hint warn", text: "\uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694\uD560 \uC218 \uC788\uC74C): " + msg21(e) }));
+        return;
+      }
+      clear(body);
+      if (!data.turns.length) {
+        body.appendChild(el("div", { class: "hint", text: "\uC544\uC9C1 \uAE30\uB85D\uB41C \uD134\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." }));
+        return;
+      }
+      body.appendChild(el("div", { class: "cachehead", text: `\uCD5C\uADFC ${data.turns.length}\uD134 \uC804\uCCB4 \uCE90\uC2DC\uC728 ${pct(data.rate)}` }));
+      body.appendChild(el("div", { class: "cachechartwrap" }, [cacheChart(data.turns, data.rate)]));
+      for (const m of data.byModel) {
+        body.appendChild(el("div", { class: "hint", text: `${m.model || "(\uBAA8\uB378 \uBBF8\uC0C1)"} \xB7 ${m.turns}\uD134 \xB7 \uCE90\uC2DC\uC728 ${pct(m.rate)} \xB7 \uCE90\uC2DC \uC801\uC911 \uD134 ${m.hitTurns}/${m.turns} \xB7 \uC785\uB825 ${fmtN2(m.input)} \uC911 \uCE90\uC2DC ${fmtN2(m.cacheRead)}` }));
+      }
+      const head = el("tr", {}, ["\uC2DC\uAC01", "\uBAA8\uB378", "AI \uB300\uD654", "\uC785\uB825", "\uCE90\uC2DC \uC77D\uAE30", "\uCE90\uC2DC\uC728", "\uC694\uCCAD"].map((h, i) => el("th", { class: i >= 3 ? "num" : "", text: h })));
+      const rows = data.turns.map((t) => el("tr", { class: t.cacheRead ? "" : "nocache" }, [
+        el("td", { text: when(t.ts) }),
+        el("td", { text: t.model }),
+        el("td", { text: t.title || "\u2014", title: t.title }),
+        el("td", { class: "num", text: fmtN2(t.input) }),
+        el("td", { class: "num", text: fmtN2(t.cacheRead) }),
+        el("td", { class: "num", text: pct(t.rate) }),
+        el("td", { class: "num", text: String(t.requests) })
+      ]));
+      body.appendChild(el("details", { class: "cachehistory" }, [
+        el("summary", { text: "\uD134\uBCC4 \uD45C \uBCF4\uAE30" }),
+        el("div", { class: "md-tablewrap" }, [
+          el("table", { class: "md-table cachetable" }, [el("thead", {}, [head]), el("tbody", {}, rows)])
+        ])
+      ]));
+    };
+    refresh3.addEventListener("click", () => void load());
+    turnsSel.addEventListener("change", () => void load());
+    const card2 = el("div", { class: "card", id: "cache-card" }, [
+      el("h2", { text: "\uCE90\uC2DC \uAE30\uB85D (\uD134\uBCC4 \uCE90\uC2DC\uC728)" }),
+      el("div", { class: "hint", style: { marginBottom: "6px" }, text: "\uB9C9\uB300 \uD558\uB098 = AI \uB300\uD654 \uD55C \uD134(\uC67C\uCABD\uC774 \uC624\uB798\uB41C \uD134), \uB192\uC774 = \uADF8 \uD134\uC758 \uC785\uB825 \uC911 \uC81C\uACF5\uC790\uAC00 \uD504\uB86C\uD504\uD2B8 \uCE90\uC2DC\uB85C \uC77D\uC5B4 \uD560\uC778\uD55C \uBE44\uC728. 0%\uAC00 \uC774\uC5B4\uC9C0\uBA74 \uADF8 \uC81C\uACF5\uC790\xB7\uBAA8\uB378\uC774 \uCE90\uC2DC\uB97C \uD558\uC9C0 \uC54A\uAC70\uB098 \uCE90\uC2DC \uD1A0\uD070\uC744 \uBCF4\uACE0\uD558\uC9C0 \uC54A\uB294 \uAC83\uC785\uB2C8\uB2E4. \uC790\uB3D9 \uC694\uC57D\uC774\uB098 \uC9C0\uCE68\xB7\uB3C4\uAD6C\uAC00 \uBC14\uB010 \uC9C1\uD6C4\uC758 \uD134\uC740 \uCE90\uC2DC\uAC00 \uAE68\uC838 \uB0AE\uAC8C \uB098\uC624\uB294 \uAC8C \uC815\uC0C1\uC785\uB2C8\uB2E4. \uB9C9\uB300\uC5D0 \uB9C8\uC6B0\uC2A4\uB97C \uC62C\uB9AC\uBA74 \uADF8 \uD134\uC774 \uBCF4\uC785\uB2C8\uB2E4." }),
+      el("div", { class: "row" }, [turnsSel, refresh3]),
+      body
+    ]);
+    const again = lazy(card2, load);
+    onMount?.(again);
+    return card2;
+  }
+  function closeSettings() {
+    if (state.activeTab === "settings") document.getElementById("open-settings")?.dispatchEvent(new Event("click", { bubbles: true }));
+  }
+  function buildSessionsCard(onMount) {
+    const search = el("input", { type: "search", placeholder: "\uCC3E\uAE30: \uB300\uD654 \uC81C\uBAA9 \xB7 \uBD07 \uC774\uB984 \xB7 \uCC57 \uC774\uB984 \xB7 \uB0B4\uAC00 \uC4F4 \uB9D0" });
+    const meta = el("div", { class: "hint" });
+    const list2 = el("div");
+    const out = el("div");
+    const PAGE3 = 50;
+    const more = el("button", { class: "ghost tiny", text: "\uB354 \uBCF4\uAE30" });
+    more.style.display = "none";
+    let seq = 0;
+    let shown = 0;
+    const rowFor = (r) => {
+      const here = r.chatKey === state.agentChatKey;
+      const place = r.bot || r.chat ? `${r.bot || "\uBD07 \uC5C6\uC74C"} \xB7 ${r.chat || "\uCC57"}` : "\uBD07 \uC5C6\uC74C(\uD398\uB974\uC18C\uB098\xB7\uBAA8\uB4C8)";
+      const row = el("div", { class: "sessrow" + (here ? " here" : ""), title: "\uC774 \uB300\uD654\uB97C AI \uD328\uB110\uC5D0 \uC5FD\uB2C8\uB2E4" }, [
+        el("div", { class: "grow" }, [
+          el("div", {}, [
+            el("span", { text: r.title }),
+            ...here ? [el("span", { class: "sesshere", text: "\uC9C0\uAE08 \uCC57" })] : []
+          ]),
+          el("div", { class: "hint", text: `${place} \xB7 ${when(r.updatedAt)} \xB7 ${r.turns}\uD134` + (r.cost != null ? ` \xB7 $${Number(r.cost).toFixed(4)}` : "") })
+        ])
+      ]);
+      const del = el("button", { class: "ghost tiny sessdel", title: "\uC774 AI \uB300\uD654\uB97C \uC9C0\uC6C1\uB2C8\uB2E4 (\uBD07\xB7\uCC57\uC5D0 \uBC18\uC601\uB41C \uB0B4\uC6A9\uACFC \uB300\uAE30 \uC911\uC778 \uC81C\uC548\uC740 \uADF8\uB300\uB85C)" });
+      del.addEventListener("click", (e) => e.stopPropagation());
+      armed(del, "\uC0AD\uC81C", "\uC815\uB9D0 \uC0AD\uC81C?", async () => {
+        del.disabled = true;
+        try {
+          if (await state.deleteAgentSession(r.sessionId)) resetAgentPane();
+          row.remove();
+          shown = Math.max(0, shown - 1);
+          meta.textContent = `\u300C${r.title}\u300D \uB300\uD654\uB97C \uC0AD\uC81C\uD588\uC2B5\uB2C8\uB2E4.`;
+        } catch (e) {
+          del.disabled = false;
+          clear(out);
+          out.appendChild(el("div", { class: "notice err", text: "\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg21(e) }));
+        }
+      });
+      row.appendChild(del);
+      row.addEventListener("click", async () => {
+        clear(out);
+        out.appendChild(el("div", { class: "hint", text: "\uC5EC\uB294 \uC911\u2026" }));
+        let why = "";
+        try {
+          why = await agentPanel().openSession(r.sessionId, r.chatKey, place);
+        } catch (e) {
+          why = msg21(e);
+        }
+        clear(out);
+        if (why) {
+          out.appendChild(el("div", { class: "notice err", text: why }));
+          return;
+        }
+        closeSettings();
+      });
+      return row;
+    };
+    const load = async (next = false) => {
+      const mine = next ? seq : ++seq;
+      if (!next) {
+        clear(out);
+        shown = 0;
+      }
+      more.disabled = true;
+      meta.textContent = next ? meta.textContent : "\uC77D\uB294 \uC911\u2026";
+      const q = search.value.trim();
+      let page;
+      try {
+        page = await state.allAgentSessions(q, PAGE3, shown);
+      } catch (e) {
+        if (mine !== seq) return;
+        more.disabled = false;
+        if (!next) {
+          meta.textContent = "";
+          clear(list2);
+          more.style.display = "none";
+        }
+        list2.appendChild(el("div", { class: "hint warn", text: "\uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694\uD560 \uC218 \uC788\uC74C): " + msg21(e) }));
+        return;
+      }
+      if (mine !== seq) return;
+      if (!next) clear(list2);
+      for (const r of page.sessions) list2.appendChild(rowFor(r));
+      shown += page.sessions.length;
+      more.disabled = false;
+      more.style.display = page.hasMore ? "" : "none";
+      more.textContent = `\uB354 \uBCF4\uAE30 (${PAGE3}\uAC1C\uC529)`;
+      meta.textContent = shown ? `${q ? `\u300C${q}\u300D ` : ""}${shown}\uAC1C${page.hasMore ? " \uD45C\uC2DC \uC911 (\uB354 \uC788\uC74C)" : ""} \xB7 \uB204\uB974\uBA74 \uC624\uB978\uCABD AI \uD328\uB110\uC5D0 \uC5F4\uB9BD\uB2C8\uB2E4.` : q ? `\u300C${q}\u300D\uC5D0 \uB9DE\uB294 \uB300\uD654\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.` : "\uC544\uC9C1 AI \uB300\uD654\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.";
+    };
+    more.addEventListener("click", () => void load(true));
+    let timer2 = null;
+    search.addEventListener("input", () => {
+      if (timer2) clearTimeout(timer2);
+      timer2 = setTimeout(() => void load(), 300);
+    });
+    const refresh3 = el("button", { class: "ghost tiny", text: "\uC0C8\uB85C \uC77D\uAE30" });
+    refresh3.addEventListener("click", () => void load());
+    const card2 = el("div", { class: "card", id: "sessions-card" }, [
+      el("h2", { text: "AI \uB300\uD654 \uBAA9\uB85D (\uBAA8\uB4E0 \uBD07\xB7\uCC57)" }),
+      el("div", { class: "hint", style: { marginBottom: "6px" }, text: "AI \uD328\uB110\uC758 \u300C\uC774\uC804 \uB300\uD654\u300D\uB294 \uC9C0\uAE08 \uC5F4\uB9B0 \uCC57\uC758 \uB300\uD654\uB9CC \uBCF4\uC5EC \uC90D\uB2C8\uB2E4. \uC5EC\uAE30\uC11C\uB294 \uBAA8\uB4E0 \uBD07\xB7\uCC57\uC758 \uB300\uD654\uB97C \uCD5C\uADFC \uC21C\uC73C\uB85C \uCC3E\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uB2E4\uB978 \uBD07\xB7\uCC57\uC758 \uB300\uD654\uB97C \uB204\uB974\uBA74 \uD328\uB110\uC5D0 \uB744\uC6B4 \uB4A4 \u300C\uC5EC\uAE30\uC11C \uC774\uC5B4\uAC00\uAE30\u300D(\uC9C0\uAE08 \uBD07\xB7\uCC57\uC73C\uB85C \uC62E\uAE40) \uB610\uB294 \u300C\uC774 \uCC57\uC758 \uB300\uD654\uB85C \uC804\uD658\u300D\uC744 \uBB3B\uC2B5\uB2C8\uB2E4. \uC77D\uAE30\uB9CC \uD558\uB824\uBA74 \uB458 \uB2E4 \uB204\uB974\uC9C0 \uC54A\uC73C\uBA74 \uB429\uB2C8\uB2E4. \uC0AD\uC81C\uB294 \uB300\uD654 \uAE30\uB85D\uB9CC \uC9C0\uC6C1\uB2C8\uB2E4. \uADF8 \uB300\uD654\uB85C \uBD07\xB7\uCC57\uC5D0 \uBC18\uC601\uD55C \uB0B4\uC6A9, \uB300\uAE30 \uC911\uC778 \uC81C\uC548, \uBE44\uC6A9 \uAE30\uB85D\uC740 \uB0A8\uC2B5\uB2C8\uB2E4." }),
+      el("div", { class: "row" }, [search, refresh3]),
+      meta,
+      out,
+      el("div", { class: "sesslist" }, [list2, more])
+    ]);
+    const again = lazy(card2, load);
+    onMount?.(again);
+    return card2;
   }
 
   // src/ui/tab-settings.ts
@@ -20163,7 +20433,15 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       ["\uC800\uC7A5\uACF5\uAC04 \uC815\uB9AC", [buildStorageCleanup((refresh3) => {
         refreshers.push(refresh3);
       })]],
-      ["\uC815\uBCF4 \xB7 \uB85C\uADF8", [buildCatalogCard(), buildDebugCard(), aboutMount]]
+      // §1-142: the cache history (moved from 고급 설정) and every chat's AI
+      // conversations on top - both were hard to find where they were.
+      ["\uC815\uBCF4 \xB7 \uB85C\uADF8", [
+        buildCacheCard((r) => refreshers.push(r)),
+        buildSessionsCard((r) => refreshers.push(r)),
+        buildCatalogCard(),
+        buildDebugCard(),
+        aboutMount
+      ]]
     ];
     const bar3 = el("div", { class: "subtabs" });
     const body = el("div", { class: "pad" });
@@ -20175,6 +20453,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           other.pane.classList.toggle("active", j === i);
           other.btn.classList.toggle("active", j === i);
         }
+        paneShown(pane);
       });
       bar3.appendChild(btn);
       body.appendChild(pane);
@@ -20257,7 +20536,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         await transport.post("/config", { config: { workspace: { globalPath: path.value.trim() } } });
         out.textContent = "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uD30C\uC77C\uC740 \uC790\uB3D9\uC73C\uB85C \uC62E\uACA8\uC9C0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4 \u2014 \uACBD\uB85C\uB97C \uBC14\uAFE8\uB2E4\uBA74 \uAE30\uC874 \uD3F4\uB354\uB97C \uC9C1\uC811 \uC62E\uACA8 \uC8FC\uC138\uC694.";
       } catch (e) {
-        out.textContent = "\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg21(e);
+        out.textContent = "\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg22(e);
       } finally {
         save.disabled = false;
       }
@@ -20393,7 +20672,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       ])
     ]);
   }
-  function msg21(e) {
+  function msg22(e) {
     return e instanceof Error ? e.message : String(e);
   }
   function buildNaiCard() {
@@ -20409,7 +20688,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       try {
         st = await state.studio.status();
       } catch (e) {
-        meters.appendChild(el("span", { class: "hint err", text: msg21(e) }));
+        meters.appendChild(el("span", { class: "hint err", text: msg22(e) }));
         return;
       }
       if (!st.configured) {
@@ -20450,7 +20729,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         await refresh3();
         out.textContent = "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4.";
       } catch (e) {
-        out.textContent = msg21(e);
+        out.textContent = msg22(e);
       } finally {
         save.disabled = false;
       }
@@ -20462,7 +20741,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const st = await state.studio.status();
         out.textContent = st.configured && st.account ? `\uC5F0\uACB0\uB428 \u2014 Anlas ${st.account.anlas}, tier ${st.account.tier}` : st.error || st.note || "\uD1A0\uD070\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.";
       } catch (e) {
-        out.textContent = msg21(e);
+        out.textContent = msg22(e);
       } finally {
         test.disabled = false;
       }
@@ -20815,7 +21094,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       el("pre", {
         class: "mono",
         text: [
-          `\uD50C\uB7EC\uADF8\uC778   v${"0.15.65"}`,
+          `\uD50C\uB7EC\uADF8\uC778   v${"0.15.66"}`,
           `\uBC31\uC5D4\uB4DC     ${h ? "v" + h.version : "\uBBF8\uC5F0\uACB0"}`,
           `\uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 ${h?.workspaces ?? "?"}\uAC1C`
         ].join("\n")
@@ -20920,7 +21199,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       full = r.full;
     } catch (e) {
       clear(treeMount3);
-      treeMount3.appendChild(el("div", { class: "notice err", text: msg22(e) }));
+      treeMount3.appendChild(el("div", { class: "notice err", text: msg23(e) }));
       return;
     }
     drawTree3();
@@ -20951,7 +21230,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const fresh = fields.find((f) => f.id === made.id);
         if (fresh) open2(fresh);
       } catch (e) {
-        notice5("\uCD94\uAC00\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg22(e), "err");
+        notice5("\uCD94\uAC00\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(e), "err");
       }
     });
     const reloadBtn = el("button", { class: "ghost tiny", text: "\uC0C8\uB85C\uACE0\uCE68" });
@@ -20994,7 +21273,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       notice5(savedText("\uCE74\uB4DC \uD544\uB4DC\uB97C"), "ok");
       await refreshNow3();
     } catch (e) {
-      notice5("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg22(e), "err");
+      notice5("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(e), "err");
     } finally {
       btn.disabled = false;
     }
@@ -21084,7 +21363,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         notice5(f.deleted ? "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uC0AD\uC81C \uD45C\uC2DC\uB294 \uD574\uC81C\uB418\uC5C8\uC2B5\uB2C8\uB2E4." : savedText("\uCE74\uB4DC \uD544\uB4DC\uB97C"), "ok");
         await refreshNow3();
       } catch (e) {
-        notice5("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg22(e), "err");
+        notice5("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(e), "err");
       } finally {
         save.disabled = false;
       }
@@ -21099,7 +21378,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           if (viewMount3) clear(viewMount3);
           await refreshNow3();
         } catch (e) {
-          notice5("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg22(e), "err");
+          notice5("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(e), "err");
         }
       });
       buttons.push(del);
@@ -21135,7 +21414,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       el("div", { class: "row" }, buttons)
     ]));
   }
-  function msg22(e) {
+  function msg23(e) {
     return e instanceof Error ? e.message : String(e);
   }
 
@@ -21207,7 +21486,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       bgFields = r.fields.filter((f) => f.field in BG_LABEL);
     } catch (e) {
       clear(treeMount4);
-      treeMount4.appendChild(el("div", { class: "notice err", text: msg23(e) }));
+      treeMount4.appendChild(el("div", { class: "notice err", text: msg24(e) }));
       return;
     }
     drawTree4();
@@ -21220,8 +21499,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       clear(viewMount4);
     }
   }
-  function titleOf2(s) {
-    const e = s.entry;
+  function titleOf2(s2) {
+    const e = s2.entry;
     return String(e.comment || e.in || "").trim().slice(0, 60) || "(\uC774\uB984 \uC5C6\uC74C)";
   }
   function drawTree4() {
@@ -21235,10 +21514,10 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           { comment: "\uC0C8 \uC2A4\uD06C\uB9BD\uD2B8", in: "", out: "", type: "editdisplay" }
         );
         await refreshNow4();
-        const made = items3.find((s) => s.id === id);
+        const made = items3.find((s2) => s2.id === id);
         if (made) open3(made);
       } catch (e) {
-        notice6("\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(e), "err");
+        notice6("\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(e), "err");
       }
     });
     const reloadBtn = el("button", { class: "ghost tiny", text: "\uC0C8\uB85C\uACE0\uCE68" });
@@ -21269,35 +21548,35 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       return;
     }
     const needle = filterText3.trim().toLowerCase();
-    const shown = items3.map((s, i) => ({ s, i })).filter(({ s }) => {
+    const shown = items3.map((s2, i) => ({ s: s2, i })).filter(({ s: s2 }) => {
       if (!needle) return true;
-      const e = s.entry;
+      const e = s2.entry;
       return [e.comment, e.in, e.out].some((v) => String(v ?? "").toLowerCase().includes(needle));
     });
     treeMount4.appendChild(el("div", {
       class: "treescope",
       text: `\uC2A4\uD06C\uB9BD\uD2B8 \xB7 ${needle ? `${shown.length}/${items3.length}` : items3.length} \xB7 \uC704\uC5D0\uC11C \uC544\uB798 \uC21C\uC11C\uB85C \uC801\uC6A9`
     }));
-    for (const { s, i } of shown) {
-      const e = s.entry;
+    for (const { s: s2, i } of shown) {
+      const e = s2.entry;
       const move = async (to) => {
         try {
-          await state.moveScript(s.id, to);
+          await state.moveScript(s2.id, to);
           await refreshNow4();
         } catch (err) {
-          notice6("\uC21C\uC11C\uB97C \uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(err), "err");
+          notice6("\uC21C\uC11C\uB97C \uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(err), "err");
         }
       };
       const size = String(e.out ?? "").length;
       const badges = [];
-      if (s.origin !== "original") badges.push({ text: s.origin === "added" ? "\uCD94\uAC00" : "\uC218\uC815", kind: "warn" });
+      if (s2.origin !== "original") badges.push({ text: s2.origin === "added" ? "\uCD94\uAC00" : "\uC218\uC815", kind: "warn" });
       treeMount4.appendChild(listRow({
         variant: "tree",
-        selected: s.id === openId3,
+        selected: s2.id === openId3,
         title: el("button", {
-          class: "treefile" + (s.id === openId3 ? " on" : ""),
-          text: `${i + 1}. ${titleOf2(s)}`,
-          title: s.id
+          class: "treefile" + (s2.id === openId3 ? " on" : ""),
+          text: `${i + 1}. ${titleOf2(s2)}`,
+          title: s2.id
         }),
         hint: size > 2e3 ? `${Math.round(size / 1e3)}k\uC790` : void 0,
         badges,
@@ -21305,7 +21584,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           up: i > 0 ? () => void move(i - 1) : void 0,
           down: i < items3.length - 1 ? () => void move(i + 1) : void 0
         },
-        onClick: () => open3(s)
+        onClick: () => open3(s2)
       }));
     }
   }
@@ -21328,7 +21607,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         notice6(savedText(BG_LABEL[f.field] + " \uC744(\uB97C)"), "ok");
         await refreshNow4();
       } catch (err) {
-        notice6("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(err), "err");
+        notice6("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(err), "err");
       } finally {
         save.disabled = false;
       }
@@ -21346,12 +21625,12 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       el("div", { class: "row" }, [save])
     ]));
   }
-  function open3(s) {
+  function open3(s2) {
     if (!viewMount4) return;
     const was = openId3;
-    openId3 = s.id;
-    if (was !== s.id) drawTree4();
-    const e = s.entry;
+    openId3 = s2.id;
+    if (was !== s2.id) drawTree4();
+    const e = s2.entry;
     const comment = el("input", { value: String(e.comment ?? "") });
     const curType = String(e.type ?? "editdisplay");
     const typeNames = TYPES.includes(curType) ? TYPES : [...TYPES, curType];
@@ -21382,7 +21661,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     save.addEventListener("click", async () => {
       save.disabled = true;
       try {
-        await state.saveScript(s.id, {
+        await state.saveScript(s2.id, {
           ...e,
           comment: comment.value,
           type: type.value,
@@ -21394,7 +21673,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         notice6(savedText("\uC2A4\uD06C\uB9BD\uD2B8\uB97C"), "ok");
         await refreshNow4();
       } catch (err) {
-        notice6("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(err), "err");
+        notice6("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(err), "err");
       } finally {
         save.disabled = false;
       }
@@ -21402,15 +21681,15 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     const del = el("button", { class: "ghost" });
     armed(del, "\uC0AD\uC81C", "\uC815\uB9D0 \uC9C0\uC6B8\uAE4C\uC694?", async () => {
       try {
-        await state.deleteScript(s.id);
+        await state.deleteScript(s2.id);
         openId3 = "";
         if (viewMount4) clear(viewMount4);
         await refreshNow4();
       } catch (err) {
-        notice6("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(err), "err");
+        notice6("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(err), "err");
       }
     });
-    const orig = s.origin === "edited" && s.original ? s.original : null;
+    const orig = s2.origin === "edited" && s2.original ? s2.original : null;
     const diff = orig ? diffCard(String(orig.out ?? ""), String(e.out ?? ""), { code: true }) : null;
     const small = [];
     if (orig) {
@@ -21442,7 +21721,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       el("div", { class: "row" }, [save, del])
     ]));
   }
-  function msg23(e) {
+  function msg24(e) {
     return e instanceof Error ? e.message : String(e);
   }
 
@@ -21485,7 +21764,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       items4 = await state.cardScripts("triggerscript");
     } catch (e) {
       items4 = [];
-      notice7("\uD2B8\uB9AC\uAC70\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(e), "err");
+      notice7("\uD2B8\uB9AC\uAC70\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(e), "err");
     }
     drawSide();
     drawView();
@@ -21550,7 +21829,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       await refreshNow5();
       notice7("\uBAA8\uB4DC\uB97C \uBC14\uAFE8\uC2B5\uB2C8\uB2E4. " + savedText("\uD2B8\uB9AC\uAC70\uB97C"), "ok");
     } catch (e) {
-      notice7("\uBAA8\uB4DC\uB97C \uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(e), "err");
+      notice7("\uBAA8\uB4DC\uB97C \uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(e), "err");
     }
   }
   function drawView() {
@@ -21562,8 +21841,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       return;
     }
     if (mode2 === "lua") {
-      const s = items4[0];
-      const e = s.entry;
+      const s2 = items4[0];
+      const e = s2.entry;
       const first = Array.isArray(e.effect) ? e.effect[0] : {};
       const body = el("textarea", {
         class: "codearea",
@@ -21578,20 +21857,20 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         try {
           const effect = Array.isArray(e.effect) ? e.effect.slice() : [{}];
           effect[0] = { ...effect[0], type: "triggerlua", code: body.value };
-          await state.saveScript(s.id, { ...e, effect });
+          await state.saveScript(s2.id, { ...e, effect });
           notice7(savedText("Lua \uD2B8\uB9AC\uAC70\uB97C"), "ok");
           await refreshNow5();
         } catch (err) {
-          notice7("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(err), "err");
+          notice7("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(err), "err");
         } finally {
           save.disabled = false;
         }
       });
-      const origFirst = s.origin === "edited" && s.original && Array.isArray(s.original.effect) ? s.original.effect[0] : void 0;
+      const origFirst = s2.origin === "edited" && s2.original && Array.isArray(s2.original.effect) ? s2.original.effect[0] : void 0;
       const diff = origFirst ? diffCard(String(origFirst.code ?? ""), String(first.code ?? ""), { code: true }) : null;
       viewMount5.appendChild(el("div", { class: "card" }, [
         el("h2", {}, [
-          el("span", { text: "Lua" + (s.origin !== "original" ? " \xB7 \uC218\uC815\uB428" : "") }),
+          el("span", { text: "Lua" + (s2.origin !== "original" ? " \xB7 \uC218\uC815\uB428" : "") }),
           el("span", { class: "spacer" }),
           focusButton(body, "Lua \uD2B8\uB9AC\uAC70", { code: true, hilite: { mode: "lua" } })
         ]),
@@ -21603,23 +21882,23 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       return;
     }
     const q = filter3.trim().toLowerCase();
-    const rows = items4.filter((s, i) => !(mode2 === "v2" && i === 0)).filter((s) => !q || String(s.entry.comment || "").toLowerCase().includes(q)).map((s) => {
-      const e = s.entry;
+    const rows = items4.filter((s2, i) => !(mode2 === "v2" && i === 0)).filter((s2) => !q || String(s2.entry.comment || "").toLowerCase().includes(q)).map((s2) => {
+      const e = s2.entry;
       const n = Array.isArray(e.effect) ? e.effect.length : 0;
       const c = Array.isArray(e.conditions) ? e.conditions.length : 0;
       const del = el("button", { class: "ghost tiny" });
       armed(del, "\uC0AD\uC81C", "\uC815\uB9D0?", async () => {
         try {
-          await state.deleteScript(s.id);
+          await state.deleteScript(s2.id);
           await refreshNow5();
         } catch (err) {
-          notice7(msg24(err), "err");
+          notice7(msg25(err), "err");
         }
       });
       return el("div", { class: "verrow" }, [
         el("div", { class: "grow" }, [
           el("div", { text: String(e.comment || "(\uC774\uB984 \uC5C6\uC74C)") }),
-          el("div", { class: "hint", text: `${String(e.type || "manual")} \xB7 \uC870\uAC74 ${c} \xB7 \uD6A8\uACFC ${n}` + (s.origin !== "original" ? ` \xB7 ${s.origin}` : "") })
+          el("div", { class: "hint", text: `${String(e.type || "manual")} \xB7 \uC870\uAC74 ${c} \xB7 \uD6A8\uACFC ${n}` + (s2.origin !== "original" ? ` \xB7 ${s2.origin}` : "") })
         ]),
         del
       ]);
@@ -21630,7 +21909,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       ...rows.length ? rows : [el("div", { class: "hint", text: "\uC774\uBCA4\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4." })]
     ]));
   }
-  function msg24(e) {
+  function msg25(e) {
     return e instanceof Error ? e.message : String(e);
   }
 
@@ -21715,7 +21994,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const n = await state.cardReset();
         shellNotice("\uCE74\uB4DC\uC758 \uBBF8\uBC18\uC601 \uBCC0\uACBD\uC744 \uBC84\uB838\uC2B5\uB2C8\uB2E4" + (n ? ` (${n}\uAC74)` : "") + ". \uC791\uC5C5\uBCF8\uC774 \uAE30\uC900\uC120(RisuAI \uC0C1\uD0DC)\uC73C\uB85C \uB3CC\uC544\uAC14\uC2B5\uB2C8\uB2E4.", "ok");
       } catch (e) {
-        shellNotice("\uBCC0\uACBD \uCDE8\uC18C\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg25(e), "err");
+        shellNotice("\uBCC0\uACBD \uCDE8\uC18C\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e), "err");
       }
     });
     summaryEl2 = el("span", { class: "dim changesum", title: "\uC774 \uBD07\uC758 \uCE74\uB4DC\uC5D0\uC11C \uC544\uC9C1 RisuAI\uC5D0 \uC4F0\uC9C0 \uC54A\uC740 \uBCC0\uACBD" });
@@ -21759,7 +22038,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           });
           out.appendChild(anyway);
         } else {
-          out.appendChild(el("div", { class: "notice err", text: "\uB0B4\uBCF4\uB0B4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(e) }));
+          out.appendChild(el("div", { class: "notice err", text: "\uB0B4\uBCF4\uB0B4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e) }));
         }
       } finally {
         btn.disabled = false;
@@ -21819,7 +22098,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           out.appendChild(el("div", { class: "notice err", text: `\uC5D0\uC14B ${missing.length}\uAC1C\uAC00 \uC2A4\uD1A0\uC5B4\uC5D0 \uC5C6\uC5B4 \uB9CC\uB4E4\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4: ` + missing.slice(0, 6).map((m) => m.name || m.type).join(", ") + (missing.length > 6 ? " \u2026" : "") }));
           buildAnyway.style.display = "";
         } else {
-          out.appendChild(el("div", { class: "notice err", text: "charx \uB97C \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(e) }));
+          out.appendChild(el("div", { class: "notice err", text: "charx \uB97C \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e) }));
         }
       } finally {
         build.disabled = !!charxBlockReason();
@@ -21891,7 +22170,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     if (x.deleted) bits.push(`\u2212${x.deleted}`);
     return bits.join(" ");
   }
-  function msg25(e) {
+  function msg26(e) {
     return e instanceof Error ? e.message : String(e);
   }
   async function openApply2(anchor) {
@@ -21946,7 +22225,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           close();
         }
       } catch (e) {
-        const m = msg25(e);
+        const m = msg26(e);
         out.textContent = m;
         void clientLog("error", "cardWriteBack failed", { error: m });
         shellNotice("\uCE74\uB4DC \uBC18\uC601\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + m, "err");
@@ -21967,7 +22246,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           shellNotice(n ? `RisuAI \uCABD \uBCC0\uACBD\uC744 \uBC1B\uC558\uC2B5\uB2C8\uB2E4 (${Object.entries(m).map(([k, v]) => `${k} ${v}`).join(" \xB7 ")}).` : "RisuAI \uCABD\uC5D0\uC11C \uBC14\uB010 \uAC83\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.", "ok");
           close();
         } catch (e) {
-          out.textContent = "\uB2E4\uC2DC \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(e);
+          out.textContent = "\uB2E4\uC2DC \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e);
           reread.disabled = false;
         }
       });
@@ -22010,7 +22289,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
             close();
             shellNotice(restoredText(r), "ok");
           } catch (e) {
-            shellNotice("\uBCF5\uC6D0\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg25(e), "err");
+            shellNotice("\uBCF5\uC6D0\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e), "err");
           }
         });
         const title = el("div", {}, [
@@ -22043,7 +22322,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           } catch (e) {
             row.classList.remove("deleting");
             del.disabled = false;
-            shellNotice("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(e), "err");
+            shellNotice("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e), "err");
           }
         });
         row.append(
@@ -22087,7 +22366,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       }));
     } catch (e) {
       clear(body);
-      body.appendChild(el("div", { class: "hint", text: msg25(e) }));
+      body.appendChild(el("div", { class: "hint", text: msg26(e) }));
     }
   }
   function restoredText(r) {
@@ -22473,7 +22752,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   init_blobimg();
   init_persona();
   var IMAGE_RE3 = /\.(png|jpe?g|webp|gif|avif)$/i;
-  function msg26(e) {
+  function msg27(e) {
     return e instanceof Error ? e.message : String(e);
   }
   var builtFor = "";
@@ -22505,7 +22784,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     const list2 = el("div", { class: "tree personatree" });
     const reread = el("button", { class: "ghost tiny", text: "\uB2E4\uC2DC \uC77D\uAE30", title: "RisuAI\uC5D0\uC11C \uD398\uB974\uC18C\uB098 \uBAA9\uB85D\uC744 \uB2E4\uC2DC \uC77D\uC5B4 \uC635\uB2C8\uB2E4" });
     reread.addEventListener("click", () => {
-      void state.loadPersonas().catch((e) => shellNotice(msg26(e), "err"));
+      void state.loadPersonas().catch((e) => shellNotice(msg27(e), "err"));
     });
     pane.left.append(el("div", { class: "row treehead", style: { padding: "6px 8px", flexWrap: "wrap", gap: "4px" } }, [
       el("span", { class: "sectiontitle grow", style: { marginBottom: "0" }, text: "\uD398\uB974\uC18C\uB098" }),
@@ -22529,7 +22808,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           try {
             await state.openPersona(r.key);
           } catch (e) {
-            shellNotice("\uD398\uB974\uC18C\uB098\uB97C \uC5F4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e), "err");
+            shellNotice("\uD398\uB974\uC18C\uB098\uB97C \uC5F4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
           }
         });
         list2.appendChild(row);
@@ -22558,7 +22837,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         saved2.textContent = "\uC791\uC5C5\uBCF8\uC5D0 \uC800\uC7A5\uB428";
       } catch (e) {
         saved2.textContent = "";
-        shellNotice("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e), "err");
+        shellNotice("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
       }
     };
     const queue2 = (f) => {
@@ -22603,7 +22882,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         await state.editPersona({ image: up.path });
         state.touchFiles([up.path]);
       } catch (e) {
-        shellNotice("\uC774\uBBF8\uC9C0\uB97C \uC62C\uB9AC\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e), "err");
+        shellNotice("\uC774\uBBF8\uC9C0\uB97C \uC62C\uB9AC\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
       }
     });
     const upBtn = el("button", { class: "ghost tiny", text: "\uC774\uBBF8\uC9C0 \uC62C\uB9AC\uAE30" });
@@ -22636,7 +22915,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
               await state.editPersona({ image: f.path });
               clear(pickList);
             } catch (e) {
-              shellNotice(msg26(e), "err");
+              shellNotice(msg27(e), "err");
               cell2.disabled = false;
             }
           });
@@ -22644,12 +22923,12 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         }
       } catch (e) {
         clear(pickList);
-        pickList.appendChild(el("div", { class: "notice err", text: "\uD3F4\uB354\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e) }));
+        pickList.appendChild(el("div", { class: "notice err", text: "\uD3F4\uB354\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e) }));
       }
     });
     const undoPic = el("button", { class: "ghost tiny", text: "\uC0AC\uC9C4 \uB418\uB3CC\uB9AC\uAE30" });
     undoPic.addEventListener("click", () => {
-      void state.editPersona({ image: "" }).catch((e) => shellNotice(msg26(e), "err"));
+      void state.editPersona({ image: "" }).catch((e) => shellNotice(msg27(e), "err"));
     });
     const lockNote = el("div", { class: "notice", style: { display: "none", marginBottom: "10px" }, text: SELECTED_COPY_NOTE });
     const driftNote = el("div", {
@@ -22700,7 +22979,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const r = await state.personaWriteBack();
         shellNotice(r.copied ? `\uC120\uD0DD\uB41C \uD398\uB974\uC18C\uB098\uB77C \uC0C8 \uD398\uB974\uC18C\uB098 '${r.name}' (\uC0AC\uBCF8)\uC73C\uB85C RisuAI\uC5D0 \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uC6D0\uBCF8\uC740 \uADF8\uB300\uB85C\uC785\uB2C8\uB2E4.` : r.written ? `\uD398\uB974\uC18C\uB098 '${r.name}' \uC744(\uB97C) RisuAI\uC5D0 \uBC18\uC601\uD558\uACE0 \uC800\uC7A5\uC744 \uD655\uC778\uD588\uC2B5\uB2C8\uB2E4.` : "\uBC18\uC601\uD560 \uBCC0\uACBD\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.", "ok");
       } catch (e) {
-        shellNotice("\uBC18\uC601\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e), "err");
+        shellNotice("\uBC18\uC601\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
       } finally {
         applyBtn3.disabled = false;
       }
@@ -22727,7 +23006,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const n = await state.personaReset();
         shellNotice("\uD398\uB974\uC18C\uB098\uC758 \uBBF8\uBC18\uC601 \uBCC0\uACBD\uC744 \uBC84\uB838\uC2B5\uB2C8\uB2E4" + (n ? ` (${n}\uAC74)` : "") + ".", "ok");
       } catch (e) {
-        shellNotice("\uBCC0\uACBD \uCDE8\uC18C\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e), "err");
+        shellNotice("\uBCC0\uACBD \uCDE8\uC18C\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
       }
     });
     const summary = el("span", { class: "dim changesum" });
@@ -22800,7 +23079,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
             close();
             shellNotice("\uD398\uB974\uC18C\uB098\uB97C \uB418\uB3CC\uB838\uC2B5\uB2C8\uB2E4. \uB418\uB3CC\uB9AC\uAE30 \uC9C1\uC804 \uC0C1\uD0DC\uB3C4 \uC2A4\uB0C5\uC0F7\uC73C\uB85C \uB0A8\uACA8 \uB450\uC5C8\uC2B5\uB2C8\uB2E4.", "ok");
           } catch (e) {
-            shellNotice("\uBCF5\uC6D0\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e), "err");
+            shellNotice("\uBCF5\uC6D0\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
             back.disabled = false;
           }
         });
@@ -22823,7 +23102,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
               r.remove();
             } catch (e) {
               r.classList.remove("deleting");
-              shellNotice(msg26(e), "err");
+              shellNotice(msg27(e), "err");
             }
           });
           r.append(ren, del);
@@ -22846,7 +23125,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       }
     } catch (e) {
       clear(body);
-      body.appendChild(el("div", { class: "notice err", text: "\uC2A4\uB0C5\uC0F7 \uBAA9\uB85D\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e) }));
+      body.appendChild(el("div", { class: "notice err", text: "\uC2A4\uB0C5\uC0F7 \uBAA9\uB85D\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e) }));
     }
   }
 
@@ -22972,26 +23251,26 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const doc = await state.studio.assetRules(project.value.trim());
         if (rev !== revision) return;
         project.value = value.project = doc.project;
-        if (!doc.sets.some((s) => s.id === value.setId)) value.setId = "";
+        if (!doc.sets.some((s2) => s2.id === value.setId)) value.setId = "";
         clear(choices);
         const slots2 = el("div");
         const drawSlots = () => {
           clear(slots2);
-          const aset = doc.sets.find((s) => s.id === value.setId);
+          const aset = doc.sets.find((s2) => s2.id === value.setId);
           if (!aset) {
             value.slotId = "";
             publish();
             return;
           }
-          if (!aset.slots.some((s) => s.id === value.slotId)) value.slotId = "";
-          slots2.appendChild(field("\uC2AC\uB86F", select([["", "\uC52C \uC774\uB984\uC73C\uB85C \uACB0\uC815"], ...aset.slots.map((s) => [s.id, Object.values(s.fields).join(" \xB7 ") + " (" + s.id + ")"])], value.slotId || "", (v) => {
+          if (!aset.slots.some((s2) => s2.id === value.slotId)) value.slotId = "";
+          slots2.appendChild(field("\uC2AC\uB86F", select([["", "\uC52C \uC774\uB984\uC73C\uB85C \uACB0\uC815"], ...aset.slots.map((s2) => [s2.id, Object.values(s2.fields).join(" \xB7 ") + " (" + s2.id + ")"])], value.slotId || "", (v) => {
             value.slotId = v;
             value.fields = value.fields.character ? { character: value.fields.character } : {};
             publish();
           })));
           publish();
         };
-        choices.append(field("\uC5D0\uC14B \uC138\uD2B8", select([["", "\uAE30\uC874 \uD30C\uC77C\uBA85 \uBC29\uC2DD"], ...doc.sets.map((s) => [s.id, s.name])], value.setId, (v) => {
+        choices.append(field("\uC5D0\uC14B \uC138\uD2B8", select([["", "\uAE30\uC874 \uD30C\uC77C\uBA85 \uBC29\uC2DD"], ...doc.sets.map((s2) => [s2.id, s2.name])], value.setId, (v) => {
           value.setId = v;
           value.slotId = "";
           value.fields = value.fields.character ? { character: value.fields.character } : {};
@@ -23076,7 +23355,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       const sets = el("details", { open: true });
       sets.appendChild(el("summary", { text: "\uC5D0\uC14B \uC138\uD2B8\uC640 \uCE90\uB9AD\uD130 \uC608\uC678" }));
       sets.append(
-        select(doc.sets.map((s) => [s.id, s.name]), setId, (v) => {
+        select(doc.sets.map((s2) => [s2.id, s2.name]), setId, (v) => {
           setId = v;
           draw2();
         }),
@@ -23090,7 +23369,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           draw2();
         })
       );
-      const aset = doc.sets.find((s) => s.id === setId);
+      const aset = doc.sets.find((s2) => s2.id === setId);
       if (aset) {
         sets.append(
           field("\uC138\uD2B8 \uC774\uB984", input(aset.name, (v) => {
@@ -23119,7 +23398,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
               slot.status = v;
             }),
             button("\uC2AC\uB86F \uC0AD\uC81C", () => {
-              aset.slots = aset.slots.filter((s) => s !== slot);
+              aset.slots = aset.slots.filter((s2) => s2 !== slot);
               draw2();
             })
           );
@@ -23150,7 +23429,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           field("\uCE90\uB9AD\uD130\uBA85", input("", (v) => {
             who = v;
           })),
-          field("\uB300\uC0C1 \uC2AC\uB86F", select(aset.slots.map((s) => [s.id, s.id]), which, (v) => {
+          field("\uB300\uC0C1 \uC2AC\uB86F", select(aset.slots.map((s2) => [s2.id, s2.id]), which, (v) => {
             which = v;
           })),
           select(modes, how, (v) => {
@@ -23166,7 +23445,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           })
         );
         sets.append(exceptions, button("\uC774 \uC138\uD2B8 \uC0AD\uC81C", () => {
-          doc.sets = doc.sets.filter((s) => s !== aset);
+          doc.sets = doc.sets.filter((s2) => s2 !== aset);
           setId = doc.sets[0]?.id || "";
           draw2();
         }));
@@ -24014,28 +24293,28 @@ ${doc.negative.trim()}
     const drawRows = () => {
       clear(list2);
       if (!scenes.length) list2.appendChild(el("div", { class: "hint", text: "\uC52C\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." }));
-      scenes.forEach((s, i) => {
-        const nm = el("input", { value: s.name, placeholder: "\uC52C \uC774\uB984 (\uD30C\uC77C\uBA85\uC5D0 \uB4E4\uC5B4\uAC11\uB2C8\uB2E4)" });
+      scenes.forEach((s2, i) => {
+        const nm = el("input", { value: s2.name, placeholder: "\uC52C \uC774\uB984 (\uD30C\uC77C\uBA85\uC5D0 \uB4E4\uC5B4\uAC11\uB2C8\uB2E4)" });
         nm.addEventListener("change", () => {
-          s.name = nm.value;
+          s2.name = nm.value;
         });
         const pr = el("textarea", { rows: "2", class: "promptedit", placeholder: "\uD504\uB86C\uD504\uD2B8" });
-        pr.value = s.prompt;
+        pr.value = s2.prompt;
         pr.addEventListener("change", () => {
-          s.prompt = pr.value;
+          s2.prompt = pr.value;
         });
         setTimeout(() => attachHilite(pr, { mode: "nai", fragments: fragNames }), 0);
-        const ng = el("input", { value: s.negativePrompt, placeholder: "\uB124\uAC70\uD2F0\uBE0C (\uC120\uD0DD)" });
+        const ng = el("input", { value: s2.negativePrompt, placeholder: "\uB124\uAC70\uD2F0\uBE0C (\uC120\uD0DD)" });
         ng.addEventListener("change", () => {
-          s.negativePrompt = ng.value;
+          s2.negativePrompt = ng.value;
         });
-        const w = el("input", { type: "number", value: s.width ? String(s.width) : "", placeholder: "\uAC00\uB85C" });
+        const w = el("input", { type: "number", value: s2.width ? String(s2.width) : "", placeholder: "\uAC00\uB85C" });
         w.addEventListener("change", () => {
-          s.width = Math.trunc(Number(w.value)) || 0;
+          s2.width = Math.trunc(Number(w.value)) || 0;
         });
-        const h = el("input", { type: "number", value: s.height ? String(s.height) : "", placeholder: "\uC138\uB85C" });
+        const h = el("input", { type: "number", value: s2.height ? String(s2.height) : "", placeholder: "\uC138\uB85C" });
         h.addEventListener("change", () => {
-          s.height = Math.trunc(Number(h.value)) || 0;
+          s2.height = Math.trunc(Number(h.value)) || 0;
         });
         const drop2 = el("button", { class: "ghost tiny", text: "\xD7", title: "\uC774 \uC52C\uC744 \uBE8D\uB2C8\uB2E4" });
         drop2.addEventListener("click", () => {
@@ -24079,13 +24358,13 @@ ${doc.negative.trim()}
       save.disabled = true;
       out.textContent = "";
       try {
-        const kept = scenes.map((s) => ({
-          name: s.name.trim(),
-          prompt: s.prompt,
-          negativePrompt: s.negativePrompt,
-          width: s.width || 0,
-          height: s.height || 0
-        })).filter((s) => s.name);
+        const kept = scenes.map((s2) => ({
+          name: s2.name.trim(),
+          prompt: s2.prompt,
+          negativePrompt: s2.negativePrompt,
+          width: s2.width || 0,
+          height: s2.height || 0
+        })).filter((s2) => s2.name);
         if (scenes.length && !kept.length) {
           out.textContent = "\uC52C \uC774\uB984\uC744 \uD558\uB098 \uC774\uC0C1 \uCC44\uC6CC \uC8FC\uC138\uC694.";
           return;
@@ -24127,12 +24406,12 @@ ${doc.negative.trim()}
         const { scenes: rawScenes, name: rawName, ...rest } = d;
         extra = rest;
         name.value = String(rawName ?? "");
-        scenes = (Array.isArray(rawScenes) ? rawScenes : []).map((s) => ({
-          name: String(s.name ?? ""),
-          prompt: String(s.prompt ?? ""),
-          negativePrompt: String(s.negativePrompt ?? ""),
-          width: Math.trunc(Number(s.width)) || 0,
-          height: Math.trunc(Number(s.height)) || 0
+        scenes = (Array.isArray(rawScenes) ? rawScenes : []).map((s2) => ({
+          name: String(s2.name ?? ""),
+          prompt: String(s2.prompt ?? ""),
+          negativePrompt: String(s2.negativePrompt ?? ""),
+          width: Math.trunc(Number(s2.width)) || 0,
+          height: Math.trunc(Number(s2.height)) || 0
         }));
         drawRows();
       } catch (e) {
@@ -24444,17 +24723,17 @@ ${doc.negative.trim()}
     const audit = async () => {
       for (const v of charrefs) {
         try {
-          const s = await state.fileStat(`${dir}/${v.file}`);
-          const isPng = s.format === "png";
-          const ok = isPng && BUCKETS.some(([bw, bh]) => bw === s.width && bh === s.height);
-          v.bad = ok ? void 0 : isPng ? `${s.width}x${s.height} \u2014 1024x1536 / 1536x1024 / 1472x1472 \uC911 \uD558\uB098\uC5EC\uC57C \uD569\uB2C8\uB2E4` : "PNG \uAC00 \uC544\uB2D9\uB2C8\uB2E4";
+          const s2 = await state.fileStat(`${dir}/${v.file}`);
+          const isPng = s2.format === "png";
+          const ok = isPng && BUCKETS.some(([bw, bh]) => bw === s2.width && bh === s2.height);
+          v.bad = ok ? void 0 : isPng ? `${s2.width}x${s2.height} \u2014 1024x1536 / 1536x1024 / 1472x1472 \uC911 \uD558\uB098\uC5EC\uC57C \uD569\uB2C8\uB2E4` : "PNG \uAC00 \uC544\uB2D9\uB2C8\uB2E4";
         } catch {
         }
       }
       for (const v of vibes) {
         try {
-          const s = await state.fileStat(`${dir}/${v.file}`);
-          v.bad = s.format === "png" ? void 0 : "PNG \uAC00 \uC544\uB2D9\uB2C8\uB2E4";
+          const s2 = await state.fileStat(`${dir}/${v.file}`);
+          v.bad = s2.format === "png" ? void 0 : "PNG \uAC00 \uC544\uB2D9\uB2C8\uB2E4";
         } catch {
         }
       }
@@ -25144,13 +25423,13 @@ ${negative.value.trim()}
     const card2 = (S.cards.styles ?? []).find((i) => i.path === path);
     return String(card2?.name || path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/, ""));
   };
-  styleSync.prime = (s) => {
-    if (!s || !s.path) return false;
-    if (isDirty(s.path)) return false;
-    const doc = parseStyleDoc(s.content);
-    if (loadedDoc && loadedDoc.path === s.path && buildStyleDoc(loadedDoc.doc) === buildStyleDoc(doc)) return false;
+  styleSync.prime = (s2) => {
+    if (!s2 || !s2.path) return false;
+    if (isDirty(s2.path)) return false;
+    const doc = parseStyleDoc(s2.content);
+    if (loadedDoc && loadedDoc.path === s2.path && buildStyleDoc(loadedDoc.doc) === buildStyleDoc(doc)) return false;
     applyGen(genFromMeta(doc.meta));
-    markLoaded(s.path, doc);
+    markLoaded(s2.path, doc);
     return true;
   };
   function buildStyleEditor(mountEl, path) {
@@ -26414,7 +26693,7 @@ ${negative.value.trim()}
     if (hit && hit.rev === state.filesRev) return hit.scenes;
     try {
       const d = JSON.parse((await state.readFile(preset)).content);
-      const scenes = (d.scenes ?? []).map((s) => ({ name: String(s.name ?? ""), prompt: String(s.prompt ?? "") })).filter((s) => s.name);
+      const scenes = (d.scenes ?? []).map((s2) => ({ name: String(s2.name ?? ""), prompt: String(s2.prompt ?? "") })).filter((s2) => s2.name);
       sceneCache.set(preset, { rev: state.filesRev, scenes });
       return scenes;
     } catch {
@@ -26545,7 +26824,7 @@ ${negative.value.trim()}
       for (const it of p?.items ?? []) {
         if (it.scene !== name) continue;
         mine += 1;
-        if (p?.saved?.some((s) => (s.split("/").pop() ?? s) === it.name)) done += 1;
+        if (p?.saved?.some((s2) => (s2.split("/").pop() ?? s2) === it.name)) done += 1;
       }
       r.label.textContent = `${done}/${mine} \xB7 step ${livePreview.step}/${livePreview.total}`;
     }
@@ -26566,7 +26845,7 @@ ${negative.value.trim()}
       clear(batchBar);
       barCur = null;
       const segs = el("div", { class: "batchsegs" });
-      const savedBy = new Set((p.saved ?? []).map((s) => s.split("/").pop() ?? s));
+      const savedBy = new Set((p.saved ?? []).map((s2) => s2.split("/").pop() ?? s2));
       const failedBy = new Set((p.failed ?? []).map((f) => f.name));
       for (const it of p.items ?? []) {
         const seg = el("div", { class: "batchseg", title: it.name });
@@ -26614,7 +26893,7 @@ ${negative.value.trim()}
     }
     const addAll = el("button", { class: "ghost tiny", text: "\uC804\uCCB4 +1", title: "\uC774 \uD504\uB9AC\uC14B\uC758 \uBAA8\uB4E0 \uC52C\uC744 \uD55C \uC7A5\uC529 \uC608\uC57D\uC5D0 \uB2F4\uC2B5\uB2C8\uB2E4" });
     addAll.addEventListener("click", () => {
-      for (const s of scenes) adjustReserve(gen.scenePreset, s.name, 1);
+      for (const s2 of scenes) adjustReserve(gen.scenePreset, s2.name, 1);
       hub.drawCentre();
     });
     const clearHere = el("button", { class: "ghost tiny", text: "\uC774 \uD504\uB9AC\uC14B \uC608\uC57D \uBE44\uC6B0\uAE30" });
@@ -26660,7 +26939,7 @@ ${negative.value.trim()}
   }
   var cardSyncs = /* @__PURE__ */ new Map();
   function syncSceneNums() {
-    for (const s of cardSyncs.values()) s();
+    for (const s2 of cardSyncs.values()) s2();
   }
   function sceneCard(scene, thumbs) {
     const preset = gen.scenePreset;
@@ -26776,7 +27055,7 @@ ${negative.value.trim()}
     const skipped = [];
     const leftover = {};
     for (const [preset, scenes] of Object.entries(reserves)) {
-      const known = new Set((await scenesOf(preset)).map((s) => s.name));
+      const known = new Set((await scenesOf(preset)).map((s2) => s2.name));
       for (const [scene, count] of Object.entries(scenes)) {
         if (!count) continue;
         if (!known.has(scene)) {
@@ -27270,7 +27549,7 @@ ${negative.value.trim()}
     queueSave();
   }
   function suggestCount() {
-    return Object.values(selection2).filter((s) => !!s.suggest).length;
+    return Object.values(selection2).filter((s2) => !!s2.suggest).length;
   }
   function drawSelector(node) {
     if (!S.viewMount || !groups) return;
@@ -27544,16 +27823,16 @@ ${negative.value.trim()}
       sug
     ]);
     const sync = () => {
-      const s = selection2[it.filename] || { use: false, inpaint: false, delete: false };
-      cell2.classList.toggle("picked", !!s.use);
-      cell2.classList.toggle("fixing", !!s.inpaint);
-      cell2.classList.toggle("dropping", !!s.delete);
-      btns2.get("use")?.classList.toggle("on", !!s.use);
-      btns2.get("inpaint")?.classList.toggle("on", !!s.inpaint);
-      btns2.get("delete")?.classList.toggle("on", !!s.delete);
-      btns2.get("rep")?.classList.toggle("on", !!s.rep);
+      const s2 = selection2[it.filename] || { use: false, inpaint: false, delete: false };
+      cell2.classList.toggle("picked", !!s2.use);
+      cell2.classList.toggle("fixing", !!s2.inpaint);
+      cell2.classList.toggle("dropping", !!s2.delete);
+      btns2.get("use")?.classList.toggle("on", !!s2.use);
+      btns2.get("inpaint")?.classList.toggle("on", !!s2.inpaint);
+      btns2.get("delete")?.classList.toggle("on", !!s2.delete);
+      btns2.get("rep")?.classList.toggle("on", !!s2.rep);
       clear(sug);
-      const g = s.suggest;
+      const g = s2.suggest;
       if (!g) {
         sug.style.display = "none";
         sug.className = "sugline";
@@ -27774,7 +28053,7 @@ ${negative.value.trim()}
     }
     btn.disabled = true;
     try {
-      const known = new Set((await scenesOf(gen.scenePreset)).map((s) => s.name));
+      const known = new Set((await scenesOf(gen.scenePreset)).map((s2) => s2.name));
       const found = missing.filter((k) => known.has(k));
       const lost = missing.filter((k) => !known.has(k));
       for (const k of found) adjustReserve(gen.scenePreset, k, 1);
@@ -27838,7 +28117,7 @@ ${negative.value.trim()}
     b.title = state.activeCharKey ? "\uCC44\uD0DD\uD55C \uC774\uBBF8\uC9C0\uB97C \uC774 \uBD07\uC758 \uAC10\uC815 \uC774\uBBF8\uC9C0\uB85C \uB123\uC790\uACE0 \uC81C\uC548\uD569\uB2C8\uB2E4" : "RisuAI\uC5D0\uC11C \uBD07\uC744 \uC5F4\uC5B4\uC57C \uBC18\uC601\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4";
     b.disabled = !state.activeCharKey;
     b.addEventListener("click", async () => {
-      const picked = Object.entries(selection2).filter(([, s]) => s.use).map(([f]) => f);
+      const picked = Object.entries(selection2).filter(([, s2]) => s2.use).map(([f]) => f);
       if (!picked.length) {
         hub.notice("\uCC44\uD0DD\uD55C \uC774\uBBF8\uC9C0\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.", "err");
         return;
@@ -28113,8 +28392,8 @@ ${negative.value.trim()}
         const b64 = await new Promise((res, rej) => {
           const r = new FileReader();
           r.onload = () => {
-            const s = String(r.result || "");
-            res(s.slice(s.indexOf(",") + 1));
+            const s2 = String(r.result || "");
+            res(s2.slice(s2.indexOf(",") + 1));
           };
           r.onerror = () => rej(new Error("\uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4"));
           r.readAsDataURL(f.file);
@@ -28929,14 +29208,14 @@ ${negative.value.trim()}
       if (reconnectTimer) healthEl.appendChild(el("span", { class: "hint", text: "\uC7AC\uC2DC\uB3C4 \uC911" }));
     } else if (transport.versionGate) {
       healthEl.className = "status bad";
-      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.65"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
+      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.66"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
       const go = el("button", { class: "primary tiny", text: transport.versionGate.includes("\uBC31\uC5D4\uB4DC\uB97C \uC5C5\uB370\uC774\uD2B8") ? "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8\uB85C" : "\uC548\uB0B4 \uBCF4\uAE30" });
       go.addEventListener("click", () => setTab("settings"));
       healthEl.appendChild(go);
       healthEl.title = transport.versionGate;
     } else {
       healthEl.appendChild(el("span", { class: "hint", text: `\uBC31\uC5D4\uB4DC v${h.version}` }));
-      const behind = backendBehind("0.15.65", h.version, h.installKind);
+      const behind = backendBehind("0.15.66", h.version, h.installKind);
       if (behind) {
         const b = el("button", { class: "ghost tiny behindchip", text: "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694", title: behind });
         b.addEventListener("click", () => {
@@ -29037,7 +29316,7 @@ ${negative.value.trim()}
     document.body.appendChild(el("div", { class: "wrap" }, [
       el("header", {}, [
         el("h1", { html: ICON.app + "<span>Risu Hina</span>" }),
-        el("span", { class: "dim", text: "v0.15.65" }),
+        el("span", { class: "dim", text: "v0.15.66" }),
         healthEl,
         el("span", { class: "spacer" }),
         // 승인 / 반영 for the whole bot, from every tab (§1-76).
@@ -29399,6 +29678,6 @@ ${negative.value.trim()}
       });
     } catch {
     }
-    console.log(`[risu-hina] v${"0.15.65"} loaded`);
+    console.log(`[risu-hina] v${"0.15.66"} loaded`);
   })();
 })();
