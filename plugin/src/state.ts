@@ -203,6 +203,14 @@ export interface AgentSessionInfo {
   updatedAt: number;
 }
 
+/** A conversation with the bot and chat it belongs to (GET /sessions/all). */
+export interface AgentSessionPlace extends AgentSessionInfo {
+  chatKey: string;
+  charKey: string;
+  bot: string;
+  chat: string;
+}
+
 export interface WorkPlan {
   revision: number;
   mode: 'plan' | 'execute';
@@ -2257,6 +2265,31 @@ class AppState {
     if (!sessionId || !this.agentChatKey) return;
     this.carry = { sessionId, chatKey: this.agentChatKey, label: this.agentPlaceLabel(), at: Date.now() };
     try { localStorage.setItem('hina.carry', JSON.stringify(this.carry)); } catch { /* per-tab only */ }
+  }
+
+  /** Point the carry at a conversation picked from the AI 대화 목록 (any chat). */
+  pointCarry(sessionId: string, chatKey: string, label: string): void {
+    this.carry = { sessionId, chatKey, label, at: Date.now() };
+    try { localStorage.setItem('hina.carry', JSON.stringify(this.carry)); } catch { /* per-tab only */ }
+  }
+
+  /** Every chat's AI conversations, newest first, a page at a time (정보·로그 → AI 대화 목록). */
+  async allAgentSessions(q = '', limit = 50, offset = 0): Promise<{ sessions: AgentSessionPlace[]; hasMore: boolean }> {
+    const r = await transport.get<{ sessions: AgentSessionPlace[]; hasMore?: boolean }>('/sessions/all',
+      { q: q || undefined, limit: String(limit), offset: offset ? String(offset) : undefined });
+    return { sessions: r.sessions ?? [], hasMore: !!r.hasMore };
+  }
+
+  /**
+   * Delete one AI conversation (POST /session/delete). True when it was the
+   * one the panel had open or was offering to carry, so the panel must reset.
+   */
+  async deleteAgentSession(sessionId: string): Promise<boolean> {
+    await transport.post('/session/delete', { sessionId });
+    let shown = false;
+    if (this.sessionId === sessionId) { this.sessionId = ''; shown = true; }
+    if (this.carry?.sessionId === sessionId) { this.forgetCarry(); shown = true; }
+    return shown;
   }
 
   forgetCarry(): void {

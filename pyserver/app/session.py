@@ -17,6 +17,7 @@ import dataclasses
 import asyncio
 import json
 import re
+import shutil
 import threading
 import time
 import uuid
@@ -122,6 +123,33 @@ def move(session_id: str, chat_key: str) -> dict:
     return {"sessionId": session_id, "chatKey": chat_key, "moved": True, "from": src, "to": dst}
 
 
+def delete(session_id: str) -> dict:
+    """Forget one conversation (정보·로그 → AI 대화 목록 → 삭제, §1-142).
+
+    Its transcript, plan and saved tool results go. What it did to the bot or
+    chat stays: queued proposals belong to the chat (their session link goes
+    to NULL), and the cost ledger keeps what was spent.
+    """
+    row = db.one("SELECT * FROM sessions WHERE id = ?", (session_id,))
+    if row is None:
+        raise LookupError(f"unknown session: {session_id}")
+    if row["title"] == MCP_SESSION_TITLE:
+        raise ValueError("MCP 대화는 지울 수 없습니다")
+    if session_id in _ACTIVE and not _ACTIVE[session_id].is_set():
+        raise ValueError("이 대화의 턴이 아직 진행 중입니다. 끝난 뒤 지워 주세요")
+    with db.transaction():
+        n = db.execute("DELETE FROM agent_messages WHERE session_id = ?", (session_id,)).rowcount or 0
+        db.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
+    try:
+        from . import tooloutput
+        shutil.rmtree(tooloutput._folder(session_id), ignore_errors=True)
+    except Exception:  # noqa: BLE001 - the rows are what matters
+        pass
+    _ACTIVE.pop(session_id, None)
+    log.info("session deleted id=%s chat=%s messages=%d", session_id, row["chat_key"], n)
+    return {"deleted": True, "sessionId": session_id, "chatKey": row["chat_key"], "messages": n}
+
+
 def latest(chat_key: str) -> dict | None:
     row = db.one(
         # The hidden MCP session (mcpserver._session_for) is not a panel
@@ -154,6 +182,58 @@ def list_all(chat_key: str) -> list[dict]:
         label = r["title"] or (str(first)[:40] if first else "")
         out.append({
             "sessionId": r["id"],
+            "title": label or "(빈 대화)",
+            "turns": r["turns"] or 0,
+            "cost": r["cost"],
+            "createdAt": r["created_at"],
+            "updatedAt": r["updated_at"],
+        })
+    return out
+
+
+def list_everywhere(query: str = "", limit: int = 50, offset: int = 0) -> list[dict]:
+    """Every chat's conversations, newest first, with the bot and chat each
+    belongs to (정보·로그 → AI 대화 목록). The panel's 이전 대화 only lists
+    the chat open now, and a conversation had on another bot or chat could
+    not be found again without remembering where it was.
+
+    `query` matches the title, the bot or chat name, or any user message.
+    A page is `limit` rows from `offset` (the card asks for one more to know
+    whether a 더 보기 follows).
+    """
+    limit = max(1, min(1000, int(limit or 50)))
+    offset = max(0, int(offset or 0))
+    where = ["COALESCE(s.title, '') != ?"]
+    args: list = [MCP_SESSION_TITLE]
+    q = (query or "").strip()
+    if q:
+        like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        where.append(
+            "(s.title LIKE ? ESCAPE '\\' OR h.name LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\' OR EXISTS ("
+            "SELECT 1 FROM agent_messages m WHERE m.session_id = s.id AND m.role = 'user' "
+            "AND m.content_json LIKE ? ESCAPE '\\'))")
+        args += [like, like, like, like]
+    rows = db.query(
+        "SELECT s.id, s.chat_key, s.title, s.created_at, s.updated_at, c.name AS chat, c.char_key, h.name AS bot, "
+        "  (SELECT COUNT(*) FROM agent_messages m WHERE m.session_id = s.id AND m.role = 'user') AS turns, "
+        "  (SELECT content_json FROM agent_messages m WHERE m.session_id = s.id AND m.role = 'user' "
+        "     ORDER BY m.seq LIMIT 1) AS first_user, "
+        "  (SELECT SUM(cost_usd) FROM cost_ledger l WHERE l.session_id = s.id) AS cost "
+        "FROM sessions s LEFT JOIN chats c ON c.chat_key = s.chat_key "
+        "LEFT JOIN characters h ON h.char_key = c.char_key "
+        f"WHERE {' AND '.join(where)} ORDER BY s.updated_at DESC, s.id LIMIT ? OFFSET ?",
+        (*args, limit, offset),
+    )
+    out = []
+    for r in rows:
+        first = db.unjs(r["first_user"], "") or ""
+        label = r["title"] or (str(first)[:40] if first else "")
+        out.append({
+            "sessionId": r["id"],
+            "chatKey": r["chat_key"],
+            "charKey": r["char_key"] or "",
+            "bot": r["bot"] or "",
+            "chat": r["chat"] or "",
             "title": label or "(빈 대화)",
             "turns": r["turns"] or 0,
             "cost": r["cost"],

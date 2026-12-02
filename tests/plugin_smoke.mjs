@@ -1783,17 +1783,8 @@ check('agent credential card present', !!findButton(document, '연결 테스트'
   check('the simulation names a per-request estimate', /요청 1회/.test(adv?.querySelector('.advsim')?.textContent || ''));
   adv?.querySelector('.foldhead')?.dispatchEvent(new window.Event('click', { bubbles: true }));
   check('the heading unfolds it', !adv?.classList.contains('folded') || adv?.querySelector('.foldbody')?.style.display === '');
-  // §1-138: 캐시 기록 reads /agent/cache-history when opened.
-  const cacheBox = adv?.querySelector('details.cachehistory');
-  check('the advanced card has a folded 캐시 기록', !!cacheBox && !cacheBox.open && /캐시 기록/.test(cacheBox.textContent));
-  if (cacheBox) {
-    cacheBox.open = true;
-    cacheBox.dispatchEvent(new window.Event('toggle'));
-    await settle(800);
-  }
-  const cacheText = cacheBox?.querySelector('.cachelog')?.textContent || '';
-  check('opening it reads the history from the backend (rows, or none yet)',
-        /전체 캐시율|아직 기록된 턴이 없습니다/.test(cacheText) && !/읽지 못했습니다/.test(cacheText), cacheText.slice(0, 160));
+  // §1-142: 캐시 기록 moved out of 고급 설정 to the top of 정보 · 로그.
+  check('the advanced card no longer holds 캐시 기록', !adv?.querySelector('.cachelog'));
   // linkedom's <select> has no settable .value: the stamped `selected`
   // attribute is what setSelected wrote and what selectedValue falls back to.
   const chosen = () => modeSel?.querySelector('option[selected]')?.value;
@@ -2026,6 +2017,51 @@ console.log('\ntest_debug_panel');
     ?.dispatchEvent(new window.Event('click', { bubbles: true }));
   await settle(600);
   check('the bug-report panel exists', /문제 신고/.test(document.body.innerHTML));
+  // §1-142: the cache chart and every chat's AI conversations lead the pane,
+  // and read when the pane is shown.
+  const infoPane = document.querySelector('.subpane.active');
+  const infoCards = [...(infoPane?.children || [])].map((c) => c.id);
+  check('정보 · 로그 starts with 캐시 기록 then AI 대화 목록', infoCards[0] === 'cache-card' && infoCards[1] === 'sessions-card', infoCards.join(','));
+  const cacheText = document.querySelector('#cache-card .cachelog')?.textContent || '';
+  check('showing the pane reads the cache history (rows, or none yet)',
+        /전체 캐시율|아직 기록된 턴이 없습니다/.test(cacheText) && !/읽지 못했습니다/.test(cacheText), cacheText.slice(0, 160));
+  const sessText = document.querySelector('#sessions-card')?.textContent || '';
+  check('showing the pane lists the AI conversations (rows, or none yet)',
+        /개 · 누르면|아직 AI 대화가 없습니다/.test(sessText) && !/읽지 못했습니다/.test(sessText), sessText.slice(0, 200));
+  // Paged 50 at a time, and a row deletes on a second press without opening.
+  {
+    const auth = { Authorization: 'Bearer ' + backend.token, 'Content-Type': 'application/json' };
+    const ws = await (await fetch(backend.url + '/workspace', { headers: auth })).json();
+    const ck = ws.workspaces?.[0]?.chats?.[0]?.chatKey;
+    const made = [];
+    for (let i = 0; i < 52; i++) {
+      const r = await (await fetch(backend.url + '/session', { method: 'POST', headers: auth,
+        body: JSON.stringify({ chatKey: ck, title: '목록 스모크 ' + i }) })).json();
+      made.push(r.sessionId);
+    }
+    const card = document.querySelector('#sessions-card');
+    const rows = () => card?.querySelectorAll('.sessrow') || [];
+    clickButton(card, '새로 읽기');
+    await settle(800);
+    const moreBtn = [...(card?.querySelectorAll('button') || [])].find((b) => /더 보기/.test(b.textContent || ''));
+    check('the list shows one page of 50, with 더 보기', rows().length === 50 && !!moreBtn && moreBtn.style.display !== 'none',
+          `${rows().length} rows`);
+    moreBtn?.dispatchEvent(new window.Event('click', { bubbles: true }));
+    await settle(800);
+    check('더 보기 appends the next page', rows().length >= 52 && moreBtn?.style.display === 'none', `${rows().length} rows`);
+    const n = rows().length;
+    const del = rows()[0]?.querySelector('.sessdel');
+    del?.dispatchEvent(new window.Event('click', { bubbles: true }));
+    check('the first press only arms the delete', /정말 삭제/.test(del?.textContent || '') && rows().length === n);
+    del?.dispatchEvent(new window.Event('click', { bubbles: true }));
+    await settle(600);
+    check('the second press deletes the row', rows().length === n - 1, `${rows().length} of ${n}`);
+    check('and says so', /삭제했습니다/.test(card?.textContent || ''));
+    check('settings stays open (deleting does not open the conversation)', !!document.querySelector('#sessions-card'));
+    for (const id of made) {
+      await fetch(backend.url + '/session/delete', { method: 'POST', headers: auth, body: JSON.stringify({ sessionId: id }) });
+    }
+  }
   check('it promises not to include secrets',
         /API 키나 토큰은 포함되지 않습니다/.test(document.body.innerHTML));
 

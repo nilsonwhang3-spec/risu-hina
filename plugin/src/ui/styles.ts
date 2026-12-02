@@ -1212,6 +1212,24 @@ button.exbtn:hover:not(:disabled) { border-color: #2563eb; filter: none; backgro
 .md-p { margin: 0 0 6px; }
 .md-p:last-child { margin-bottom: 0; }
 .md-tablewrap { overflow-x: auto; margin: 4px 0 8px; }
+/* 정보·로그 cards (§1-142): cache chart, every chat's AI conversations. */
+.cachehead { font-weight: 600; margin: 6px 0 2px; }
+.cachechartwrap { margin: 4px 0 8px; }
+.cachechart { display: block; width: 100%; height: auto; max-height: 220px; }
+.cachechart .cc-grid { stroke: rgba(128,128,128,.18); stroke-width: 1; }
+.cachechart .cc-base { stroke: rgba(128,128,128,.45); stroke-width: 1; }
+.cachechart .cc-axis { fill: currentColor; opacity: .6; font-size: 10px; }
+.cachechart .cc-bar { fill: #60a5fa; }
+.cachechart .cc-zero { fill: rgba(128,128,128,.55); }
+.cachechart .cc-hit { fill: transparent; }
+.cachechart .cc-col:hover .cc-hit { fill: rgba(128,128,128,.12); }
+.cachechart .cc-col:hover .cc-bar { fill: #93c5fd; }
+.cachechart .cc-avg { stroke: currentColor; opacity: .55; stroke-width: 1; stroke-dasharray: 4 3; }
+.cachechart .cc-avglab { fill: currentColor; opacity: .75; font-size: 10px; }
+.sesslist { max-height: 420px; overflow-y: auto; margin-top: 6px; }
+.sessrow.here { background: rgba(37,99,235,.08); }
+.sesshere { margin-left: 6px; font-size: 11px; padding: 0 5px; border-radius: 6px; border: 1px solid rgba(96,165,250,.5); color: #93c5fd; }
+#sessions-card input[type=search] { flex: 1; min-width: 0; }
 .cachehistory > summary { cursor: pointer; font-weight: 600; }
 .cachetable td { white-space: nowrap; }
 .cachetable td:nth-child(3) { max-width: 14em; overflow: hidden; text-overflow: ellipsis; }

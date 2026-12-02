@@ -50,6 +50,27 @@
 
 ## 0.15.41 (2026-10-11): §1-103~105 shared snapshots, image store, proposal progress, 새 대화, workspace speed, renamed bot folders
 
+## §1-142 (2026-12-02): 정보 · 로그 leads with 캐시 기록 (as a chart) and every chat's AI conversations
+
+- **Request (user):** 캐시 기록 was folded in 고급 설정 and not found — move it to the top of 정보 · 로그 and draw it as a
+  graph. And a card listing the AI conversations, a click opening one: someone could not find an earlier conversation
+  (the panel's 이전 대화 lists only the chat open now).
+- **Change (`ui/infocards.ts`):** 캐시 기록 card = turn-count picker (50/100/200/500), overall rate, an SVG bar per turn
+  (oldest left, height = cache rate, zero-cache turns a grey stub, dashed overall line, hover names the turn), one line
+  per model, the table folded under 턴별 표 보기. Removed from 고급 설정. AI 대화 목록 card = search (title · bot · chat ·
+  any user message) over `GET /sessions/all?q=&limit=&offset=` (`session.list_everywhere`: every chat, newest first,
+  with bot and chat names; the hidden MCP session left out; LIKE wildcards escaped), 50 a page with `hasMore` and a
+  더 보기 button (user: the list must be paginated). A click calls `AgentPanel.openSession`:
+  this chat's conversation opens as it is; another chat's is shown with the §1-100 carry question (여기서 이어가기 /
+  이 챗의 대화로 전환) via `state.pointCarry`, then settings closes. Both cards read on first sight of the pane
+  (`paneShown`), not when settings is built.
+- **삭제 (user):** each row has a two-press 삭제 → `POST /session/delete` (`session.delete`): the transcript (plan
+  included) and the session row go, and its saved tool results folder; queued proposals stay with the chat (their
+  `session_id` goes NULL by the FK) and the cost ledger keeps the spend. Refused: the MCP session, a turn still running
+  (409). Deleting the conversation the panel shows or offers to carry resets the panel.
+- **Test:** `tests/test_sessions_all.py` (gate: listing, search, paging, delete); plugin smoke checks the card order,
+  both read on showing, 50 + 더 보기, and the two-press delete. The open-on-click path is not driven by the smoke.
+
 ## §1-141 (2026-12-01): pydantic-ai 2.33.0 → 2.77.0 (openai 3.3.1 → 3.61.0)
 
 - **Why:** §1-140 (GHSA-4cj4-hgwf-4hc4 applies to Hina's stored-and-reloaded history).

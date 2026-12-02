@@ -19,6 +19,7 @@ import { copyToClipboard } from '../host';
 import { buildMcpCard } from './mcp-ui';
 import { buildStorageCleanup } from './storage-cleanup';
 import { v5UsageText, v5UsageTitle } from './v5usage';
+import { buildCacheCard, buildSessionsCard, paneShown } from './infocards';
 
 let aboutMount: HTMLElement | null = null;
 
@@ -96,7 +97,10 @@ export function renderSettingsTab(mount: HTMLElement): void {
     // Its own tab (§1-102, user): some people have hundreds of bots. Four
     // sections since §1-106: 봇·챗·모듈 · 스냅샷 · 이미지 · 임시파일.
     ['저장공간 정리', [buildStorageCleanup((refresh) => { refreshers.push(refresh); })]],
-    ['정보 · 로그', [buildCatalogCard(), buildDebugCard(), aboutMount]],
+    // §1-142: the cache history (moved from 고급 설정) and every chat's AI
+    // conversations on top - both were hard to find where they were.
+    ['정보 · 로그', [buildCacheCard(r => refreshers.push(r)), buildSessionsCard(r => refreshers.push(r)),
+      buildCatalogCard(), buildDebugCard(), aboutMount]],
   ];
 
   const bar = el('div', { class: 'subtabs' });
@@ -109,6 +113,8 @@ export function renderSettingsTab(mount: HTMLElement): void {
         other.pane.classList.toggle('active', j === i);
         other.btn.classList.toggle('active', j === i);
       }
+      // Cards that read on first sight (infocards.ts) load now.
+      paneShown(pane);
     });
     bar.appendChild(btn);
     body.appendChild(pane);

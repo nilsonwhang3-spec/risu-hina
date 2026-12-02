@@ -980,6 +980,23 @@ def h_sessions(arg: dict) -> dict:
     return {"sessions": session.list_all(_chat(arg))}
 
 
+def h_sessions_all(arg: dict) -> dict:
+    """Every chat's agent conversations, for 정보·로그 → AI 대화 목록."""
+    limit = max(1, min(500, int(arg.get("limit") or 50)))
+    rows = session.list_everywhere(str(arg.get("q") or ""), limit + 1, int(arg.get("offset") or 0))
+    return {"sessions": rows[:limit], "hasMore": len(rows) > limit}
+
+
+def h_session_delete(arg: dict) -> dict:
+    """Delete one AI conversation (정보·로그 → AI 대화 목록)."""
+    try:
+        return session.delete(str(arg.get("sessionId") or ""))
+    except LookupError as e:
+        raise ApiError(404, str(e))
+    except ValueError as e:
+        raise ApiError(409, str(e))
+
+
 def h_staged(arg: dict) -> dict:
     return {"staged": staging.pending(_chat(arg))}
 
@@ -3251,6 +3268,8 @@ ROUTES: dict[str, Handler] = {
     "GET /session": h_session_get,
     "POST /session/move": h_session_move,
     "GET /sessions": h_sessions,
+    "GET /sessions/all": h_sessions_all,
+    "POST /session/delete": h_session_delete,
     "GET /agent/plan": h_workplan_get,
     "POST /agent/plan": h_workplan,
     "GET /staged": h_staged,

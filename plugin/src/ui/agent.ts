@@ -476,6 +476,29 @@ export class AgentPanel {
     this.scroll();
   }
 
+  /**
+   * Show one conversation picked from 정보·로그 → AI 대화 목록. This chat's
+   * opens as it is; another chat's is shown with the carry question on top
+   * (여기서 이어가기 / 이 챗의 대화로 전환), the same as after a bot switch.
+   * Returns why it could not, or '' when it is on screen.
+   */
+  async openSession(sessionId: string, chatKey: string, label: string): Promise<string> {
+    if (this.busy) return '히나가 아직 작업 중입니다. 끝난 뒤 다시 눌러 주세요.';
+    if (!state.agentChatKey) return '지금 열린 봇·챗이 없습니다. 챗 탭에서 챗을 고른 뒤 다시 눌러 주세요.';
+    this.loaded = true;
+    if (chatKey === state.agentChatKey) {
+      this.pendingCarry = '';
+      this.carryDecided = true;
+      await this.render(sessionId);
+      return '';
+    }
+    state.pointCarry(sessionId, chatKey, label);
+    this.pendingCarry = '';
+    this.carryDecided = false;
+    await this.render();
+    return this.pendingCarry === sessionId ? '' : '그 대화를 읽지 못했습니다(메시지가 없거나 지워진 대화).';
+  }
+
   /** Move the shown conversation to this chat (session.move). */
   private async carryHere(): Promise<void> {
     const sid = this.pendingCarry;
