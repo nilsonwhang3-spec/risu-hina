@@ -14,7 +14,7 @@
 import { AgentPanel, type AgentPanelHooks } from './agent';
 import { state, type StagedEdit } from '../state';
 import { mcp } from '../mcp';
-import { addOnDecided } from './pendingpop';
+import { addOnDecided, setAutoToggle } from './pendingpop';
 
 let panel: AgentPanel | null = null;
 let panelContext = '';
@@ -36,6 +36,8 @@ export function agentPanel(): AgentPanel {
       onApplied: () => hooks.onApplied(),
       notice: (t, k) => hooks.notice(t, k),
     });
+    const p = panel;
+    setAutoToggle({ isOn: () => p.autoOn(), toggle: () => p.toggleAuto() });
   }
   return panel;
 }

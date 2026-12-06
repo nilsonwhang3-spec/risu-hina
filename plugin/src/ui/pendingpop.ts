@@ -58,6 +58,14 @@ const decidedListeners: (() => void)[] = [];
 export function addOnDecided(fn: () => void): void { decidedListeners.push(fn); }
 function onDecided(): void { for (const fn of decidedListeners) fn(); }
 
+/**
+ * The agent pane's Manual/Auto toggle, offered beside 전체 승인 so a user who
+ * keeps approving everything can switch without finding the header button.
+ * Registered by the pane (no import cycle); absent, the button is not drawn.
+ */
+let autoToggle: { isOn(): boolean; toggle(): void } | null = null;
+export function setAutoToggle(t: { isOn(): boolean; toggle(): void }): void { autoToggle = t; }
+
 export function openPendingPopover(anchor: HTMLElement): void {
   const body = el('div', { class: 'applypop pendingpop' });
   const close = popover(anchor, body);
@@ -121,6 +129,20 @@ export function openPendingPopover(anchor: HTMLElement): void {
     allYes.addEventListener('click', () => void runAll(true));
     allNo.addEventListener('click', () => void runAll(false));
     head.append(allYes, allNo);
+    if (autoToggle && state.agentChatKey && !autoToggle.isOn()) {
+      const auto = el('button', {
+        class: 'ghost tiny', text: 'Auto 모드 켜기',
+        title: '이 AI 대화의 제안을 앞으로 자동으로 승인하고, 턴이 끝나면 RisuAI 에 반영합니다 (이미지 생성 제외). 지금 대기 중인 이 대화의 제안도 승인합니다.',
+      }) as HTMLButtonElement;
+      auto.addEventListener('click', () => {
+        auto.disabled = true;
+        autoToggle?.toggle();
+        say('Auto 모드를 켰습니다 (이 대화만). 대기 중인 제안을 승인하는 중입니다…');
+        // The pane approves on its own clock; re-read once it has had a moment.
+        setTimeout(() => { onDecided(); void draw(); }, 1500);
+      });
+      head.append(auto);
+    }
 
     for (const a of items) {
       const yes = el('button', { class: 'primary tiny', text: a.byHost ? '승인·실행' : '승인' }) as HTMLButtonElement;

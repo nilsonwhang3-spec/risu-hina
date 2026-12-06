@@ -138,6 +138,15 @@ export class AgentPanel {
 
   constructor(private hooks: AgentPanelHooks) {
     this.log = el('div', { class: 'agentlog' });
+    // Only the reader's own scrolling moves the pin; content growing beneath
+    // a pinned reader is followed by scroll(), and the tray growing over the
+    // log (a card redrawn) is followed by the observer below.
+    this.log.addEventListener('scroll', () => {
+      this.pinned = this.log.scrollHeight - this.log.scrollTop - this.log.clientHeight < 48;
+    }, { passive: true });
+    try {
+      new ResizeObserver(() => { if (this.pinned) this.log.scrollTop = this.log.scrollHeight; }).observe(this.log);
+    } catch { /* old engines: scroll() still follows new content */ }
     this.stagedBox = el('div', { class: 'stagedbox' });
     this.actionBox = el('div', { class: 'stagedbox' });
     this.status = el('div', { class: 'hint grow' });
@@ -421,7 +430,7 @@ export class AgentPanel {
       this.setStaged(s.staged ?? []);
       void this.refreshActions();
       void this.refreshOutputs();
-      this.scroll();
+      this.scroll(true);
     } catch (e) {
       this.status.textContent = e instanceof Error ? e.message : String(e);
     }
@@ -473,7 +482,7 @@ export class AgentPanel {
     this.send.disabled = s.agentReady === false;
     this.status.textContent = '다른 챗의 대화';
     void this.refreshStaged();
-    this.scroll();
+    this.scroll(true);
   }
 
   /**
@@ -672,10 +681,19 @@ export class AgentPanel {
 
   /** Proposals that are not transcript edits - lorebook, memory, snapshots. */
   private async refreshActions(): Promise<void> {
+    const gen = ++this.actionsGen;
     try {
-      this.setActions(await state.actions());
+      const acts = await state.actions();
+      // A read that started before a decision and answered after a newer one
+      // redrew the approved row (the card "stayed" after 승인): only the
+      // newest read draws.
+      if (gen === this.actionsGen) this.setActions(acts);
     } catch { /* the panel already reports connection failure */ }
   }
+
+  /** Read counters: a queue answer older than the last one issued is dropped. */
+  private actionsGen = 0;
+  private stagedGen = 0;
 
   private setActions(items: PendingAction[]): void {
     if (this.destroyed) return;
@@ -817,7 +835,7 @@ export class AgentPanel {
   /** Auto chosen before the conversation had a session id; stored once it has one. */
   private static autoNext = false;
 
-  private autoOn(): boolean {
+  autoOn(): boolean {
     const sid = state.sessionId;
     return sid ? (AgentPanel.autoNext || AgentPanel.autoSet.has(sid)) : AgentPanel.autoNext;
   }
@@ -845,7 +863,7 @@ export class AgentPanel {
       : 'AI 제안을 하나씩 직접 승인합니다 — 눌러서 Auto 로';
   }
 
-  private toggleAuto(): void {
+  toggleAuto(): void {
     const on = !this.autoOn();
     this.setAuto(on);
     this.syncAuto();
@@ -1169,7 +1187,7 @@ export class AgentPanel {
       }
       return tracker;
     };
-    this.scroll();
+    this.scroll(true);
 
     // Permission prompts: while the turn runs, the backend may be waiting on
     // a shell / pip request. Poll and draw each once, with three answers -
@@ -1568,14 +1586,19 @@ export class AgentPanel {
     // The queues are read alongside the change summaries, not after them:
     // those emit, the title-row 승인 re-counts 300ms later, and a card drawn
     // after two more round trips came in behind the lit button.
+    const sGen = ++this.stagedGen;
+    const aGen = ++this.actionsGen;
     const [, staged, acts] = await Promise.all([
       Promise.all([state.refreshChanges(), state.refreshBotChanges()]),
       state.stagedEdits().catch(() => null),
       state.actions().catch(() => null),
     ]);
     try {
-      if (staged) this.setStaged(staged);
-      if (acts) this.setActions(acts);
+      // Several reads overlap in a turn (each proposing tool, the title-row
+      // 승인, the MCP poll); one that answers late must not bring back rows
+      // a newer read already saw decided.
+      if (staged && sGen === this.stagedGen) this.setStaged(staged);
+      if (acts && aGen === this.actionsGen) this.setActions(acts);
       await this.refreshOutputs();
     } catch { /* the turn already reported its own failure */ }
   }
@@ -1774,9 +1797,19 @@ export class AgentPanel {
     finally { this.modeButton.disabled = false; this.send.disabled = sendDisabled; }
   }
 
-  private scroll(): void {
+  /**
+   * Follow the bottom only while the reader is there. Every stream event used
+   * to jump to the end, so scrolling up to read during a long turn was undone
+   * a moment later; `force` is for a new turn and a freshly loaded log.
+   */
+  private scroll(force = false): void {
+    if (force) this.pinned = true;
+    if (!this.pinned) return;
     this.log.scrollTop = this.log.scrollHeight;
   }
+
+  /** The reader is at (or near) the bottom of the log. */
+  private pinned = true;
 }
 
 /**
