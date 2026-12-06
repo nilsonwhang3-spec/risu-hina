@@ -17,6 +17,7 @@ lookup per tool call and nothing else.
 """
 from __future__ import annotations
 
+import contextvars
 import json
 import time
 from typing import Any
@@ -24,6 +25,12 @@ from typing import Any
 from . import db, log
 
 _MEM: dict[str, dict] = {}
+# Tool calls of this run whose signature another endpoint minted
+# (session.drop_foreign_signatures): never re-attached from the store.
+# Gemini answers a replayed foreign signature with 400 "Corrupted thought
+# signature" (2026-12-05: history from the Vercel gateway sent to the
+# Gemini API directly).
+SKIP: contextvars.ContextVar[frozenset] = contextvars.ContextVar("hina_foreign_sigs", default=frozenset())
 _PRUNE_AFTER = 30 * 86400
 _pruned_at = 0.0
 
@@ -90,8 +97,14 @@ def attach(messages: Any) -> None:
     for m in messages:
         if not isinstance(m, dict) or m.get("role") != "assistant":
             continue
+        skip = SKIP.get()
         for tc in m.get("tool_calls") or []:
-            if not isinstance(tc, dict) or tc.get("extra_content"):
+            if not isinstance(tc, dict):
+                continue
+            if skip and str(tc.get("id") or "") in skip:
+                tc.pop("extra_content", None)
+                continue
+            if tc.get("extra_content"):
                 continue
             extra = lookup(str(tc.get("id") or ""))
             if extra:

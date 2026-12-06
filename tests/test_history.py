@@ -12,7 +12,7 @@ from pydantic_ai.messages import (  # noqa: E402
     UserPromptPart,
 )
 
-from app.session import drop_empty_replies, neutralise_thinking  # noqa: E402
+from app.session import drop_empty_replies, drop_foreign_signatures, neutralise_thinking  # noqa: E402
 
 fails = 0
 
@@ -115,6 +115,38 @@ check("and that nudge goes with the empty reply too",
       and [type(m).__name__ for m in clean] == ["ModelRequest", "ModelResponse"], str([type(m).__name__ for m in clean]))
 tool_retry = [ModelRequest(parts=[RetryPromptPart(content="bad args", tool_name="read_file", tool_call_id="c2")])]
 check("a tool's own retry prompt is kept", drop_empty_replies(tool_retry) == tool_retry)
+
+print("\ntest_foreign_signatures_dropped (2026-12-05: Vercel history -> Gemini API)")
+SIGX = {"extra_content": {"google": {"thought_signature": "vercel-minted"}}}
+
+
+class FakeGemini:
+    system = "openai"
+    base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
+
+
+hist = [
+    ModelRequest(parts=[UserPromptPart(content="hi")]),
+    ModelResponse(parts=[ToolCallPart(tool_name="read_card", args={}, tool_call_id="v1", provider_name="openai",
+                                      provider_details=dict(SIGX)),
+                         ToolCallPart(tool_name="list_lore", args={}, tool_call_id="v2")],
+                  provider_url="https://ai-gateway.vercel.sh/v1/"),
+    ModelRequest(parts=[ToolReturnPart(tool_name="read_card", content="x", tool_call_id="v1"),
+                        ToolReturnPart(tool_name="list_lore", content="y", tool_call_id="v2")]),
+    ModelResponse(parts=[ToolCallPart(tool_name="read_file", args={}, tool_call_id="g1", provider_name="openai",
+                                      provider_details=dict(SIGX))],
+                  provider_url="https://generativelanguage.googleapis.com/v1beta/openai/"),
+    ModelResponse(parts=[ToolCallPart(tool_name="old", args={}, tool_call_id="o1", provider_details=dict(SIGX))]),
+]
+out, foreign = drop_foreign_signatures(hist, FakeGemini())
+check("the gateway's calls are foreign", foreign == frozenset({"v1", "v2"}), str(foreign))
+check("their signature is stripped", out[1].parts[0].provider_details is None)
+check("the call itself stays", out[1].parts[0].tool_call_id == "v1" and out[1].parts[0].tool_name == "read_card")
+check("this endpoint's own signature stays", out[3] is hist[3])
+check("a response without provider_url is left alone", out[4] is hist[4])
+check("the input is not mutated", hist[1].parts[0].provider_details == SIGX)
+same, none = drop_foreign_signatures(hist, FakeChat())
+check("a model without base_url changes nothing", same is hist and not none)
 
 print()
 if fails:

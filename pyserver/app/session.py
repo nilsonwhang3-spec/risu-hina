@@ -44,7 +44,7 @@ from pydantic_ai import capture_run_messages
 from . import agent as agent_mod
 from . import modules as modmod
 from . import providers
-from . import config, db, log, permits, presets, pyexec, skills, staging, store, vision, workspace
+from . import config, db, log, permits, presets, pyexec, skills, staging, store, toolsigs, vision, workspace
 
 _agent_cache: dict[str, Any] = {}
 # mcpbridge.MCP_SESSION_TITLE, repeated so this module need not import it.
@@ -495,6 +495,54 @@ def neutralise_thinking(history: list, model: Any) -> list:
     return out
 
 
+def _host(url: Any) -> str:
+    from urllib.parse import urlsplit
+    try:
+        return (urlsplit(str(url or "")).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def drop_foreign_signatures(history: list, model: Any) -> tuple[list, frozenset]:
+    """Strip Gemini thought signatures another endpoint minted.
+
+    A signature is only valid where it was issued: a history from the Vercel
+    gateway replayed to the Gemini API directly is rejected with 400
+    "Corrupted thought signature" (INVALID_THOUGHT_SIGNATURE, 2026-12-05
+    report). A response whose provider_url host differs from the current
+    model's loses `extra_content` on its tool calls, and their ids are
+    returned so toolsigs.attach does not put the stored copy back. Gemini
+    checks signatures strictly only in the current turn, which the current
+    model writes, so earlier turns can go without. Responses with no
+    provider_url (older histories) are left alone.
+    """
+    from dataclasses import replace
+    here = _host(getattr(model, "base_url", None))
+    if not here:
+        return history, frozenset()
+    out = []
+    foreign: set[str] = set()
+    for m in history:
+        there = _host(getattr(m, "provider_url", None)) if isinstance(m, ModelResponse) else ""
+        if not there or there == here:
+            out.append(m)
+            continue
+        parts = []
+        changed = False
+        for p in m.parts:
+            if isinstance(p, ToolCallPart):
+                if p.tool_call_id:
+                    foreign.add(p.tool_call_id)
+                pd = p.provider_details or {}
+                if "extra_content" in pd:
+                    rest = {k: v for k, v in pd.items() if k != "extra_content"}
+                    p = replace(p, provider_details=rest or None)
+                    changed = True
+            parts.append(p)
+        out.append(replace(m, parts=parts) if changed else m)
+    return out, frozenset(foreign)
+
+
 # The screens the plugin may report. Anything else is treated as unknown - an
 # older plugin, not an error. The studio is the third screen (agent.screen_gate);
 # the persona tab is the fourth (it owns no proposal kind; agent.PERSONA_KINDS
@@ -715,6 +763,8 @@ async def run(session_id: str, prompt: str, mode: str = "", persona: str = "", *
         # Older turns are summarised once the history is past its budget.
         history = _history(session_id)
         history = neutralise_thinking(history, ag.model)
+        history, foreign = drop_foreign_signatures(history, ag.model)
+        toolsigs.SKIP.set(foreign)
         from . import continuity
         deps.continuity_parts = continuity.build(session_id, crow["char_key"], history)
         captured = capture_stack.enter_context(capture_run_messages())

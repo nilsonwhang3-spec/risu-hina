@@ -90,6 +90,20 @@ toolsigs.attach(None)
 toolsigs.attach([{"role": "assistant"}])
 check("odd inputs are tolerated", True)
 
+print("test_foreign_ids_are_not_reattached")
+messages = [
+    {"role": "assistant", "tool_calls": [
+        {"id": "call_1", "type": "function", "function": {"name": "a", "arguments": "{}"}},
+        {"id": "call_f", "type": "function", "function": {"name": "b", "arguments": "{}"}, "extra_content": SIG}]},
+]
+tok = toolsigs.SKIP.set(frozenset({"call_1", "call_f"}))
+try:
+    toolsigs.attach(messages)
+finally:
+    toolsigs.SKIP.reset(tok)
+check("a foreign call gets nothing from the store", "extra_content" not in messages[0]["tool_calls"][0])
+check("a foreign signature already on the call is removed", "extra_content" not in messages[0]["tool_calls"][1])
+
 print("test_persists_across_memory")
 toolsigs._MEM.clear()
 check("the store answers after the cache is gone", toolsigs.lookup("call_1") == SIG)
