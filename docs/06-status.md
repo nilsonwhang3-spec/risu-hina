@@ -1,4 +1,39 @@
-# 06. Implementation status — as of 2026-12-02 (v0.15.66, Risu Hina)
+# 06. Implementation status — as of 2026-12-06 (v0.15.67, Risu Hina)
+
+## 0.15.67 (2026-12-06): §1-143 approved proposal cards no longer come back, the AI chat keeps the reader's scroll, Auto 모드 from the 승인 popover; §1-144 a Gemini thought signature from another endpoint is not replayed
+
+## §1-143 (2026-12-06): approved cards leave, the log stops jumping, Auto from the 승인 popover
+
+- **Report (user):** after approving an AI proposal its card stayed in the conversation; as they piled up during
+  follow-up work the conversation could not be seen, and the scroll kept resetting. Request: an Auto 모드 button next
+  to 전체 승인 in the title-row 승인 popover.
+- **Cause 1 (cards):** several queue reads overlap during a turn (every proposing tool's result, the title-row 승인's
+  decided hook, the MCP poll, the row's own re-read). Each redraws the tray with whatever it got, so a read that started
+  before an approval and answered after a newer one put the approved rows back, and they stayed until the next read.
+- **Change 1 (`ui/agent.ts`):** `refreshStaged` / `refreshActions` number their reads (`stagedGen`, `actionsGen`); only
+  the newest issued read draws.
+- **Cause 2 (scroll):** `scroll()` jumped to the bottom on every stream event (tool, thinking, text), so scrolling up to
+  read during a turn was undone within a second.
+- **Change 2:** the log follows the bottom only while the reader is within 48px of it (a scroll listener sets
+  `pinned`); a new turn and a loaded conversation force it; a ResizeObserver keeps a pinned log at the bottom when the
+  tray grows over it.
+- **Change 3 (`ui/pendingpop.ts`):** `Auto 모드 켜기` beside 전체 승인 / 전체 거절 while this conversation is Manual. It is the
+  agent pane's own toggle (`setAutoToggle`, registered by `agentpane.ts`), so it turns on Auto for the open AI
+  conversation only and approves what waits there; the popover re-reads 1.5s later.
+- **Test:** tsc, plugin smoke, agent_planning_ui, agent_stream_outcome. The race and the scroll were not driven by a test;
+  not measured in a live panel.
+
+## §1-144 (2026-12-05): a thought signature another endpoint minted is not sent to Gemini
+
+- **Report:** a conversation started through the Vercel AI gateway and continued on the Gemini API directly failed with
+  400 "Corrupted thought signature" (INVALID_THOUGHT_SIGNATURE).
+- **Cause:** a Gemini thought signature is only valid where it was issued; the history (and `toolsigs`' stored copy)
+  replayed the gateway's signatures to the other endpoint.
+- **Change:** `session.drop_foreign_signatures` strips `extra_content` from tool calls of responses whose `provider_url`
+  host differs from the current model's `base_url` host and returns their ids; `toolsigs.SKIP` (a ContextVar) keeps
+  `toolsigs.attach` from putting the stored copy back and removes one already on such a call. Responses without
+  `provider_url` (older histories) are left alone.
+- **Test:** `tests/test_history.py`, `tests/test_toolsigs.py` (gate). Not measured against a live Gemini endpoint.
 
 ## 0.15.66 (2026-12-02): §1-141 pydantic-ai 2.33 → 2.77 (GHSA-4cj4-hgwf-4hc4); §1-142 정보 · 로그 leads with the 캐시 기록 chart and every chat's AI conversations (paged, open, delete)
 

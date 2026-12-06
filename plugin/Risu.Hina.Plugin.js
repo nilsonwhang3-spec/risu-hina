@@ -1,7 +1,7 @@
 //@name risu-hina
-//@display-name Risu Hina v0.15.66
+//@display-name Risu Hina v0.15.67
 //@api 3.0
-//@version 0.15.66
+//@version 0.15.67
 //@update-url https://raw.githubusercontent.com/nilsonwhang3-spec/risu-hina/master/plugin/Risu.Hina.Plugin.js
 //@author Risu Hina
 
@@ -284,7 +284,7 @@
           this.tokenSafe = true;
           this.lastHealth = body;
           this.probeInfo = "";
-          this.gate = versionGate("0.15.66", String(body.version || ""));
+          this.gate = versionGate("0.15.67", String(body.version || ""));
           return body;
         }
         /** Why ordinary calls are refused right now (version mismatch), or ''. */
@@ -6715,6 +6715,10 @@ name: ${nm}
   function onDecided() {
     for (const fn of decidedListeners) fn();
   }
+  var autoToggle = null;
+  function setAutoToggle(t) {
+    autoToggle = t;
+  }
   function openPendingPopover(anchor) {
     const body = el("div", { class: "applypop pendingpop" });
     const close = popover(anchor, body);
@@ -6777,6 +6781,23 @@ name: ${nm}
       allYes.addEventListener("click", () => void runAll(true));
       allNo.addEventListener("click", () => void runAll(false));
       head.append(allYes, allNo);
+      if (autoToggle && state.agentChatKey && !autoToggle.isOn()) {
+        const auto = el("button", {
+          class: "ghost tiny",
+          text: "Auto \uBAA8\uB4DC \uCF1C\uAE30",
+          title: "\uC774 AI \uB300\uD654\uC758 \uC81C\uC548\uC744 \uC55E\uC73C\uB85C \uC790\uB3D9\uC73C\uB85C \uC2B9\uC778\uD558\uACE0, \uD134\uC774 \uB05D\uB098\uBA74 RisuAI \uC5D0 \uBC18\uC601\uD569\uB2C8\uB2E4 (\uC774\uBBF8\uC9C0 \uC0DD\uC131 \uC81C\uC678). \uC9C0\uAE08 \uB300\uAE30 \uC911\uC778 \uC774 \uB300\uD654\uC758 \uC81C\uC548\uB3C4 \uC2B9\uC778\uD569\uB2C8\uB2E4."
+        });
+        auto.addEventListener("click", () => {
+          auto.disabled = true;
+          autoToggle?.toggle();
+          say("Auto \uBAA8\uB4DC\uB97C \uCF30\uC2B5\uB2C8\uB2E4 (\uC774 \uB300\uD654\uB9CC). \uB300\uAE30 \uC911\uC778 \uC81C\uC548\uC744 \uC2B9\uC778\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026");
+          setTimeout(() => {
+            onDecided();
+            void draw2();
+          }, 1500);
+        });
+        head.append(auto);
+      }
       for (const a of items5) {
         const yes = el("button", { class: "primary tiny", text: a.byHost ? "\uC2B9\uC778\xB7\uC2E4\uD589" : "\uC2B9\uC778" });
         const no = el("button", { class: "ghost tiny", text: "\uAC70\uC808" });
@@ -10501,6 +10522,15 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     constructor(hooks2) {
       this.hooks = hooks2;
       this.log = el("div", { class: "agentlog" });
+      this.log.addEventListener("scroll", () => {
+        this.pinned = this.log.scrollHeight - this.log.scrollTop - this.log.clientHeight < 48;
+      }, { passive: true });
+      try {
+        new ResizeObserver(() => {
+          if (this.pinned) this.log.scrollTop = this.log.scrollHeight;
+        }).observe(this.log);
+      } catch {
+      }
       this.stagedBox = el("div", { class: "stagedbox" });
       this.actionBox = el("div", { class: "stagedbox" });
       this.status = el("div", { class: "hint grow" });
@@ -10785,7 +10815,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         this.setStaged(s2.staged ?? []);
         void this.refreshActions();
         void this.refreshOutputs();
-        this.scroll();
+        this.scroll(true);
       } catch (e) {
         this.status.textContent = e instanceof Error ? e.message : String(e);
       }
@@ -10835,7 +10865,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       this.send.disabled = s2.agentReady === false;
       this.status.textContent = "\uB2E4\uB978 \uCC57\uC758 \uB300\uD654";
       void this.refreshStaged();
-      this.scroll();
+      this.scroll(true);
     }
     /**
      * Show one conversation picked from 정보·로그 → AI 대화 목록. This chat's
@@ -11013,11 +11043,16 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     }
     /** Proposals that are not transcript edits - lorebook, memory, snapshots. */
     async refreshActions() {
+      const gen2 = ++this.actionsGen;
       try {
-        this.setActions(await state.actions());
+        const acts = await state.actions();
+        if (gen2 === this.actionsGen) this.setActions(acts);
       } catch {
       }
     }
+    /** Read counters: a queue answer older than the last one issued is dropped. */
+    actionsGen = 0;
+    stagedGen = 0;
     setActions(items5) {
       if (this.destroyed) return;
       clear(this.actionBox);
@@ -11431,7 +11466,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         }
         return tracker;
       };
-      this.scroll();
+      this.scroll(true);
       const shown = /* @__PURE__ */ new Set();
       const askPermit = (p) => {
         const card2 = el("div", { class: "permit" });
@@ -11792,14 +11827,16 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     }
     async refreshStaged() {
       if (this.destroyed) return;
+      const sGen = ++this.stagedGen;
+      const aGen = ++this.actionsGen;
       const [, staged, acts] = await Promise.all([
         Promise.all([state.refreshChanges(), state.refreshBotChanges()]),
         state.stagedEdits().catch(() => null),
         state.actions().catch(() => null)
       ]);
       try {
-        if (staged) this.setStaged(staged);
-        if (acts) this.setActions(acts);
+        if (staged && sGen === this.stagedGen) this.setStaged(staged);
+        if (acts && aGen === this.actionsGen) this.setActions(acts);
         await this.refreshOutputs();
       } catch {
       }
@@ -12003,9 +12040,18 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         this.send.disabled = sendDisabled;
       }
     }
-    scroll() {
+    /**
+     * Follow the bottom only while the reader is there. Every stream event used
+     * to jump to the end, so scrolling up to read during a long turn was undone
+     * a moment later; `force` is for a new turn and a freshly loaded log.
+     */
+    scroll(force = false) {
+      if (force) this.pinned = true;
+      if (!this.pinned) return;
       this.log.scrollTop = this.log.scrollHeight;
     }
+    /** The reader is at (or near) the bottom of the log. */
+    pinned = true;
   };
   var TraceTracker = class {
     constructor(mount2) {
@@ -12082,6 +12128,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         onApplied: () => hooks.onApplied(),
         notice: (t, k) => hooks.notice(t, k)
       });
+      const p = panel;
+      setAutoToggle({ isOn: () => p.autoOn(), toggle: () => p.toggleAuto() });
     }
     return panel;
   }
@@ -19067,7 +19115,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       diag = null;
     }
     const backend = diag ? `v${String(diag["version"] ?? "?")}` : `\uC5F0\uACB0 \uC548 \uB428 (${state.connectError || "\uC751\uB2F5 \uC5C6\uC74C"})`;
-    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.15.66"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
+    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.15.67"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
     const health = state.health ?? {};
     lines.push("\uD658\uACBD: " + [
       `RisuAI ${transport.hostPlatform || "?"}`,
@@ -19191,10 +19239,10 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           return;
         }
         if (!r.newer) {
-          const mismatch = r.current !== "0.15.66";
+          const mismatch = r.current !== "0.15.67";
           const ahead = r.ahead ?? (!!r.latest && r.latest !== r.current);
           say(
-            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.66"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
+            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.67"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
             mismatch || ahead ? "" : "ok"
           );
           return;
@@ -19287,7 +19335,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const server = await state.diagnostics();
         const report = {
           plugin: {
-            version: "0.15.66",
+            version: "0.15.67",
             platform: transport.hostPlatform,
             route: transport.routeKind,
             tokenAttached: transport.tokenAttached,
@@ -21094,7 +21142,7 @@ ${t.title || "\u2014"}
       el("pre", {
         class: "mono",
         text: [
-          `\uD50C\uB7EC\uADF8\uC778   v${"0.15.66"}`,
+          `\uD50C\uB7EC\uADF8\uC778   v${"0.15.67"}`,
           `\uBC31\uC5D4\uB4DC     ${h ? "v" + h.version : "\uBBF8\uC5F0\uACB0"}`,
           `\uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 ${h?.workspaces ?? "?"}\uAC1C`
         ].join("\n")
@@ -29208,14 +29256,14 @@ ${negative.value.trim()}
       if (reconnectTimer) healthEl.appendChild(el("span", { class: "hint", text: "\uC7AC\uC2DC\uB3C4 \uC911" }));
     } else if (transport.versionGate) {
       healthEl.className = "status bad";
-      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.66"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
+      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.67"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
       const go = el("button", { class: "primary tiny", text: transport.versionGate.includes("\uBC31\uC5D4\uB4DC\uB97C \uC5C5\uB370\uC774\uD2B8") ? "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8\uB85C" : "\uC548\uB0B4 \uBCF4\uAE30" });
       go.addEventListener("click", () => setTab("settings"));
       healthEl.appendChild(go);
       healthEl.title = transport.versionGate;
     } else {
       healthEl.appendChild(el("span", { class: "hint", text: `\uBC31\uC5D4\uB4DC v${h.version}` }));
-      const behind = backendBehind("0.15.66", h.version, h.installKind);
+      const behind = backendBehind("0.15.67", h.version, h.installKind);
       if (behind) {
         const b = el("button", { class: "ghost tiny behindchip", text: "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694", title: behind });
         b.addEventListener("click", () => {
@@ -29316,7 +29364,7 @@ ${negative.value.trim()}
     document.body.appendChild(el("div", { class: "wrap" }, [
       el("header", {}, [
         el("h1", { html: ICON.app + "<span>Risu Hina</span>" }),
-        el("span", { class: "dim", text: "v0.15.66" }),
+        el("span", { class: "dim", text: "v0.15.67" }),
         healthEl,
         el("span", { class: "spacer" }),
         // 승인 / 반영 for the whole bot, from every tab (§1-76).
@@ -29678,6 +29726,6 @@ ${negative.value.trim()}
       });
     } catch {
     }
-    console.log(`[risu-hina] v${"0.15.66"} loaded`);
+    console.log(`[risu-hina] v${"0.15.67"} loaded`);
   })();
 })();
