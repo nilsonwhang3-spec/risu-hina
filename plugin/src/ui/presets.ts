@@ -1233,7 +1233,7 @@ export function openCatalogPicker(anchor: HTMLElement, onPick: (m: CatalogModel,
   const input = el('input', { placeholder: '프로바이더나 모델 이름 (예: gemini, anthropic, gpt-5)' }) as HTMLInputElement;
   const list = el('div', { class: 'cataloglist' });
   const body = el('div', { class: 'applypop catalogpop' }, [el('div', { class: 'row' }, [input]), list]);
-  const close = popover(anchor, body);
+  const close = popover(anchor, body, { maxWidth: 546 });
   let timer: ReturnType<typeof setTimeout> | null = null;
   const run = async () => {
     const q = input.value.trim();

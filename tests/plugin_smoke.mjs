@@ -184,6 +184,7 @@ function makeHost(backendUrl, token) {
         if (opts.interceptor === 'openai_streaming') {
           throw new Error('openai_streaming takes the buffering WS path');
         }
+        if (fetchHook) { const r = await fetchHook(url, opts); if (r) return r; }
         return await fetch(url, { method: opts.method || 'GET', headers: opts.headers, body: opts.body });
       },
       async getCurrentCharacterIndex() { calls.push('getCurrentCharacterIndex'); return selectedChar; },
@@ -253,8 +254,13 @@ function makeHost(backendUrl, token) {
     personas,
     modules,
     selectPersona(i) { selectedPersona = i; },
+    storage,
   };
 }
+
+// Phase 0 token migration: lets a test fake /health's auth field and
+// /auth/claim (the backend half lives in pyserver, built separately).
+let fetchHook = null;
 
 const registered = [];
 let unload = null;
@@ -267,6 +273,12 @@ function installDom() {
   );
   globalThis.window = window;
   globalThis.document = document;
+  globalThis.Event = window.Event;
+  // linkedom emits focus events but does not track document.activeElement.
+  document.addEventListener('focus', (event) => { document.activeElement = event.target; }, true);
+  document.addEventListener('blur', (event) => {
+    if (document.activeElement === event.target) document.activeElement = document.body;
+  }, true);
   globalThis.Node = window.Node;
   globalThis.HTMLElement = window.HTMLElement;
   globalThis.MutationObserver = window.MutationObserver;
@@ -3660,99 +3672,135 @@ console.log('\ntest_mcp_switch');
   const mcpStatus = async () => (await fetch(backend.url + '/mcp/status', {
     method: 'POST', headers: { Authorization: 'Bearer ' + backend.token, 'Content-Type': 'application/json' }, body: '{}',
   })).json();
-  const openAdvanced = async () => {
-    document.getElementById('open-settings')?.dispatchEvent(new window.Event('click', { bubbles: true }));
-    await settle(300);
-    clickButton(document, '고급 기능');
-    await settle(1500);
+  const click = async (node, ms = 400) => {
+    node?.dispatchEvent(new window.Event('click', { bubbles: true }));
+    await settle(ms);
   };
-  const closeSettings = async () => {
-    document.getElementById('open-settings')?.dispatchEvent(new window.Event('click', { bubbles: true }));
-    await settle(300);
-  };
-  clickById(document, 'tab-chats');
-  await settle(600);
-  if (!backend.mcpSeeded) {
-    console.log('  (no cached add-on - run tests/test_mcp.py once to cover the switch)');
-    const hidden = document.querySelector('header .mcpswitch');
-    check('no visible MCP switch without the add-on', !!hidden && hidden.style.display === 'none');
-    await openAdvanced();
-    check('advanced tab offers the install', !!findButton(document, 'MCP 설치'));
-    await closeSettings();
-  } else {
-    const sw = document.querySelector('header .mcpswitch');
-    const reloadBtn = sw?.nextElementSibling;
-    check('MCP switch sits in the title row, left of reload',
-          !!sw && sw.style.display !== 'none' && /MCP 연결/.test(sw.textContent || '')
-          && !!reloadBtn && /다시 읽어/.test(reloadBtn.title || ''),
-          (sw?.outerHTML || '(none)').slice(0, 160));
-    check('no MCP switch left on the picker', !document.querySelector('.botcard .mcpswitch'));
-    sw?.dispatchEvent(new window.Event('click', { bubbles: true }));
-    await settle(900);
-    let st = await mcpStatus();
-    check('the switch activates the bridge with this chat',
-          st.bridge?.active === true && !!st.bridge?.context?.chatKey && st.bridge?.polling === true,
-          JSON.stringify(st.bridge).slice(0, 300));
-    check('the switch shows on (sparkle class) while connected',
-          sw?.classList.contains('on') === true && /MCP 연결됨/.test(sw?.textContent || ''),
-          (sw?.className || '') + ' ' + (sw?.textContent || ''));
-    // A backend restart loses the switch; the panel that still has it on
-    // switches it back on by itself instead of silently dropping out.
-    await fetch(backend.url + '/mcp/bridge/deactivate', {
-      method: 'POST', headers: { Authorization: 'Bearer ' + backend.token, 'Content-Type': 'application/json' }, body: '{}',
-    });
-    await settle(2500);
-    st = await mcpStatus();
-    check('after the backend loses the switch, the open panel turns it back on',
-          st.bridge?.active === true && sw?.classList.contains('on') === true, JSON.stringify(st.bridge).slice(0, 200));
-    // Visible from every tab, not just the picker.
-    await openAdvanced();
-    check('the on-switch stays visible on other tabs', sw?.isConnected && sw.style.display !== 'none');
-    await closeSettings();
-    await openAdvanced();
-    check('advanced tab shows the claude mcp add command',
-          /claude mcp add -s user --transport http risu-hina .*\/mcp/.test(document.body.textContent || ''),
-          (document.querySelector('.mcpcmd')?.textContent || '(no command box)').slice(0, 160));
-    check('advanced tab shows the codex mcp add command (token by env var)',
-          /codex mcp add risu-hina --url .*\/mcp --bearer-token-env-var RISUHINA_MCP_TOKEN/.test(
-            document.querySelector('.mcpcodex')?.textContent || ''),
-          (document.querySelector('.mcpcodex')?.textContent || '(no codex box)').slice(0, 160));
-    check('the card says a loopback address only works on the backend PC',
-          /같은 PC에서만/.test(document.body.textContent || '') && /cloudflared/.test(document.body.textContent || ''));
-    check('the smoke backend URL (127.0.0.1) is flagged as local',
-          /PC 자신입니다/.test(document.querySelector('.hint.warn')?.textContent || ''),
-          (document.querySelector('.hint.warn')?.textContent || '(no warning)').slice(0, 120));
-    check('the command hides the token until copied', !/hmcp_/.test(document.querySelector('.mcpcmd')?.textContent || 'x'));
-    {
-      const ag = document.querySelector('.mcpantigravity')?.textContent || '';
-      let entry = null;
-      try { entry = JSON.parse(ag)?.mcpServers?.['risu-hina']; } catch { /* not JSON */ }
-      check('advanced tab shows the Antigravity mcp_config.json entry (serverUrl + Bearer header)',
-            /\/mcp$/.test(entry?.serverUrl || '') && /^Bearer /.test(entry?.headers?.Authorization || '')
-              && !/hmcp_/.test(ag), ag.slice(0, 200) || '(no antigravity box)');
+  const reply = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  // Faked in the Phase 2 shape, so this machine's Tailscale does not decide the
+  // result. The install is faked too: a click must never run a real pip.
+  fetchHook = async (url) => {
+    const path = new URL(url).pathname;
+    if (path === '/mcp/reach') {
+      return reply({
+        tailscale: { cli: true, running: true, dnsName: 'node.example.ts.net.', ips: ['100.64.0.1'], serve: { proxiesPort: true } },
+        bind: { host: '127.0.0.1', port: backend.port }, docker: false,
+        candidates: [`http://127.0.0.1:${backend.port}/mcp`],
+      });
     }
-    await closeSettings();
+    if (path === '/mcp/install') return reply({ started: false, reason: 'smoke: no install' });
+    return null;
+  };
+  const modalBox = () => document.querySelector('.modalbox');
+  const inModal = (text) => [...(modalBox()?.querySelectorAll('button') || [])].find((b) => (b.textContent || '').includes(text));
+  const closeModal = () => click([...(modalBox()?.querySelectorAll('button') || [])].find((b) => b.title === '닫기'), 900);
+  const openMcpTab = async () => {
+    await click(document.getElementById('open-settings'), 300);
+    await click([...document.querySelectorAll('.subtab')].find((b) => (b.textContent || '').trim() === 'MCP 연결'), 1500);
+  };
+  const closeSettings = () => click(document.getElementById('open-settings'), 300);
+  try {
     clickById(document, 'tab-chats');
-    await settle(400);
-    sw?.dispatchEvent(new window.Event('click', { bubbles: true }));
-    await settle(800);
-    st = await mcpStatus();
-    check('switching off ends the lease', st.bridge?.active === false, JSON.stringify(st.bridge).slice(0, 200));
-    check('the switch drops its sparkle when off', sw?.classList.contains('on') === false && /MCP 연결$/.test((sw?.textContent || '').trim()));
-    // X hides the iframe but the script keeps running: closing must switch MCP off.
-    sw?.dispatchEvent(new window.Event('click', { bubbles: true }));
     await settle(900);
-    st = await mcpStatus();
-    check('switched on again before closing', st.bridge?.active === true, JSON.stringify(st.bridge).slice(0, 160));
-    const hideCalls = host.calls.filter((c) => c === 'hideContainer').length;
-    [...document.querySelectorAll('header button')].find((b) => b.title === '닫기')
-      ?.dispatchEvent(new window.Event('click', { bubbles: true }));
-    await settle(1200);
-    st = await mcpStatus();
-    check('X (닫기) switches MCP off', st.bridge?.active === false && sw?.classList.contains('on') === false,
-          JSON.stringify(st.bridge).slice(0, 160));
-    check('and still closes the panel', host.calls.filter((c) => c === 'hideContainer').length > hideCalls,
-          host.calls.slice(-5).join(','));
+    const sw = document.querySelector('header .mcpswitch');
+    const group = sw?.closest('.mcpgroup');
+    const more = group?.querySelector('.mcpmore');
+    const reloadBtn = group?.nextElementSibling;
+    check('MCP switch sits in the title row, left of reload, before the setup too',
+          !!sw && sw.style.display !== 'none' && /MCP/.test(sw.textContent || '')
+          && !!reloadBtn && /다시 읽어/.test(reloadBtn.title || ''),
+          (group?.outerHTML || '(none)').slice(0, 200));
+    check('no MCP switch left on the picker', !document.querySelector('.botcard .mcpswitch'));
+    check('no split ▾ before the setup is done', more?.style.display === 'none');
+    await openMcpTab();
+    const tabs = [...document.querySelectorAll('.subtab')].map((b) => (b.textContent || '').trim());
+    check('MCP 연결 is the second settings tab', tabs[1] === 'MCP 연결' && !tabs.includes('고급 기능'), tabs.join(','));
+    await closeSettings();
+
+    await click(sw, 1500);
+    check('before the setup, the switch opens the wizard', /MCP 연결 설정/.test(modalBox()?.textContent || ''),
+          (modalBox()?.textContent || '(no modal)').slice(0, 160));
+    if (!backend.mcpSeeded) {
+      console.log('  (no cached add-on - run tests/test_mcp.py once to cover the switch)');
+      await closeModal();
+      check('the header switch is still shown', sw?.style.display !== 'none');
+    } else {
+      // Installed, no address yet: the wizard starts on the route step.
+      check('the Phase 2 reach reply drives the suggested address',
+            /https:\/\/node\.example\.ts\.net\/mcp/.test(modalBox()?.textContent || ''),
+            (modalBox()?.textContent || '').slice(0, 300));
+      check('an existing Tailscale Serve is said', /이미 이 백엔드로 연결돼/.test(modalBox()?.textContent || ''));
+      await click(inModal('127.0.0.1 (이 PC)'));
+      await click(inModal('다음: 클라이언트'));
+      const snippet = () => modalBox()?.querySelector('.mcpcmd')?.textContent || '';
+      check('wizard shows the claude mcp add command, token masked',
+            /claude mcp add -s user --transport http risu-hina .*\/mcp/.test(snippet()) && !/hmcp_/.test(snippet()), snippet());
+      await click(inModal('Codex'));
+      check('wizard shows the codex mcp add command (token by env var)',
+            /codex mcp add risu-hina --url .*\/mcp --bearer-token-env-var RISUHINA_MCP_TOKEN/.test(snippet())
+              && !/hmcp_/.test(snippet()), snippet());
+      await click(inModal('Antigravity'));
+      let entry = null;
+      try { entry = JSON.parse(snippet())?.mcpServers?.['risu-hina']; } catch { /* not JSON */ }
+      check('wizard shows the Antigravity entry (serverUrl + Bearer header)',
+            /\/mcp$/.test(entry?.serverUrl || '') && /^Bearer /.test(entry?.headers?.Authorization || '')
+              && !/hmcp_/.test(snippet()), snippet().slice(0, 200));
+      await click(inModal('Claude Code'));
+      await closeModal();
+      check('the chosen address is stored', host.storage.get('mcpUrl') === `${backend.url}/mcp`, String(host.storage.get('mcpUrl')));
+      check('ready: a split button, off', /MCP 연결$/.test((sw?.textContent || '').trim())
+            && more?.style.display !== 'none' && sw?.getAttribute('aria-pressed') === 'false',
+            (group?.outerHTML || '').slice(0, 300));
+
+      await click(more, 900);
+      const pop = () => document.querySelector('.popover .mcppop');
+      check('▾ opens the popover', !!pop() && !!findButton(pop(), '설정 복사') && !!findButton(pop(), '주소 복사'));
+      await click(more, 900);
+      check('▾ again closes it', !pop());
+
+      await click(sw, 900);
+      let st = await mcpStatus();
+      check('the switch activates the bridge with this chat',
+            st.bridge?.active === true && !!st.bridge?.context?.chatKey && st.bridge?.polling === true,
+            JSON.stringify(st.bridge).slice(0, 300));
+      check('the switch shows on while switched on',
+            sw?.classList.contains('on') === true && sw?.getAttribute('aria-pressed') === 'true',
+            (sw?.className || '') + ' ' + (sw?.textContent || ''));
+      // A backend restart loses the switch; the panel that still has it on
+      // switches it back on by itself instead of silently dropping out.
+      await fetch(backend.url + '/mcp/bridge/deactivate', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + backend.token, 'Content-Type': 'application/json' }, body: '{}',
+      });
+      await settle(2500);
+      st = await mcpStatus();
+      check('after the backend loses the switch, the open panel turns it back on',
+            st.bridge?.active === true && sw?.classList.contains('on') === true, JSON.stringify(st.bridge).slice(0, 200));
+      // Visible from every tab, not just the picker.
+      await openMcpTab();
+      check('the on-switch stays visible on other tabs', sw?.isConnected && sw.style.display !== 'none');
+      check('the card says a loopback address only works on the backend PC',
+            /같은 PC 에 있을 때만/.test(document.body.textContent || ''));
+      await closeSettings();
+      clickById(document, 'tab-chats');
+      await settle(400);
+      await click(sw, 800);
+      st = await mcpStatus();
+      check('switching off ends the lease', st.bridge?.active === false, JSON.stringify(st.bridge).slice(0, 200));
+      check('the switch shows off again', sw?.classList.contains('on') === false && sw?.getAttribute('aria-pressed') === 'false');
+      // X hides the iframe but the script keeps running: closing must switch MCP off.
+      await click(sw, 900);
+      st = await mcpStatus();
+      check('switched on again before closing', st.bridge?.active === true, JSON.stringify(st.bridge).slice(0, 160));
+      const hideCalls = host.calls.filter((c) => c === 'hideContainer').length;
+      await click([...document.querySelectorAll('header button')].find((b) => b.title === '닫기'), 1200);
+      st = await mcpStatus();
+      check('X (닫기) switches MCP off', st.bridge?.active === false && sw?.classList.contains('on') === false,
+            JSON.stringify(st.bridge).slice(0, 160));
+      check('and still closes the panel', host.calls.filter((c) => c === 'hideContainer').length > hideCalls,
+            host.calls.slice(-5).join(','));
+    }
+  } finally {
+    fetchHook = null;
   }
 }
 
@@ -4154,6 +4202,63 @@ console.log('\ntest_bug_report');
   document.querySelector('.modalback .modalhead .iconbtn')?.dispatchEvent(new window.Event('click', { bubbles: true }));
   n.remove();
   await settle(50);
+}
+
+console.log('\ntest_token_claim');
+{
+  const realToken = host.storage.get('backend').token;
+  const claims = [];
+  let claimable = true;
+  fetchHook = async (url, opts) => {
+    const path = new URL(url).pathname;
+    if (path === '/auth/claim') {
+      claims.push(opts.headers?.Authorization || '');
+      return new Response(JSON.stringify({ token: realToken }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (path === '/health') {
+      const r = await fetch(url, { method: opts.method || 'GET', headers: opts.headers, body: opts.body });
+      const b = await r.json();
+      b.tokenRequired = true; b.auth = { claimable };
+      return new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return null;
+  };
+  const saveWith = async (tok) => {
+    const input = document.getElementById('backend-token');
+    input.value = tok;
+    const save = [...document.querySelectorAll('button')].find((b) => b.textContent === '저장하고 연결');
+    save?.dispatchEvent(new window.Event('click', { bubbles: true }));
+    await settle(1200);
+  };
+  try {
+    if (!document.getElementById('backend-token')) {
+      document.getElementById('open-settings')?.dispatchEvent(new window.Event('click', { bubbles: true }));
+      await settle(900);
+    }
+    check('the token field says it is always needed',
+          /항상 필요합니다/.test(document.getElementById('backend-token')?.closest('.card')?.textContent || ''));
+    await saveWith('');
+    check('claimed once, without sending a token', claims.length === 1 && claims[0] === '', JSON.stringify(claims));
+    check('the claimed token is stored under backend', host.storage.get('backend')?.token === realToken);
+    check('the claim is announced',
+          /이 PC 연결용 토큰을 자동으로 저장했습니다/.test(document.querySelector('.toastwrap')?.textContent || ''));
+    check('no token-needed state after the claim', !document.querySelector('header .tokenneeded'));
+
+    claimable = false;
+    await saveWith('');
+    const st = document.querySelector('header .tokenneeded');
+    check('not claimable: the title row says 🔒 토큰 필요', /🔒 토큰 필요/.test(st?.textContent || ''));
+    check('no second claim attempted', claims.length === 1);
+    const go = [...(st?.querySelectorAll('button') || [])].find((b) => b.textContent === '토큰 넣기');
+    go?.dispatchEvent(new window.Event('click', { bubbles: true }));
+    await settle(300);
+    check('[토큰 넣기] focuses the token field', document.activeElement?.id === 'backend-token');
+  } finally {
+    fetchHook = null;
+    await saveWith(realToken);
+  }
+  check('restored: connected with the token, no lock', host.storage.get('backend')?.token === realToken
+        && !document.querySelector('header .tokenneeded'));
 }
 
 console.log('\ntest_unload');

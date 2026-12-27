@@ -53,7 +53,7 @@ function ownerWord(): string {
 
 export function openModulePicker(anchor: HTMLElement): void {
   const body = el('div', { class: 'modpicker' });
-  const close = popover(anchor, body);
+  const close = popover(anchor, body, { maxWidth: 486 });
   // The list scrolls inside; the popover itself may be taller than its default.
   const pop = body.parentElement as HTMLElement | null;
   if (pop) pop.style.maxHeight = '82vh';

@@ -165,5 +165,5 @@ if [ "$START" = "1" ] || [ "$SERVICE" = "1" ]; then
 fi
 
 echo
-echo "token (only needed from another machine):  $(cat "$DATA_DIR/token.txt" 2>/dev/null || echo '(issued on first start)')"
+echo "token (required by default, including loopback):  $(cat "$DATA_DIR/token.txt" 2>/dev/null || echo '(issued on first start)')"
 echo "remove with:  $ROOT/uninstall.sh"

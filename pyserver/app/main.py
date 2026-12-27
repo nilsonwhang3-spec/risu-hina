@@ -8,7 +8,7 @@ written against it without reading any handler.
 Order matters and is deliberate:
     OPTIONS  -> answered first, so preflight never needs auth
     404      -> decided BEFORE auth, so probing routes is not an oracle
-    auth     -> loopback may be exempt, non-loopback never is
+    auth     -> token required by default; reach diagnostics always require it
     body cap -> before parsing, so a huge body cannot be used to spend memory
 
 Concurrency: handlers touch SQLite and the filesystem, so they are plain `def`
@@ -24,6 +24,7 @@ import json
 import pathlib
 import re
 import sys
+import threading
 import time
 import urllib.parse
 import uuid
@@ -75,6 +76,8 @@ class ApiError(Exception):
 _auth_fails: dict[str, deque] = defaultdict(deque)
 _AUTH_WINDOW_S = 60
 _AUTH_MAX_FAILS = 20
+_claim_attempts: deque = deque()
+_claim_lock = threading.Lock()
 
 
 def _rate_limited(addr: str) -> bool:
@@ -87,11 +90,29 @@ def _rate_limited(addr: str) -> bool:
 
 def _authorized(request: Request) -> tuple[bool, str]:
     addr = request.client.host if request.client else ""
-    if not config.token_required_for(addr):
+    if config.direct_loopback(request) and (
+        not config.REQUIRE_TOKEN or config.auth_migration_open()
+    ):
         return True, addr
     presented = request.headers.get("authorization") or ""
     expected = f"Bearer {config.ensure_token()}"
     return hmac.compare_digest(presented, expected), addr
+
+
+def h_auth_claim(arg: dict) -> dict:
+    if not arg.get("_direct_loopback"):
+        raise ApiError(403, "direct loopback required")
+    with _claim_lock:
+        now = time.monotonic()
+        while _claim_attempts and now - _claim_attempts[0] >= 60:
+            _claim_attempts.popleft()
+        if len(_claim_attempts) >= 3:
+            raise ApiError(429, "too many claim attempts")
+        _claim_attempts.append(now)
+        token = config.claim_auth_token()
+    if token is None:
+        raise ApiError(404, "no claim available")
+    return {"token": token}
 
 
 # --- argument helpers -------------------------------------------------------
@@ -164,10 +185,11 @@ def _install_kind() -> str:
 
 
 def h_health(arg: dict) -> dict:
+    auth = {"claimable": bool(arg.get("_direct_loopback") and config.auth_migration_open())}
     if db.REFUSED:
         # The signature stays, so the panel attaches and shows the reason.
         return {"service": "risu-hina", "version": config.VERSION, "ok": False,
-                "error": db.REFUSED, "installKind": _install_kind(),
+                "error": db.REFUSED, "installKind": _install_kind(), "auth": auth,
                 "clientIp": arg.get("_addr"),
                 "loopback": config.is_loopback(arg.get("_addr") or ""),
                 "tokenRequired": config.token_required_for(arg.get("_addr") or "")}
@@ -177,6 +199,7 @@ def h_health(arg: dict) -> dict:
         "service": "risu-hina",
         "version": config.VERSION,
         "ok": True,
+        "auth": auth,
         "agentReady": agent_ready(),
         "clientIp": arg.get("_addr"),
         "loopback": config.is_loopback(arg.get("_addr") or ""),
@@ -190,7 +213,7 @@ def h_health(arg: dict) -> dict:
         "workspaces": len(workspace.list_all()),
         "space": str(workspace.space_root()),
         # Cheap flags only: /health is polled. /mcp/status has the detail.
-        "mcp": {"loaded": mcpaddon.loaded(), "mounted": mcpserver.mounted(), "active": mcpbridge.active()},
+        "mcp": {"loaded": mcpaddon.loaded(), "mounted": mcpserver.mounted()},
         "installKind": _install_kind(),
     }
 
@@ -3032,6 +3055,20 @@ def h_mcp_status(arg: dict) -> dict:
     return {"addon": mcpaddon.status(), "bridge": mcpbridge.status()}
 
 
+def h_mcp_reach(arg: dict) -> dict:
+    try:
+        return mcpserver.reach(str(arg.get("url") or ""))
+    except (ValueError, OSError) as e:
+        raise ApiError(400, str(e)) from e
+
+
+def h_mcp_probe(arg: dict) -> dict:
+    nonce = str(arg.get("nonce") or "")
+    if not mcpserver.consume_probe_nonce(nonce):
+        raise ApiError(404, "probe not found")
+    return {"nonce": nonce}
+
+
 def h_mcp_install(arg: dict) -> dict:
     return mcpaddon.install()
 
@@ -3069,6 +3106,7 @@ async def h_mcp_poll(arg: dict) -> dict:
 
 ROUTES: dict[str, Handler] = {
     "GET /health": h_health,
+    "POST /auth/claim": h_auth_claim,
     # The same health check as a POST, because a POST is the one thing a CDN
     # will not answer from its cache. The panel's connect probe uses this: a
     # cached error page on GET /health left it unable to connect for 49 and 79
@@ -3331,6 +3369,8 @@ ROUTES: dict[str, Handler] = {
     "POST /risu/saved": h_risu_saved,
     "GET /mcp/status": h_mcp_status,
     "POST /mcp/status": h_mcp_status,
+    "POST /mcp/reach": h_mcp_reach,
+    "GET /mcp/probe": h_mcp_probe,
     "POST /mcp/install": h_mcp_install,
     "POST /mcp/uninstall": h_mcp_uninstall,
     "POST /mcp/token": h_mcp_token,
@@ -3346,7 +3386,7 @@ ROUTES: dict[str, Handler] = {
 }
 
 # /plugin.js is fetched by RisuAI's updater, which cannot know our token.
-AUTH_EXEMPT = {"GET /health", "POST /health", "GET /plugin.js"}
+AUTH_EXEMPT = {"GET /health", "POST /health", "GET /plugin.js", "POST /auth/claim", "GET /mcp/probe"}
 
 _MIME = {
     "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif",
@@ -3409,6 +3449,11 @@ async def dispatch(path: str, request: Request) -> Response:
             _log(request.method, pathname, 429, started, addr)
             return _json(429, {"error": "too many failed attempts"}, origin)
         ok, addr = _authorized(request)
+        if key == "POST /mcp/reach":
+            # Diagnostics require the backend token even during migration grace
+            # or an explicit loopback authentication opt-out.
+            ok = hmac.compare_digest(request.headers.get("authorization") or "",
+                                     f"Bearer {config.ensure_token()}")
         if not ok:
             _auth_fails[addr].append(time.time())
             _log(request.method, pathname, 401, started, addr)
@@ -3420,7 +3465,7 @@ async def dispatch(path: str, request: Request) -> Response:
 
     # A database from a newer version (db.REFUSED): only the probe and the
     # plugin file answer; everything else would touch the DB.
-    if db.REFUSED and key not in ("GET /health", "POST /health", "GET /plugin.js"):
+    if db.REFUSED and key not in AUTH_EXEMPT:
         _log(request.method, pathname, 503, started, "schema too new")
         return _json(503, {"error": db.REFUSED}, origin)
 
@@ -3735,6 +3780,9 @@ async def dispatch(path: str, request: Request) -> Response:
             arg.update(parsed)
             log.debug("%s body %s", key, log.shape(parsed))
 
+    # Trusted connection metadata must overwrite any query/body lookalikes.
+    arg["_addr"] = addr
+    arg["_direct_loopback"] = config.direct_loopback(request)
     if key == "POST /mcp/bridge/poll":
         # The long poll ends the MCP lease the moment its client goes away
         # (the RisuAI window closed), instead of waiting it out.

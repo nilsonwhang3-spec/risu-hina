@@ -1,7 +1,8 @@
 {
   "name": "risu-hina-plugin",
-  "version": "0.15.67",
+  "version": "0.16.0",
   "private": true,
+  "license": "MIT",
   "//risuhinaRepo": "owner/repo on GitHub. Empty means no //@update-url is emitted.",
   "risuhinaRepo": "nilsonwhang3-spec/risu-hina",
   "type": "module",

@@ -23,6 +23,8 @@ agent toolset. Rotating it cuts off every configured client at once.
 from __future__ import annotations
 
 import asyncio
+import json
+import math
 import secrets
 import threading
 import time
@@ -49,6 +51,8 @@ _state: dict[str, Any] = {
     "calls": 0,
     "lastCall": None,       # {tool, at, ok}
     "clientName": "",
+    "lastAttemptAt": 0.0,
+    "lastAuthenticatedAt": 0.0,
 }
 _jobs: list[dict] = []
 _wake: asyncio.Event | None = None
@@ -146,6 +150,50 @@ def note_call(tool: str, ok: bool) -> None:
 def note_client(name: str) -> None:
     with _lock:
         _state["clientName"] = (name or "")[:80]
+        name = _state["clientName"]
+        if not name:
+            return
+        clients = _load_clients()
+        now = time.time()
+        entry = next((c for c in clients if c["name"] == name), None)
+        if entry is None:
+            clients.append({"name": name, "firstSeen": now, "lastSeen": now})
+        else:
+            entry["lastSeen"] = now
+        path = config.DATA_DIR / "mcp_clients.json"
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(clients, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(path)
+        except OSError:
+            log.warn("could not persist MCP clients")
+
+
+def _load_clients() -> list[dict]:
+    try:
+        rows = json.loads((config.DATA_DIR / "mcp_clients.json").read_text(encoding="utf-8"))
+        if not isinstance(rows, list):
+            return []
+        return [{"name": c["name"][:80], "firstSeen": float(c["firstSeen"]),
+                 "lastSeen": float(c["lastSeen"])} for c in rows
+                if isinstance(c, dict) and isinstance(c.get("name"), str)
+                and all(isinstance(c.get(k), (int, float)) and math.isfinite(c[k])
+                        for k in ("firstSeen", "lastSeen"))]
+    except (OSError, ValueError):
+        return []
+
+
+def note_authenticated() -> None:
+    with _lock:
+        _state["lastAuthenticatedAt"] = time.time()
+
+
+def note_rejected_attempt() -> None:
+    """Called only by an authenticated tool invocation refused for no lease."""
+    with _lock:
+        if not _state["enabled"]:
+            _state["lastAttemptAt"] = time.time()
 
 
 def status() -> dict:
@@ -154,6 +202,8 @@ def status() -> dict:
         st = {k: v for k, v in _state.items() if k != "inFlight"}
         st["polling"] = _state["inFlight"] > 0
         st["pendingJobs"] = len(_jobs)
+        st["clients"] = _load_clients()
+    st["auth"] = mcpserver.auth_status()
     st["active"] = active()
     st["addon"] = {"installed": mcpaddon.status()["installed"], "loaded": mcpaddon.loaded()}
     st["mounted"] = mcpserver.mounted()
@@ -229,7 +279,9 @@ async def poll(ctx: dict, disconnected: Any = None) -> dict:
         _wake, _loop = asyncio.Event(), loop
     with _lock:
         if not _state["enabled"]:
-            return {"enabled": False, "jobs": []}
+            return {"enabled": False, "jobs": [],
+                    "lastAuthenticatedAt": _state["lastAuthenticatedAt"],
+                    "clientName": _state["clientName"]}
         _state["context"] = _clean_ctx(ctx)
         _state["pollAt"] = time.time()
         _state["inFlight"] += 1
@@ -280,5 +332,8 @@ async def poll(ctx: dict, disconnected: Any = None) -> dict:
             enabled = _state["enabled"]
             last = _state["lastCall"]
             calls = _state["calls"]
+            authenticated = _state["lastAuthenticatedAt"]
+            client_name = _state["clientName"]
     pend = _pending_actions(str(ctx.get("chatKey") or ""), str(ctx.get("charKey") or ""))
-    return {"enabled": enabled, "jobs": jobs, "pending": pend, "lastCall": last, "calls": calls}
+    return {"enabled": enabled, "jobs": jobs, "pending": pend, "lastCall": last, "calls": calls,
+            "lastAuthenticatedAt": authenticated, "clientName": client_name}

@@ -26,6 +26,7 @@ def main() -> int:
         port=config.PORT,
         log_level="warning",
         access_log=False,
+        proxy_headers=False,
     )
     return 0
 

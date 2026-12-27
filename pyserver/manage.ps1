@@ -424,7 +424,7 @@ function Show-Token {
     $t = Join-Path (Get-DataDir) 'token.txt'
     if (Test-Path $t) {
         Write-Output ''
-        Write-Output ("token (only needed from another machine): {0}" -f (Get-Content $t -Raw).Trim())
+        Write-Output ("token (required by default, including loopback): {0}" -f (Get-Content $t -Raw).Trim())
     }
 }
 

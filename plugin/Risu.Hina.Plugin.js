@@ -1,7 +1,7 @@
 //@name risu-hina
-//@display-name Risu Hina v0.15.67
+//@display-name Risu Hina v0.16.0
 //@api 3.0
-//@version 0.15.67
+//@version 0.16.0
 //@update-url https://raw.githubusercontent.com/nilsonwhang3-spec/risu-hina/master/plugin/Risu.Hina.Plugin.js
 //@author Risu Hina
 
@@ -45,16 +45,16 @@
     }
   }
   async function readJson(res) {
-    let text2;
+    let text3;
     try {
-      text2 = await res.text();
+      text3 = await res.text();
     } catch {
       return null;
     }
     try {
-      return JSON.parse(text2);
+      return JSON.parse(text3);
     } catch {
-      return { _raw: text2.slice(0, 500) };
+      return { _raw: text3.slice(0, 500) };
     }
   }
   function isRaw(v) {
@@ -150,18 +150,18 @@
   }
   async function toError(res) {
     const body = await readJson(res);
-    let msg28 = body && typeof body === "object" && "error" in body ? String(body.error) : `HTTP ${res.status}`;
+    let msg29 = body && typeof body === "object" && "error" in body ? String(body.error) : `HTTP ${res.status}`;
     if (res.status === 401) {
-      msg28 = '\uD1A0\uD070\uC774 \uB9DE\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uBC31\uC5D4\uB4DC PC \uC758 data/token.txt \uB0B4\uC6A9\uC744 \u2699 \u2192 \uC5F0\uACB0 \u2192 \uD1A0\uD070\uC5D0 \uB123\uACE0 "\uC800\uC7A5\uD558\uACE0 \uC5F0\uACB0"\uC744 \uB20C\uB7EC \uC8FC\uC138\uC694 (127.0.0.1 \uB85C \uC811\uC18D\uD560 \uB54C\uB294 \uBE44\uC6CC\uB3C4 \uB429\uB2C8\uB2E4).';
+      msg29 = "\uD1A0\uD070\uC774 \uC5C6\uAC70\uB098 \uB9DE\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uD1A0\uD070\uC744 \uC785\uB825\uD558\uAC70\uB098 \uD50C\uB7EC\uADF8\uC778\uC744 \uC5C5\uB370\uC774\uD2B8\uD574 \uC8FC\uC138\uC694 - \uBC31\uC5D4\uB4DC PC \uC758 \uD1A0\uD070(" + TOKEN_HOWTO + ')\uC744 \u2699 \u2192 \uC5F0\uACB0 \u2192 \uD1A0\uD070\uC5D0 \uB123\uACE0 "\uC800\uC7A5\uD558\uACE0 \uC5F0\uACB0"\uC744 \uB20C\uB7EC \uC8FC\uC138\uC694. \uC774\uC81C 127.0.0.1 \uB85C \uC811\uC18D\uD560 \uB54C\uB3C4 \uD1A0\uD070\uC774 \uD544\uC694\uD569\uB2C8\uB2E4.';
     } else if (res.status === 429) {
-      msg28 = "\uD2C0\uB9B0 \uD1A0\uD070\uC774 \uC5EC\uB7EC \uBC88 \uAC70\uBD80\uB418\uC5B4 \uC7A0\uC2DC \uB9C9\uD614\uC2B5\uB2C8\uB2E4. 1\uBD84 \uB4A4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.";
+      msg29 = "\uD2C0\uB9B0 \uD1A0\uD070\uC774 \uC5EC\uB7EC \uBC88 \uAC70\uBD80\uB418\uC5B4 \uC7A0\uC2DC \uB9C9\uD614\uC2B5\uB2C8\uB2E4. 1\uBD84 \uB4A4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.";
     }
-    return new BackendError(res.status, msg28, body);
+    return new BackendError(res.status, msg29, body);
   }
   function clientLog(level, event, detail) {
     return transport.post("/clientlog", { level, event, detail }).then(() => void 0).catch(() => void 0);
   }
-  var BackendError, SIGNATURE, DEFAULT_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, Transport, PLAIN_FETCH, GATE_EXEMPT, transport;
+  var BackendError, SIGNATURE, DEFAULT_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, Transport, PLAIN_FETCH, GATE_EXEMPT, TOKEN_HOWTO, transport;
   var init_transport = __esm({
     "src/transport.ts"() {
       "use strict";
@@ -190,7 +190,9 @@
             this.lastHealth = null;
             this.privateRefused = false;
           }
-          this.cfg = { url, token: (cfg.token || "").trim() };
+          const token2 = (cfg.token || "").trim();
+          if (url !== this.cfg.url || token2 !== this.cfg.token) this.unauthorized = false;
+          this.cfg = { url, token: token2 };
         }
         get config() {
           return { ...this.cfg };
@@ -218,8 +220,8 @@
         privateRefused = false;
         async detectPlatform() {
           try {
-            const info = await Risuai.getRuntimeInfo();
-            this.platform = info?.platform ?? "unknown";
+            const info2 = await Risuai.getRuntimeInfo();
+            this.platform = info2?.platform ?? "unknown";
           } catch {
             this.platform = "unknown";
           }
@@ -284,7 +286,7 @@
           this.tokenSafe = true;
           this.lastHealth = body;
           this.probeInfo = "";
-          this.gate = versionGate("0.15.67", String(body.version || ""));
+          this.gate = versionGate("0.16.0", String(body.version || ""));
           return body;
         }
         /** Why ordinary calls are refused right now (version mismatch), or ''. */
@@ -394,8 +396,8 @@
           if (!res.ok) throw await toError(res);
           const body = res.body;
           if (!body || typeof body.getReader !== "function") {
-            const text2 = await res.text();
-            for (const line of text2.split("\n")) {
+            const text3 = await res.text();
+            for (const line of text3.split("\n")) {
               const v = parseLine(line);
               if (v !== void 0) yield v;
             }
@@ -476,12 +478,39 @@
           const url = this.cfg.url + path;
           const budget = opts.timeoutMs === void 0 ? DEFAULT_TIMEOUT_MS : opts.timeoutMs;
           const call = Risuai.nativeFetch(url, init);
-          if (!budget) return await call;
-          return await withDeadline(call, path, budget);
+          const res = budget ? await withDeadline(call, path, budget) : await call;
+          if (res.status === 401 && wantToken && !this.unauthorized) {
+            this.unauthorized = true;
+            try {
+              this.onUnauthorized();
+            } catch {
+            }
+          }
+          return res;
+        }
+        /** The backend refused this panel's token (or its lack of one) since the last connect. */
+        unauthorized = false;
+        /** Set by the state: a 401 arrived. */
+        onUnauthorized = () => {
+        };
+        /**
+         * Phase 0 migration: take the token once from a backend that offers it
+         * (`/health.auth.claimable`). Only over a proven direct route - the reply
+         * IS the token, and a relay must never carry it. The caller stores it.
+         */
+        async claimToken() {
+          if (this.route !== "direct") throw new BackendError(0, "\uC9C1\uC811 \uC5F0\uACB0\uC774 \uD655\uC778\uB418\uC9C0 \uC54A\uC544 \uD1A0\uD070\uC744 \uBC1B\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4");
+          const res = await this.raw("POST", "/auth/claim", {}, { withToken: false });
+          if (!res.ok) throw await toError(res);
+          const body = await readJson(res);
+          const token2 = body && typeof body === "object" && typeof body.token === "string" ? body.token.trim() : "";
+          if (!token2) throw new BackendError(res.status, "\uBC31\uC5D4\uB4DC\uAC00 \uD1A0\uD070\uC744 \uB3CC\uB824\uC8FC\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4");
+          return token2;
         }
       };
       PLAIN_FETCH = 'RisuAI \uC124\uC815 \u2192 \uACE0\uAE09 \uC124\uC815 \u2192 \uBE44\uAD8C\uC7A5 \uC124\uC815 \uBCF4\uC774\uAE30 \u2192 "\uC9C1\uC811 \uC694\uCCAD \uBCF4\uB0B4\uAE30"(Use Plain Fetch)';
-      GATE_EXEMPT = /* @__PURE__ */ new Set(["/health", "/update/check", "/update/apply", "/plugin", "/logs", "/diag", "/config"]);
+      GATE_EXEMPT = /* @__PURE__ */ new Set(["/health", "/auth/claim", "/update/check", "/update/apply", "/plugin", "/logs", "/diag", "/config"]);
+      TOKEN_HOWTO = "Windows: powershell -File pyserver\\manage.ps1 -Action token \xB7 Linux: cat data/token.txt \xB7 Docker: docker compose exec risu-hina cat /data/token.txt";
       transport = new Transport();
     }
   });
@@ -510,8 +539,8 @@
       document.body.appendChild(banner);
     }
     banner.textContent = "";
-    const text2 = document.createElement("div");
-    text2.textContent = `\u26A0 RisuAI \uAC00 \uBC29\uAE08 \uBC18\uC601\uD55C \uB0B4\uC6A9\uC744 \uC544\uC9C1 \uC11C\uBC84\uC5D0 \uC800\uC7A5\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4 (\uB9C8\uC9C0\uB9C9 \uC11C\uBC84 \uC800\uC7A5 ${fmt(last)}). RisuAI \uD0ED\uC758 \uC800\uC7A5\uC774 \uBA48\uCDC4\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4 \u2014 \uC0C8\uB85C\uACE0\uCE68\uD558\uAC70\uB098 \uCC3D\uC744 \uB2EB\uC73C\uBA74 \uC774 \uBCC0\uACBD\uC774 \uC0AC\uB77C\uC9C8 \uC218 \uC788\uC2B5\uB2C8\uB2E4. RisuAI \uC5D0\uC11C \uC544\uBB34 \uC124\uC815\uC774\uB098 \uD55C \uBC88 \uBC14\uAFD4 \uC800\uC7A5\uC744 \uB2E4\uC2DC \uC77C\uC73C\uD0A4\uAC70\uB098, \uBD07\uC744 \uB0B4\uBCF4\uB0B4\uAE30\uB85C \uBA3C\uC800 \uBCF4\uAD00\uD574 \uC8FC\uC138\uC694.`;
+    const text3 = document.createElement("div");
+    text3.textContent = `\u26A0 RisuAI \uAC00 \uBC29\uAE08 \uBC18\uC601\uD55C \uB0B4\uC6A9\uC744 \uC544\uC9C1 \uC11C\uBC84\uC5D0 \uC800\uC7A5\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4 (\uB9C8\uC9C0\uB9C9 \uC11C\uBC84 \uC800\uC7A5 ${fmt(last)}). RisuAI \uD0ED\uC758 \uC800\uC7A5\uC774 \uBA48\uCDC4\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4 \u2014 \uC0C8\uB85C\uACE0\uCE68\uD558\uAC70\uB098 \uCC3D\uC744 \uB2EB\uC73C\uBA74 \uC774 \uBCC0\uACBD\uC774 \uC0AC\uB77C\uC9C8 \uC218 \uC788\uC2B5\uB2C8\uB2E4. RisuAI \uC5D0\uC11C \uC544\uBB34 \uC124\uC815\uC774\uB098 \uD55C \uBC88 \uBC14\uAFD4 \uC800\uC7A5\uC744 \uB2E4\uC2DC \uC77C\uC73C\uD0A4\uAC70\uB098, \uBD07\uC744 \uB0B4\uBCF4\uB0B4\uAE30\uB85C \uBA3C\uC800 \uBCF4\uAD00\uD574 \uC8FC\uC138\uC694.`;
     const close = document.createElement("button");
     close.className = "ghost tiny";
     close.textContent = "\uB2EB\uAE30";
@@ -519,7 +548,7 @@
       banner?.remove();
       banner = null;
     });
-    banner.append(text2, close);
+    banner.append(text3, close);
   }
   function clearBanner(ok) {
     if (!banner) return;
@@ -592,10 +621,10 @@
       return `${key}=${Number.isFinite(n) ? Math.trunc(n) : LORE_SETTINGS_DEFAULTS[key]}`;
     }).join("\n");
   }
-  function decodeLoreSettings(text2) {
-    if (!text2.trim()) return null;
+  function decodeLoreSettings(text3) {
+    if (!text3.trim()) return null;
     const got = /* @__PURE__ */ new Map();
-    for (const line of text2.split("\n")) {
+    for (const line of text3.split("\n")) {
       const i = line.indexOf("=");
       if (i > 0) got.set(line.slice(0, i).trim(), line.slice(i + 1).trim());
     }
@@ -616,18 +645,18 @@
     if (field2 === LORE_SETTINGS_FIELD) return encodeLoreSettings(char[field2]);
     return String(char[field2] ?? "");
   }
-  function applyField(next, field2, text2) {
+  function applyField(next, field2, text3) {
     if (BOOL_FIELDS.has(field2)) {
-      next[field2] = text2 === "1";
+      next[field2] = text3 === "1";
       return;
     }
     if (field2 === LORE_SETTINGS_FIELD) {
-      const v = decodeLoreSettings(text2);
+      const v = decodeLoreSettings(text3);
       if (v === null) delete next[field2];
       else next[field2] = v;
       return;
     }
-    next[field2] = text2;
+    next[field2] = text3;
   }
   var BOOL_FIELDS, LORE_SETTINGS_FIELD, LORE_SETTINGS_DEFAULTS, LORE_KEYS;
   var init_cardfields = __esm({
@@ -755,10 +784,10 @@
   function canon(value) {
     return typeof value === "string" ? value : JSON.stringify(strip(value));
   }
-  function fnv32(text2) {
+  function fnv32(text3) {
     let h = 2166136261;
-    for (let i = 0; i < text2.length; i += 1) {
-      const c = text2.codePointAt(i);
+    for (let i = 0; i < text3.length; i += 1) {
+      const c = text3.codePointAt(i);
       for (const b of utf8(c)) h = Math.imul(h ^ b, 16777619) >>> 0;
       if (c > 65535) i += 1;
     }
@@ -1004,8 +1033,8 @@
       });
     }
   }
-  function download(filename, text2, mime = "text/plain;charset=utf-8") {
-    downloadBlob(filename, new Blob([text2], { type: mime }));
+  function download(filename, text3, mime = "text/plain;charset=utf-8") {
+    downloadBlob(filename, new Blob([text3], { type: mime }));
   }
   function downloadBytes(filename, bytes, mime = "application/octet-stream") {
     const buf = new Uint8Array(bytes.byteLength);
@@ -1024,9 +1053,9 @@
       a.remove();
     }, 4e3);
   }
-  function copyToClipboard(text2) {
+  function copyToClipboard(text3) {
     const ta = document.createElement("textarea");
-    ta.value = text2;
+    ta.value = text3;
     ta.style.position = "fixed";
     ta.style.left = "-9999px";
     document.body.appendChild(ta);
@@ -1296,17 +1325,17 @@
     if (BOOLS.has(field2)) return v ? "1" : "0";
     return v === void 0 || v === null ? "" : String(v);
   }
-  function decodeInto(m, field2, text2) {
+  function decodeInto(m, field2, text3) {
     const k = SCALAR_MAP[field2];
     if (BOOLS.has(field2)) {
-      m[k] = text2 === "1";
+      m[k] = text3 === "1";
       return;
     }
-    if ((k === "namespace" || k === "icon") && !text2) {
+    if ((k === "namespace" || k === "icon") && !text3) {
       delete m[k];
       return;
     }
-    m[k] = text2;
+    m[k] = text3;
   }
   async function writeModule(id, update) {
     const { modules } = await readSlice2();
@@ -1738,7 +1767,7 @@
   });
 
   // src/ui/hilite.ts
-  function parseWeights(text2) {
+  function parseWeights(text3) {
     const segments = [];
     let braces = 0;
     let brackets = 0;
@@ -1757,8 +1786,8 @@
       segWeight = w;
     };
     let i = 0;
-    while (i < text2.length) {
-      const ch = text2[i];
+    while (i < text3.length) {
+      const ch = text3[i];
       if (ch === "{") {
         braces++;
         boundary(i);
@@ -1775,12 +1804,12 @@
         if (brackets > 0) brackets--;
         boundary(i + 1);
         i++;
-      } else if (text2.startsWith("::", i) && numeric.length > 0) {
+      } else if (text3.startsWith("::", i) && numeric.length > 0) {
         numeric.pop();
         boundary(i + 2);
         i += 2;
       } else {
-        const m = NUMERIC_OPEN.exec(text2.slice(i));
+        const m = NUMERIC_OPEN.exec(text3.slice(i));
         if (m) {
           numeric.push(Number(m[1]));
           boundary(i);
@@ -1788,7 +1817,7 @@
         } else i++;
       }
     }
-    if (text2.length > segStart) segments.push({ start: segStart, end: text2.length, weight: segWeight });
+    if (text3.length > segStart) segments.push({ start: segStart, end: text3.length, weight: segWeight });
     return segments;
   }
   function weightBackground(weight) {
@@ -1798,8 +1827,8 @@
     const alpha = Math.min(0.1 + steps * 0.09, 0.48);
     return weight > 1 ? `rgba(233, 94, 80, ${alpha.toFixed(3)})` : `rgba(96, 145, 235, ${alpha.toFixed(3)})`;
   }
-  function flatten(text2, spans, weights = []) {
-    const bounds = /* @__PURE__ */ new Set([0, text2.length]);
+  function flatten(text3, spans, weights = []) {
+    const bounds = /* @__PURE__ */ new Set([0, text3.length]);
     for (const s2 of spans) {
       bounds.add(s2.start);
       bounds.add(s2.end);
@@ -1808,7 +1837,7 @@
       bounds.add(s2.start);
       bounds.add(s2.end);
     }
-    const sorted = [...bounds].filter((n) => n >= 0 && n <= text2.length).sort((a, b) => a - b);
+    const sorted = [...bounds].filter((n) => n >= 0 && n <= text3.length).sort((a, b) => a - b);
     const ranges = [];
     for (let i = 0; i < sorted.length - 1; i++) {
       const start = sorted[i];
@@ -1824,91 +1853,91 @@
     }
     return ranges;
   }
-  function lineSpans(text2, test, bg, prio) {
+  function lineSpans(text3, test, bg, prio) {
     const out = [];
     let offset = 0;
-    for (const line of text2.split("\n")) {
+    for (const line of text3.split("\n")) {
       if (test(line)) out.push({ start: offset, end: offset + line.length, bg, prio });
       offset += line.length + 1;
     }
     return out;
   }
-  function regexSpans(text2, re, bg, prio) {
+  function regexSpans(text3, re, bg, prio) {
     const out = [];
-    for (const m of text2.matchAll(re)) {
+    for (const m of text3.matchAll(re)) {
       if (m.index !== void 0 && m[0]) out.push({ start: m.index, end: m.index + m[0].length, bg, prio });
     }
     return out;
   }
-  function naiRanges(text2) {
+  function naiRanges(text3) {
     const spans = [
-      ...regexSpans(text2, /<[^<>\n]+>/g, FRAGMENT_BG, 2),
-      ...lineSpans(text2, (l) => l.trimStart().startsWith("#"), COMMENT_BG, 3)
+      ...regexSpans(text3, /<[^<>\n]+>/g, FRAGMENT_BG, 2),
+      ...lineSpans(text3, (l) => l.trimStart().startsWith("#"), COMMENT_BG, 3)
     ];
-    return flatten(text2, spans, parseWeights(text2));
+    return flatten(text3, spans, parseWeights(text3));
   }
-  function mdRanges(text2) {
+  function mdRanges(text3) {
     const spans = [
-      ...lineSpans(text2, (l) => /^#{1,6}\s/.test(l), "rgba(125, 211, 252, 0.16)", 1),
-      ...lineSpans(text2, (l) => /^\s*>/.test(l), "rgba(128, 128, 136, 0.18)", 1),
-      ...regexSpans(text2, /\*\*[^*\n]+\*\*/g, "rgba(233, 94, 80, 0.18)", 2),
-      ...regexSpans(text2, /`[^`\n]+`/g, "rgba(128, 128, 136, 0.3)", 3),
-      ...regexSpans(text2, /\[[^\]\n]+\]\([^)\n]+\)/g, "rgba(92, 190, 125, 0.22)", 2),
+      ...lineSpans(text3, (l) => /^#{1,6}\s/.test(l), "rgba(125, 211, 252, 0.16)", 1),
+      ...lineSpans(text3, (l) => /^\s*>/.test(l), "rgba(128, 128, 136, 0.18)", 1),
+      ...regexSpans(text3, /\*\*[^*\n]+\*\*/g, "rgba(233, 94, 80, 0.18)", 2),
+      ...regexSpans(text3, /`[^`\n]+`/g, "rgba(128, 128, 136, 0.3)", 3),
+      ...regexSpans(text3, /\[[^\]\n]+\]\([^)\n]+\)/g, "rgba(92, 190, 125, 0.22)", 2),
       // RisuAI CBS calls ride lorebook text; seeing their extent is the point.
-      ...regexSpans(text2, /\{\{[^{}\n]+\}\}/g, CBS_BG, 4)
+      ...regexSpans(text3, /\{\{[^{}\n]+\}\}/g, CBS_BG, 4)
     ];
-    return flatten(text2, spans);
+    return flatten(text3, spans);
   }
-  function regexRanges(text2) {
+  function regexRanges(text3) {
     const spans = [
-      ...regexSpans(text2, /\[(?:\\.|[^\]\\])*\]/g, STRING_BG, 3),
-      ...regexSpans(text2, /\\u[0-9a-fA-F]{4}|\\x[0-9a-fA-F]{2}|\\./g, META_BG, 4),
-      ...regexSpans(text2, /[*+?|]|\{\d+(?:,\d*)?\}|\((?:\?[:=!<]*)?|\)/g, KEYWORD_BG, 2)
+      ...regexSpans(text3, /\[(?:\\.|[^\]\\])*\]/g, STRING_BG, 3),
+      ...regexSpans(text3, /\\u[0-9a-fA-F]{4}|\\x[0-9a-fA-F]{2}|\\./g, META_BG, 4),
+      ...regexSpans(text3, /[*+?|]|\{\d+(?:,\d*)?\}|\((?:\?[:=!<]*)?|\)/g, KEYWORD_BG, 2)
     ];
-    return flatten(text2, spans);
+    return flatten(text3, spans);
   }
-  function regexOutRanges(text2) {
+  function regexOutRanges(text3) {
     const spans = [
-      ...regexSpans(text2, /\{\{[^{}\n]+\}\}/g, CBS_BG, 4),
-      ...regexSpans(text2, /\$(?:\d{1,2}|&|<[^>\n]+>)/g, KEYWORD_BG, 3),
-      ...regexSpans(text2, /<!--[\s\S]*?-->/g, COMMENT_BG, 2)
+      ...regexSpans(text3, /\{\{[^{}\n]+\}\}/g, CBS_BG, 4),
+      ...regexSpans(text3, /\$(?:\d{1,2}|&|<[^>\n]+>)/g, KEYWORD_BG, 3),
+      ...regexSpans(text3, /<!--[\s\S]*?-->/g, COMMENT_BG, 2)
     ];
-    return flatten(text2, spans);
+    return flatten(text3, spans);
   }
-  function luaIslands(text2) {
+  function luaIslands(text3) {
     const out = [];
-    const n = text2.length;
+    const n = text3.length;
     const longOpen = (at) => {
-      if (text2[at] !== "[") return null;
+      if (text3[at] !== "[") return null;
       let j = at + 1;
-      while (text2[j] === "=") j++;
-      return text2[j] === "[" ? j - at - 1 : null;
+      while (text3[j] === "=") j++;
+      return text3[j] === "[" ? j - at - 1 : null;
     };
     const longClose = (from, eq) => {
       const close = "]" + "=".repeat(eq) + "]";
-      const at = text2.indexOf(close, from);
+      const at = text3.indexOf(close, from);
       return at === -1 ? n : at + close.length;
     };
     let i = 0;
     while (i < n) {
-      const c = text2[i];
-      if (c === "-" && text2[i + 1] === "-") {
+      const c = text3[i];
+      if (c === "-" && text3[i + 1] === "-") {
         const eq = longOpen(i + 2);
         let end;
         if (eq !== null) end = longClose(i + 4 + eq, eq);
         else {
-          const nl = text2.indexOf("\n", i);
+          const nl = text3.indexOf("\n", i);
           end = nl === -1 ? n : nl;
         }
         out.push({ start: i, end, bg: COMMENT_BG, prio: 5 });
         i = end;
       } else if (c === '"' || c === "'") {
         let j = i + 1;
-        while (j < n && text2[j] !== c && text2[j] !== "\n") {
-          if (text2[j] === "\\") j++;
+        while (j < n && text3[j] !== c && text3[j] !== "\n") {
+          if (text3[j] === "\\") j++;
           j++;
         }
-        const end = j < n && text2[j] === c ? j + 1 : j;
+        const end = j < n && text3[j] === c ? j + 1 : j;
         out.push({ start: i, end, bg: STRING_BG, prio: 4 });
         i = Math.max(end, i + 1);
       } else {
@@ -1922,12 +1951,12 @@
     }
     return out;
   }
-  function luaRanges(text2) {
+  function luaRanges(text3) {
     const spans = [
-      ...luaIslands(text2),
-      ...regexSpans(text2, LUA_KEYWORDS, KEYWORD_BG, 1)
+      ...luaIslands(text3),
+      ...regexSpans(text3, LUA_KEYWORDS, KEYWORD_BG, 1)
     ];
-    return flatten(text2, spans);
+    return flatten(text3, spans);
   }
   function copyTypography(from, to) {
     try {
@@ -1992,18 +2021,18 @@
         }
       } catch {
       }
-      const text2 = ta.value;
-      const ranges = RANGES[opts.mode](text2);
+      const text3 = ta.value;
+      const ranges = RANGES[opts.mode](text3);
       while (mirror.firstChild) mirror.removeChild(mirror.firstChild);
       for (const r of ranges) {
-        const piece = text2.slice(r.start, r.end);
+        const piece = text3.slice(r.start, r.end);
         if (!piece) continue;
         const span = document.createElement("span");
         span.textContent = piece;
         if (r.bg) span.style.background = r.bg;
         mirror.appendChild(span);
       }
-      if (text2.endsWith("\n")) mirror.appendChild(document.createTextNode("\u200B"));
+      if (text3.endsWith("\n")) mirror.appendChild(document.createTextNode("\u200B"));
       mirror.scrollTop = ta.scrollTop;
       mirror.scrollLeft = ta.scrollLeft;
     };
@@ -2309,6 +2338,25 @@
   function iconBtn(html, title) {
     return el("button", { class: "iconbtn", html, title });
   }
+  function copyButton(getText, label2 = "\uBCF5\uC0AC", cls = "ghost tiny") {
+    const b = el("button", { class: cls, text: label2 });
+    let timer2;
+    b.addEventListener("click", () => {
+      const value = getText();
+      b.textContent = value && copyToClipboard(value) ? "\uBCF5\uC0AC\uB428" : "\uBCF5\uC0AC \uC2E4\uD328";
+      if (timer2) clearTimeout(timer2);
+      timer2 = setTimeout(() => {
+        b.textContent = label2;
+      }, 1500);
+    });
+    return b;
+  }
+  function codeBlock(text3, getCopy = () => text3) {
+    return el("div", { class: "codeblock" }, [
+      el("pre", { class: "mcpcmd", text: text3 }),
+      copyButton(getCopy)
+    ]);
+  }
   function segCtl(items5) {
     return el("div", { class: "segctl" }, items5.map((it) => {
       const b = el("button", { class: it.on ? "on" : "", text: it.label, title: it.title ?? "" });
@@ -2335,28 +2383,28 @@
       ...btns2
     ]);
   }
-  function armed(button2, label2, confirmLabel, run) {
+  function armed(button3, label2, confirmLabel, run) {
     let armedNow = false;
     let timer2;
     const disarm = () => {
       if (timer2) clearTimeout(timer2);
       armedNow = false;
-      button2.textContent = label2;
-      button2.classList.remove("danger");
+      button3.textContent = label2;
+      button3.classList.remove("danger");
     };
     const arm = () => {
       if (timer2) clearTimeout(timer2);
       armedNow = true;
-      button2.textContent = confirmLabel;
-      button2.classList.add("danger");
+      button3.textContent = confirmLabel;
+      button3.classList.add("danger");
       timer2 = setTimeout(disarm, 4e3);
     };
     const fire = () => {
       disarm();
       run();
     };
-    button2.textContent = label2;
-    button2.addEventListener("click", () => {
+    button3.textContent = label2;
+    button3.addEventListener("click", () => {
       if (!armedNow) arm();
       else fire();
     });
@@ -2370,12 +2418,12 @@
     while (head < max && before[head] === after[head]) head++;
     let tail2 = 0;
     while (tail2 < max - head && before[before.length - 1 - tail2] === after[after.length - 1 - tail2]) tail2++;
-    const mk = (text2, cls) => {
+    const mk = (text3, cls) => {
       const frag = document.createDocumentFragment();
-      frag.appendChild(document.createTextNode(text2.slice(0, head)));
-      const mid = text2.slice(head, text2.length - tail2);
+      frag.appendChild(document.createTextNode(text3.slice(0, head)));
+      const mid = text3.slice(head, text3.length - tail2);
       if (mid) frag.appendChild(el("span", { class: cls, text: mid }));
-      frag.appendChild(document.createTextNode(text2.slice(text2.length - tail2)));
+      frag.appendChild(document.createTextNode(text3.slice(text3.length - tail2)));
       return frag;
     };
     return { before: mk(before, "diff-del"), after: mk(after, "diff-ins") };
@@ -2390,6 +2438,7 @@
     }
   }
   function modal(title, body, opts = {}) {
+    opts.footer?.classList.add("modalfoot");
     const closeBtn = el("button", { class: "iconbtn", html: ICON.close, title: "\uB2EB\uAE30" });
     const box = el("div", { class: "modalbox" + (opts.wide ? " wide" : "") + (opts.cls ? " " + opts.cls : "") }, [
       el("div", { class: "modalhead" }, [
@@ -2397,7 +2446,8 @@
         el("span", { class: "spacer" }),
         closeBtn
       ]),
-      el("div", { class: "modalbody" }, [body])
+      el("div", { class: "modalbody" }, [body]),
+      opts.footer
     ]);
     const back = el("div", { class: "modalback" }, [box]);
     document.body.appendChild(back);
@@ -2541,18 +2591,18 @@
     const lines = lineDiff(before, after);
     const n = lines.filter((l) => l.kind !== "same").length;
     const body = el("div", { class: "diffbody", style: { display: opts.open ? "" : "none" } });
-    const toggle = el("button", { class: "ghost tiny", text: opts.open ? "\uBCC0\uACBD \uB0B4\uC6A9 \uC811\uAE30" : `\uBCC0\uACBD \uB0B4\uC6A9 \uBCF4\uAE30 (${n}\uC904)` });
-    toggle.addEventListener("click", () => {
+    const toggle2 = el("button", { class: "ghost tiny", text: opts.open ? "\uBCC0\uACBD \uB0B4\uC6A9 \uC811\uAE30" : `\uBCC0\uACBD \uB0B4\uC6A9 \uBCF4\uAE30 (${n}\uC904)` });
+    toggle2.addEventListener("click", () => {
       const open4 = body.style.display === "none";
       if (open4 && !body.childElementCount) body.appendChild(diffView(before, after, { code: opts.code }));
       body.style.display = open4 ? "" : "none";
-      toggle.textContent = open4 ? "\uBCC0\uACBD \uB0B4\uC6A9 \uC811\uAE30" : `\uBCC0\uACBD \uB0B4\uC6A9 \uBCF4\uAE30 (${n}\uC904)`;
+      toggle2.textContent = open4 ? "\uBCC0\uACBD \uB0B4\uC6A9 \uC811\uAE30" : `\uBCC0\uACBD \uB0B4\uC6A9 \uBCF4\uAE30 (${n}\uC904)`;
     });
     if (opts.open) body.appendChild(diffView(before, after, { code: opts.code }));
     return el("div", { class: "diffcard" }, [
       el("div", { class: "row" }, [
         el("span", { class: "hint grow", text: `\uAE30\uC900\uC120\uACFC \uB2E4\uB985\uB2C8\uB2E4 (${before.length}\uC790 \u2192 ${after.length}\uC790).` }),
-        toggle
+        toggle2
       ]),
       body
     ]);
@@ -2598,13 +2648,13 @@
     }, 0);
     return close;
   }
-  function popover(anchor, content) {
+  function popover(anchor, content, opts = {}) {
     const pop = el("div", { class: "popover" }, [content]);
     document.body.appendChild(pop);
     const rect = anchor.getBoundingClientRect();
     const vw = window.innerWidth || 1024;
     const vh = window.innerHeight || 768;
-    pop.style.maxWidth = Math.max(200, vw - 16) + "px";
+    pop.style.maxWidth = Math.min(opts.maxWidth ?? 380, Math.max(200, vw - 16)) + "px";
     const pw = pop.offsetWidth || 300;
     const ph = pop.offsetHeight || 200;
     const left = Math.max(8, Math.min(rect.left, vw - pw - 8));
@@ -2683,6 +2733,7 @@
     "src/ui/dom.ts"() {
       "use strict";
       init_hilite();
+      init_host();
       ICON = {
         app: svg('<path d="M4 4h16v12H8l-4 4z"/><path d="M8 9h8"/><path d="M8 12h5"/>'),
         close: svg('<path d="M18 6 6 18M6 6l12 12"/>', 18),
@@ -3560,7 +3611,7 @@ name: ${nm}
       return bytes.byteLength;
     }
     const save = el("button", { class: "primary", text: "\uB0B4 \uAE30\uAE30\uC5D0 \uC800\uC7A5" });
-    const hint = el("div", { class: "hint", text: "\uACF5\uC720 \uCC3D\uC774 \uC5F4\uB9AC\uBA74 \u201C\uD30C\uC77C\uC5D0 \uC800\uC7A5\u201D \uC744 \uACE0\uB974\uC138\uC694." });
+    const hint2 = el("div", { class: "hint", text: "\uACF5\uC720 \uCC3D\uC774 \uC5F4\uB9AC\uBA74 \u201C\uD30C\uC77C\uC5D0 \uC800\uC7A5\u201D \uC744 \uACE0\uB974\uC138\uC694." });
     save.addEventListener("click", () => {
       void (async () => {
         const buf = new Uint8Array(bytes.byteLength);
@@ -3577,10 +3628,10 @@ name: ${nm}
           if (e?.name === "AbortError") return;
         }
         downloadBytes(name, bytes, mime);
-        hint.textContent = "\uB2E4\uC6B4\uB85C\uB4DC\uAC00 \uC2DC\uC791\uB418\uC9C0 \uC54A\uC73C\uBA74 \uBE0C\uB77C\uC6B0\uC800\uC758 \uB2E4\uC6B4\uB85C\uB4DC \uBAA9\uB85D\uC744 \uD655\uC778\uD558\uC138\uC694.";
+        hint2.textContent = "\uB2E4\uC6B4\uB85C\uB4DC\uAC00 \uC2DC\uC791\uB418\uC9C0 \uC54A\uC73C\uBA74 \uBE0C\uB77C\uC6B0\uC800\uC758 \uB2E4\uC6B4\uB85C\uB4DC \uBAA9\uB85D\uC744 \uD655\uC778\uD558\uC138\uC694.";
       })();
     });
-    box.append(el("div", { class: "row", style: { marginTop: "4px" } }, [save]), hint);
+    box.append(el("div", { class: "row", style: { marginTop: "4px" } }, [save]), hint2);
     return bytes.byteLength;
   }
   var card, hideTimer;
@@ -3844,10 +3895,37 @@ name: ${nm}
           return !!this.activeCharKey && !!this.character;
         }
         // --- connection ---------------------------------------------------------
+        /**
+         * The backend wants a token this panel does not have (none set, or a 401
+         * since). The title row shows "🔒 토큰 필요" and a way to the token field.
+         */
+        get tokenNeeded() {
+          if (transport.unauthorized) return true;
+          return !!this.health?.tokenRequired && !transport.config.token;
+        }
+        /** Where a one-off notice goes (a toast, set by the shell). */
+        onNotice = () => {
+        };
         async connect() {
           this.connectError = "";
           try {
-            this.health = await transport.connect();
+            let health = await transport.connect();
+            if (health.tokenRequired && !transport.config.token && health.auth?.claimable === true && transport.routeKind === "direct") {
+              try {
+                const token2 = await transport.claimToken();
+                const url = transport.config.url;
+                try {
+                  await Risuai.pluginStorage.setItem("backend", { url, token: token2 });
+                } catch {
+                }
+                transport.configure({ url, token: token2 });
+                health = await transport.connect();
+                this.onNotice("\uBCF4\uC548 \uAC15\uD654: \uC774 PC \uC5F0\uACB0\uC6A9 \uD1A0\uD070\uC744 \uC790\uB3D9\uC73C\uB85C \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4", "ok");
+              } catch (e) {
+                this.connectError = "\uD1A0\uD070\uC744 \uC790\uB3D9\uC73C\uB85C \uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + (e instanceof Error ? e.message : String(e));
+              }
+            }
+            this.health = health;
             return true;
           } catch (e) {
             this.health = null;
@@ -4560,19 +4638,19 @@ name: ${nm}
             return r;
           } catch (e) {
             if (e instanceof BackendError && e.status >= 400 && e.status < 500) throw e;
-            const info = await transport.get("/workspace/folder", { charKey: ck }).catch(() => null);
+            const info2 = await transport.get("/workspace/folder", { charKey: ck }).catch(() => null);
             this.touchFiles();
-            if (info && info.folder !== "" && info.folder === folder.trim()) return { old: "", folder: info.folder };
+            if (info2 && info2.folder !== "" && info2.folder === folder.trim()) return { old: "", folder: info2.folder };
             throw e;
           }
         }
         async openChat(chatIndex) {
           const ws = await this.upload({ chatIndex });
-          const info = ws.chats[0];
-          if (info?.skipped) {
-            throw new Error(info.skipped);
+          const info2 = ws.chats[0];
+          if (info2?.skipped) {
+            throw new Error(info2.skipped);
           }
-          const key = info?.chatKey ?? "";
+          const key = info2?.chatKey ?? "";
           if (key) this.activeChatKey = key;
           await this.loadTurns();
         }
@@ -4717,8 +4795,8 @@ name: ${nm}
         /** A screen asked the agent something on the user's behalf (검수's AI 재검수,
          * §1-46): the agent panel sends it as if typed. */
         promptRequest = null;
-        requestPrompt(text2) {
-          this.promptRequest = text2;
+        requestPrompt(text3) {
+          this.promptRequest = text3;
           this.emit();
         }
         requestOpenFile(path) {
@@ -6054,9 +6132,9 @@ name: ${nm}
           let since = null;
           const r = await foregroundWrite(async (report) => {
             since = await persistBaseline();
-            return this.performCardWriteBack((text2) => {
-              report(text2);
-              progress(text2);
+            return this.performCardWriteBack((text3) => {
+              report(text3);
+              progress(text3);
             });
           });
           if (r.verified && r.mode !== "noop") watchPersist(since);
@@ -6162,6 +6240,7 @@ name: ${nm}
         }
       };
       state = new AppState();
+      transport.onUnauthorized = () => state.emit();
     }
   });
 
@@ -6172,6 +6251,9 @@ name: ${nm}
   init_transport();
   init_state();
   init_blobimg();
+  init_dom();
+  var URL_KEY = "mcpUrl";
+  var KNOCK_POLL_MS = 3e4;
   var POLL_TIMEOUT_MS = 4e4;
   var RETRY_MS = 3e3;
   var McpBridge = class {
@@ -6179,6 +6261,11 @@ name: ${nm}
     error = "";
     calls = 0;
     lastCall = null;
+    /** The last /mcp/status reply and why the last read failed. */
+    lastStatus = null;
+    statusError = "";
+    /** The MCP address the user settled, '' when none is stored. */
+    savedUrl = "";
     pendingRev = "";
     loopId = 0;
     listeners = /* @__PURE__ */ new Set();
@@ -6205,7 +6292,46 @@ name: ${nm}
       return !!state.health?.mcp?.mounted;
     }
     async status() {
-      return await transport.post("/mcp/status", {});
+      try {
+        this.lastStatus = await transport.post("/mcp/status", {});
+        this.statusError = "";
+      } catch (e) {
+        this.lastStatus = null;
+        this.statusError = e instanceof Error ? e.message : String(e);
+        this.changed();
+        throw e;
+      }
+      this.changed();
+      return this.lastStatus;
+    }
+    /** How the backend can be reached from outside; null on a backend without it. */
+    async fetchReach(checkUrl) {
+      try {
+        return await transport.post("/mcp/reach", checkUrl ? { url: checkUrl } : {});
+      } catch {
+        return null;
+      }
+    }
+    async loadUrl() {
+      try {
+        const v = await Risuai.pluginStorage.getItem(URL_KEY);
+        this.savedUrl = typeof v === "string" ? v.trim() : "";
+      } catch {
+      }
+      this.changed();
+      return this.savedUrl;
+    }
+    async saveUrl(url) {
+      this.savedUrl = url.trim();
+      try {
+        await Risuai.pluginStorage.setItem(URL_KEY, this.savedUrl);
+      } catch {
+      }
+      this.changed();
+    }
+    /** The stored address, else the one derived from the backend's own. */
+    url() {
+      return this.savedUrl || (transport.config.url || "").replace(/\/+$/, "") + "/mcp";
     }
     async install() {
       return await transport.post("/mcp/install", {});
@@ -6282,7 +6408,14 @@ name: ${nm}
             if (!first) this.onPendingChanged();
           }
           for (const job of r.jobs || []) await this.run(job);
-          if (hadError || callsMoved) this.changed();
+          const b = this.lastStatus?.bridge;
+          let seen = false;
+          if (b) {
+            seen = !!r.lastAuthenticatedAt && !b.lastAuthenticatedAt || !!r.clientName && r.clientName !== b.clientName;
+            b.lastAuthenticatedAt = r.lastAuthenticatedAt ?? b.lastAuthenticatedAt;
+            b.clientName = r.clientName || b.clientName;
+          }
+          if (hadError || callsMoved || seen) this.changed();
         } catch (e) {
           if (id !== this.loopId) return;
           this.error = e instanceof Error ? e.message : String(e);
@@ -6345,6 +6478,14 @@ name: ${nm}
   };
   var CHAT_HOST_KINDS = /* @__PURE__ */ new Set(["host_writeback", "host_save_copy"]);
   var mcp = new McpBridge();
+  pollWhileVisible(
+    () => {
+      void mcp.status().catch(() => {
+      });
+    },
+    KNOCK_POLL_MS,
+    () => mcp.available && !mcp.on && window.innerWidth > 0
+  );
   var sentContext = "";
   state.onChange(() => {
     if (!mcp.on) {
@@ -6371,501 +6512,2963 @@ name: ${nm}
   init_dom();
   init_state();
   init_transport();
-  init_host();
-  var URL_KEY = "mcpUrl";
+
+  // src/mcp-phase.ts
+  init_transport();
+  var META = {
+    "no-backend": ["\uBC31\uC5D4\uB4DC \uC5F0\uACB0 \uD544\uC694", "\u25CB", "\uBC31\uC5D4\uB4DC\uC5D0 \uC5F0\uACB0\uB418\uBA74 MCP \uB97C \uC124\uC815\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."],
+    "token-needed": ["\uBC31\uC5D4\uB4DC \uD1A0\uD070 \uD544\uC694", "!", "\uC124\uC815\uC5D0\uC11C \uBC31\uC5D4\uB4DC \uD1A0\uD070\uC744 \uBA3C\uC800 \uC785\uB825\uD574 \uC8FC\uC138\uC694."],
+    unsupported: ["\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694", "\u2715", "\uC774 \uBC31\uC5D4\uB4DC\uB294 MCP \uB97C \uC9C0\uC6D0\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."],
+    "not-installed": ["\uC124\uCE58 \uC804", "\u25CB", "MCP \uD328\uD0A4\uC9C0(\uC57D 30MB)\uB97C \uBC31\uC5D4\uB4DC\uC5D0 \uC124\uCE58\uD569\uB2C8\uB2E4."],
+    reinstall: ["\uC7AC\uC124\uCE58 \uD544\uC694", "\u21BB", "\uBC31\uC5D4\uB4DC\uC758 \uD30C\uC774\uC36C\uC774 \uBC14\uB00C\uC5B4 \uB2E4\uC2DC \uC124\uCE58\uD574\uC57C \uD569\uB2C8\uB2E4."],
+    installing: ["\uC124\uCE58 \uC911", "\u2026", "\uBCF4\uD1B5 1\uBD84 \uC548\uCABD\uC785\uB2C8\uB2E4."],
+    "install-failed": ["\uC124\uCE58 \uC2E4\uD328", "\u2715", "\uC124\uCE58 \uCD9C\uB825\uC744 \uD655\uC778\uD558\uACE0 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694."],
+    "restart-needed": ["\uC7AC\uC2DC\uC791 \uD544\uC694", "\u21BB", "\uBC31\uC5D4\uB4DC\uB97C \uB2E4\uC2DC \uC2DC\uC791\uD574 \uC8FC\uC138\uC694."],
+    "needs-address": ["\uC811\uC18D \uC8FC\uC18C \uC124\uC815 \uD544\uC694", "!", "MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uAC00 \uC811\uC18D\uD560 \uC8FC\uC18C\uB97C \uC815\uD574 \uC8FC\uC138\uC694."],
+    ready: ["\uC900\uBE44\uB428", "\u25CB", "\u2018MCP \uC5F0\uACB0\u2019\uC744 \uCF1C\uBA74 \uC0AC\uC6A9\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."],
+    knock: ["\uC811\uC18D \uC2DC\uB3C4 \uAC10\uC9C0", "!", "\uD074\uB77C\uC774\uC5B8\uD2B8\uAC00 \uC811\uC18D\uC744 \uC2DC\uB3C4\uD588\uC2B5\uB2C8\uB2E4. \u2018MCP \uC5F0\uACB0\u2019\uC744 \uCF1C \uC8FC\uC138\uC694."],
+    waiting: ["\uC811\uC18D \uB300\uAE30", "\u25CC", "\uCF1C\uC838 \uC788\uC2B5\uB2C8\uB2E4. MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uC758 \uC811\uC18D\uC744 \uAE30\uB2E4\uB9BD\uB2C8\uB2E4."],
+    connected: ["\uC5F0\uACB0\uB428", "\u25CF", "MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uAC00 \uC811\uC18D\uD588\uC2B5\uB2C8\uB2E4."],
+    error: ["\uC5F0\uACB0 \uC624\uB958", "\u2715", ""]
+  };
+  var KNOCK_S = 300;
+  function mcpAuthTimes(status) {
+    const sources = status ? [status, status.bridge] : [];
+    let attempt = 0;
+    let ok = 0;
+    let fail = 0;
+    for (const s2 of sources) {
+      attempt = Math.max(attempt, Number(s2?.lastAttemptAt) || 0);
+      ok = Math.max(ok, Number(s2?.lastAuthenticatedAt) || 0);
+      fail = Math.max(fail, Number(s2?.auth?.lastFailAt) || 0);
+    }
+    return { attempt, ok, fail };
+  }
+  function info(phase, description) {
+    const [label2, symbol, fallback] = META[phase];
+    return { phase, label: label2, symbol, description: description || fallback };
+  }
+  function mcpPhase(input2) {
+    const { health, status, bridge } = input2;
+    if (!health) return info("no-backend");
+    if (input2.tokenNeeded) return info("token-needed");
+    if (input2.statusError || !status && !health.mcp) return info("unsupported", input2.statusError);
+    const a = status?.addon;
+    if (a) {
+      if (a.job.running) return info("installing");
+      if (a.removalPending) return info("restart-needed", "\uC81C\uAC70 \uC608\uC57D\uB428 \u2014 \uBC31\uC5D4\uB4DC\uB97C \uB2E4\uC2DC \uC2DC\uC791\uD558\uBA74 \uC9C0\uC6CC\uC9D1\uB2C8\uB2E4.");
+      if (a.job.ok === false && (!a.installed || a.reinstallNeeded)) return info("install-failed", a.job.error);
+      if (a.reinstallNeeded) return info("reinstall");
+      if (!a.installed) return info("not-installed");
+      if (!a.loaded) return info("restart-needed", a.loadError);
+    }
+    const mounted2 = status ? status.bridge.mounted : !!health.mcp?.mounted;
+    if (!mounted2) return info(status ? "restart-needed" : "not-installed");
+    if (!input2.savedUrl.trim()) return info("needs-address");
+    const { attempt, ok, fail } = mcpAuthTimes(status);
+    const now = input2.now ?? Date.now() / 1e3;
+    if (!bridge.on) {
+      return info(attempt && now - attempt < KNOCK_S ? "knock" : "ready");
+    }
+    if (bridge.error) return info("error", bridge.error);
+    if (fail > ok && now - fail < KNOCK_S) return info("error", "\uC811\uC18D \uC2DC\uB3C4\uAC00 \uC778\uC99D\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4 (401). \uD1A0\uD070\uC774 \uB4E0 \uC124\uC815\uC744 \uB2E4\uC2DC \uB4F1\uB85D\uD574 \uC8FC\uC138\uC694.");
+    const calls = Math.max(bridge.calls ?? 0, status?.bridge.calls ?? 0);
+    return info(calls > 0 || ok || status?.bridge.clientName ? "connected" : "waiting");
+  }
+  function tailscaleServing(reach) {
+    const p = reach?.tailscale?.serve?.proxiesPort;
+    if (typeof p === "number") return p > 0 && (!reach?.bind?.port || p === reach.bind.port);
+    return p === true;
+  }
+  var TAILSCALE_PLACEHOLDER = "https://<node>.ts.net/mcp";
+  function parse(url) {
+    try {
+      return new URL(url.trim());
+    } catch {
+      return null;
+    }
+  }
+  function recommendMcpUrl(backendUrl, reach) {
+    const base = backendUrl.trim().replace(/\/+$/, "");
+    const own = base + "/mcp";
+    const { kind } = addressKind(base);
+    const host = parse(base)?.hostname.toLowerCase() ?? "";
+    const dns = (reach?.tailscale?.dnsName ?? "").replace(/\.+$/, "");
+    const onTsNet = host.endsWith(".ts.net");
+    const ts = reach?.tailscale;
+    const seen = !!(dns || ts?.ip || ts?.ips?.length || ts?.installed || ts?.cli);
+    const tailscale = seen || onTsNet || kind === "tailscale";
+    if (onTsNet) return { url: own, route: "tailscale-serve", tailscale };
+    if (dns) return { url: `https://${dns}/mcp`, route: "tailscale-serve", tailscale };
+    if (kind === "domain") return { url: own, route: "domain", tailscale };
+    if (kind === "tailscale") return { url: own, route: "tailscale-ip", tailscale };
+    if (kind === "loopback" && !tailscale) return { url: own, route: "loopback", tailscale };
+    return { url: TAILSCALE_PLACEHOLDER, route: "tailscale-serve", tailscale };
+  }
+
+  // src/ui/mcp-clients.ts
+  init_transport();
+  var MCP_CLIENTS = [
+    { id: "claude-code", label: "Claude Code" },
+    { id: "codex", label: "Codex" },
+    { id: "cursor", label: "Cursor" },
+    { id: "vscode", label: "VS Code" },
+    { id: "antigravity", label: "Antigravity" },
+    { id: "claude-desktop", label: "Claude Desktop" },
+    { id: "other", label: "\uAE30\uD0C0" }
+  ];
+  var CODEX_ENV = "RISUHINA_MCP_TOKEN";
+  var MASK = "\u2022\u2022\u2022\u2022";
+  function isMcpClientId(v) {
+    return MCP_CLIENTS.some((c) => c.id === v);
+  }
+  function json(v) {
+    return JSON.stringify(v, null, 2);
+  }
+  function bearer(token2) {
+    return { Authorization: `Bearer ${token2}` };
+  }
+  function text(id, url, token2, os) {
+    switch (id) {
+      case "claude-code":
+        return `claude mcp add -s user --transport http risu-hina ${url} --header "Authorization: Bearer ${token2}"`;
+      case "codex":
+        return (os === "windows" ? `setx ${CODEX_ENV} "${token2}"` : `export ${CODEX_ENV}="${token2}"`) + `
+codex mcp add risu-hina --url ${url} --bearer-token-env-var ${CODEX_ENV}`;
+      case "cursor":
+        return json({ mcpServers: { "risu-hina": { url, headers: bearer(token2) } } });
+      case "vscode":
+        return `code --add-mcp '${JSON.stringify({ name: "risu-hina", type: "http", url, headers: bearer(token2) })}'`;
+      case "antigravity":
+        return json({ mcpServers: { "risu-hina": { serverUrl: url, headers: bearer(token2) } } });
+      case "claude-desktop": {
+        const plainRemote = url.startsWith("http://") && addressKind(url).kind !== "loopback";
+        return json({ mcpServers: { "risu-hina": {
+          command: "npx",
+          args: [
+            "-y",
+            "mcp-remote",
+            url,
+            ...plainRemote ? ["--allow-http"] : [],
+            "--header",
+            "Authorization:${AUTH_HEADER}"
+          ],
+          env: { AUTH_HEADER: `Bearer ${token2}` }
+        } } });
+      }
+      default:
+        return json({ url, headers: bearer(token2) });
+    }
+  }
+  function note(id, os) {
+    switch (id) {
+      case "claude-code":
+        return "\uD130\uBBF8\uB110\uC5D0\uC11C \uD55C \uBC88 \uC2E4\uD589\uD558\uC138\uC694. \uB300\uD654\uCC3D\uC5D0 \uBD99\uC5EC \uB123\uC73C\uBA74 \uD1A0\uD070\uC774 \uB300\uD654 \uAE30\uB85D\uC5D0 \uB0A8\uC2B5\uB2C8\uB2E4.";
+      case "codex":
+        return os === "windows" ? "\uD130\uBBF8\uB110\uC5D0\uC11C \uB450 \uC904\uC744 \uC2E4\uD589\uD55C \uB4A4, Codex \uB294 \uC0C8 \uD130\uBBF8\uB110\uC5D0\uC11C \uC5EC\uC138\uC694 (setx \uB294 \uC0C8 \uCC3D\uBD80\uD130 \uC801\uC6A9\uB429\uB2C8\uB2E4)." : "\uB450 \uC904\uC744 \uC2E4\uD589\uD558\uC138\uC694. export \uC904\uC740 \uC178 \uC124\uC815 \uD30C\uC77C\uC5D0\uB3C4 \uB123\uC5B4\uC57C \uB2E4\uC74C \uD130\uBBF8\uB110\uC5D0\uC11C \uC720\uC9C0\uB429\uB2C8\uB2E4.";
+      case "cursor":
+        return '~/.cursor/mcp.json \uC5D0 \uC800\uC7A5\uD558\uC138\uC694. \uC774\uBBF8 \uC11C\uBC84\uAC00 \uC788\uC73C\uBA74 "risu-hina" \uD56D\uBAA9\uB9CC mcpServers \uC548\uC5D0 \uCD94\uAC00\uD569\uB2C8\uB2E4.';
+      case "vscode":
+        return "bash\xB7zsh\xB7PowerShell 7.3 \uC774\uC0C1\uC5D0\uC11C \uC2E4\uD589\uD558\uC138\uC694 (cmd\xB7Windows PowerShell 5.1 \uC740 \uB530\uC634\uD45C\uAC00 \uAE68\uC9D1\uB2C8\uB2E4).";
+      case "antigravity":
+        return 'mcp_config.json (~/.gemini/config/mcp_config.json) \uC5D0 \uB123\uACE0 \uC0C8\uB85C\uACE0\uCE68\uD558\uC138\uC694. \uAE30\uC874 \uC11C\uBC84\uAC00 \uC788\uC73C\uBA74 "risu-hina" \uD56D\uBAA9\uB9CC \uCD94\uAC00\uD569\uB2C8\uB2E4.';
+      case "claude-desktop":
+        return "Claude Desktop \uC740 \uB85C\uCEEC stdio \uBE0C\uB9AC\uC9C0(Phase 3 \uC608\uC815) \uB610\uB294 \uC790\uCCB4 HTTPS \uB3C4\uBA54\uC778\uC774 \uD544\uC694\uD569\uB2C8\uB2E4. \uC544\uB798\uB294 mcp-remote(Node.js \uD544\uC694)\uB97C \uC4F0\uB294 claude_desktop_config.json \uC608\uC2DC\uC785\uB2C8\uB2E4.";
+      default:
+        return "Streamable HTTP \uB97C \uC9C0\uC6D0\uD558\uB294 \uD074\uB77C\uC774\uC5B8\uD2B8\uC758 \uC124\uC815\uC5D0 \uB9DE\uCDB0 \uB123\uC73C\uC138\uC694.";
+    }
+  }
+  function clientSnippet(id, url, token2, os = "windows") {
+    return {
+      preview: text(id, url, token2 ? MASK : "<\uD1A0\uD070>", os),
+      copy: text(id, url, token2 || "<\uD1A0\uD070>", os),
+      note: note(id, os)
+    };
+  }
+
+  // src/ui/mcp-wizard.ts
+  init_dom();
+  init_state();
+  init_transport();
+  var URL_KEY2 = "mcpUrl";
+  var CLIENT_KEY = "mcpClient";
+  var INSTALL_S = 38;
+  var POLL_MS2 = 2e3;
+  var TEST_PROMPT = "risu-hina \uC758 hina_status \uB3C4\uAD6C\uB97C \uD638\uCD9C\uD574\uC11C, \uC9C0\uAE08 \uC5F4\uB9B0 \uBD07\uACFC \uCC57 \uC774\uB984\uC744 \uC54C\uB824 \uC918.";
+  var STEPS = ["\uC900\uBE44", "\uC5F0\uACB0 \uACBD\uB85C", "\uD074\uB77C\uC774\uC5B8\uD2B8", "\uC5F0\uACB0 \uD655\uC778"];
+  var MARK = { "": "\u25CC", ok: "\u2713", warn: "\u26A0", err: "\u2715" };
+  function routeOf(url) {
+    if (url.includes(".ts.net")) return "tailscale";
+    return addressKind(url).kind === "loopback" ? "local" : "custom";
+  }
   function msg2(e) {
     return e instanceof Error ? e.message : String(e);
   }
-  function mcpToast(text2, kind = "") {
-    let wrap = document.querySelector(".toastwrap");
-    if (!wrap) {
-      wrap = document.createElement("div");
-      wrap.className = "toastwrap";
-      document.body.appendChild(wrap);
-    }
-    const t = document.createElement("div");
-    t.className = "toast" + (kind ? " " + kind : "");
-    t.textContent = text2;
-    wrap.appendChild(t);
-    setTimeout(() => t.remove(), 4e3);
-  }
-  mcp.onNotice = mcpToast;
-  async function savedUrl() {
+  async function stored(key) {
     try {
-      const v = await Risuai.pluginStorage.getItem(URL_KEY);
-      if (typeof v === "string" && v.trim()) return v.trim();
+      const v = await Risuai.pluginStorage.getItem(key);
+      return typeof v === "string" ? v.trim() : "";
+    } catch {
+      return "";
+    }
+  }
+  async function remember(key, value) {
+    try {
+      await Risuai.pluginStorage.setItem(key, value);
     } catch {
     }
-    return (transport.config.url || "").replace(/\/+$/, "") + "/mcp";
   }
-  var CODEX_ENV = "RISUHINA_MCP_TOKEN";
-  function codexCommand(url) {
-    return `codex mcp add risu-hina --url ${url} --bearer-token-env-var ${CODEX_ENV}`;
+  function hint(value) {
+    return el("div", { class: "hint", text: value });
   }
-  function antigravityConfig(url, token2) {
-    return JSON.stringify({ mcpServers: { "risu-hina": {
-      serverUrl: url,
-      headers: { Authorization: `Bearer ${token2}` }
-    } } }, null, 2);
+  function usable(url) {
+    return !url.includes("<") && addressKind(url).kind !== "invalid";
   }
-  function command(url, token2) {
-    return `claude mcp add -s user --transport http risu-hina ${url} --header "Authorization: Bearer ${token2}"`;
-  }
-  function ago(at) {
-    const s2 = Math.max(0, Math.round(Date.now() / 1e3 - at));
-    if (s2 < 60) return `${s2}\uCD08 \uC804`;
-    if (s2 < 3600) return `${Math.round(s2 / 60)}\uBD84 \uC804`;
-    return `${Math.round(s2 / 3600)}\uC2DC\uAC04 \uC804`;
-  }
-  function buildMcpCard(onMount) {
-    const statusLine = el("div", { class: "hint" });
-    const actions = el("div", { class: "row" });
-    const detail = el("div");
-    const out = el("pre", { class: "hint mcpout", style: { display: "none", maxHeight: "200px", overflow: "auto", whiteSpace: "pre-wrap" } });
-    let timer2 = null;
-    const render = async () => {
-      if (timer2) {
-        clearTimeout(timer2);
-        timer2 = null;
-      }
-      clear(actions);
-      clear(detail);
-      if (!state.health) {
-        statusLine.textContent = "\uBC31\uC5D4\uB4DC\uC5D0 \uC5F0\uACB0\uB418\uBA74 \uD655\uC778\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.";
-        return;
-      }
-      let st;
+  function openMcpWizard(opts = {}) {
+    let step = opts.step ?? 0;
+    let closed = false;
+    let timer2;
+    let status = null;
+    let statusError = "";
+    let installError = "";
+    let installAsked = false;
+    let reconnected = false;
+    let activating = false;
+    let activated = false;
+    let activateError = "";
+    let url = "";
+    let token2 = "";
+    let tokenError = "";
+    let client = "claude-code";
+    let os = /Windows/i.test(navigator.userAgent) ? "windows" : "unix";
+    const rec = recommendMcpUrl(transport.config.url || "", opts.reach);
+    let route = routeOf(rec.url);
+    let touched = false;
+    const head = el("ol", { class: "stepper-nav" });
+    const page = el("div", { class: "wizpage" });
+    const nav = el("div");
+    const body = el("div", {}, [head, page]);
+    let live = () => {
+    };
+    const installed = () => {
+      const a = status?.addon;
+      return !!a && a.installed && a.loaded && !a.reinstallNeeded && !a.job.running && !a.removalPending;
+    };
+    const blocked = () => !!statusError || !!status?.addon.removalPending;
+    const startInstall = async () => {
+      installAsked = true;
+      installError = "";
       try {
-        st = await mcp.status();
+        const r = await mcp.install();
+        if (!r.started) installError = r.reason || "\uC124\uCE58\uB97C \uC2DC\uC791\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.";
       } catch (e) {
-        statusLine.textContent = "\uC774 \uBC31\uC5D4\uB4DC\uB294 MCP \uB97C \uC9C0\uC6D0\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4 (\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694): " + msg2(e);
-        const again = el("button", { class: "ghost tiny", text: "\uB2E4\uC2DC \uD655\uC778" });
-        again.addEventListener("click", () => void render());
-        actions.appendChild(again);
+        installError = "\uC124\uCE58\uB97C \uC2DC\uC791\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg2(e);
+      }
+      void tick2();
+    };
+    const activate = async () => {
+      if (activating || activated || mcp.on) return;
+      activating = true;
+      activateError = "";
+      try {
+        await mcp.activate();
+        activated = true;
+      } catch (e) {
+        activateError = "MCP \uB97C \uCF1C\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg2(e);
+      }
+      activating = false;
+      if (!closed) live();
+    };
+    const tick2 = async () => {
+      if (timer2) clearTimeout(timer2);
+      try {
+        status = await mcp.status();
+        statusError = "";
+      } catch (e) {
+        statusError = msg2(e);
+      }
+      if (closed) return;
+      const a = status?.addon;
+      if (a && !installAsked && !a.job.running && !a.removalPending && (!a.installed || a.reinstallNeeded)) {
+        void startInstall();
         return;
       }
-      const a = st.addon;
-      if (st.bridge.mounted !== mcp.available) void state.connect();
-      if (a.job.running) {
-        statusLine.textContent = `\uC124\uCE58 \uC911\uC785\uB2C8\uB2E4\u2026 (${Math.round(Date.now() / 1e3 - a.job.startedAt)}\uCD08) \u2014 \uBCF4\uD1B5 1\uBD84 \uC548\uCABD\uC785\uB2C8\uB2E4.`;
-        timer2 = setTimeout(() => void render(), 2e3);
-        return;
-      }
-      if (a.job.ok === false) {
-        out.style.display = "";
-        out.textContent = (a.job.error || "") + "\n\n" + (a.job.output || "");
-      }
-      if (a.removalPending) {
-        statusLine.textContent = "\uC81C\uAC70 \uC608\uC57D\uB428 \u2014 \uBC31\uC5D4\uB4DC\uB97C \uB2E4\uC2DC \uC2DC\uC791\uD558\uBA74 \uC9C0\uC6CC\uC9D1\uB2C8\uB2E4.";
-        return;
-      }
-      const install = el("button", { class: "primary tiny", text: a.reinstallNeeded ? "MCP \uC7AC\uC124\uCE58" : "MCP \uC124\uCE58" });
-      install.addEventListener("click", async () => {
-        install.disabled = true;
-        out.style.display = "none";
+      if (installed() && !mcp.available && !reconnected) {
+        reconnected = true;
         try {
-          const r = await mcp.install();
-          if (!r.started) statusLine.textContent = r.reason || "\uC2DC\uC791\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.";
-        } catch (e) {
-          statusLine.textContent = "\uC124\uCE58\uB97C \uC2DC\uC791\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg2(e);
-        }
-        await render();
-      });
-      if (!a.installed) {
-        statusLine.textContent = a.reinstallNeeded ? "\uBC31\uC5D4\uB4DC\uC758 \uD30C\uC774\uC36C\uC774 \uBC14\uB00C\uC5B4 \uB2E4\uC2DC \uC124\uCE58\uD574\uC57C \uD569\uB2C8\uB2E4." : "\uC124\uCE58\uB418\uC5B4 \uC788\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uBC31\uC5D4\uB4DC \uC124\uCE58\uBCF8\uC5D0 mcp \uD328\uD0A4\uC9C0(\uC57D 30MB)\uB97C \uB0B4\uB824\uBC1B\uC544 \uC124\uCE58\uD569\uB2C8\uB2E4. \uB9B4\uB9AC\uC2A4 \uBC88\uB4E4\uC5D0\uB294 \uB4E4\uC5B4 \uC788\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.";
-        actions.appendChild(install);
-        return;
-      }
-      if (!a.loaded) {
-        statusLine.textContent = `\uC124\uCE58\uB428 v${a.version} \u2014 \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: ${a.loadError || "\uBC31\uC5D4\uB4DC\uB97C \uB2E4\uC2DC \uC2DC\uC791\uD574 \uC8FC\uC138\uC694."}`;
-      } else {
-        statusLine.textContent = `\uC124\uCE58\uB428 v${a.version} \xB7 /mcp \uB3D9\uC791 \uC911` + (st.bridge.active ? " \xB7 \uD328\uB110 \uD65C\uC131" : " \xB7 \uD328\uB110 \uAEBC\uC9D0");
-      }
-      const remove = el("button", { class: "ghost tiny", text: "\uC81C\uAC70" });
-      let armedRemove = false;
-      remove.addEventListener("click", async () => {
-        if (!armedRemove) {
-          armedRemove = true;
-          remove.textContent = "\uC815\uB9D0 \uC81C\uAC70";
-          setTimeout(() => {
-            armedRemove = false;
-            remove.textContent = "\uC81C\uAC70";
-          }, 3e3);
-          return;
-        }
-        remove.disabled = true;
-        try {
-          const r = await mcp.uninstall();
-          statusLine.textContent = r.restartNeeded ? "\uC81C\uAC70 \uC608\uC57D\uB428 \u2014 \uBC31\uC5D4\uB4DC\uB97C \uB2E4\uC2DC \uC2DC\uC791\uD558\uBA74 \uC9C0\uC6CC\uC9D1\uB2C8\uB2E4." : "\uC81C\uAC70\uD588\uC2B5\uB2C8\uB2E4.";
           await state.connect();
-        } catch (e) {
-          statusLine.textContent = "\uC81C\uAC70\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg2(e);
+        } catch {
         }
-        await render();
+        if (closed) return;
+      }
+      if (step === 3 && installed() && !activateError) void activate();
+      live();
+      timer2 = setTimeout(() => void tick2(), POLL_MS2);
+    };
+    const next = (label2, enabled, go) => {
+      const b = el("button", { class: "primary tiny", text: label2 });
+      b.disabled = !enabled();
+      b.addEventListener("click", () => {
+        if (enabled()) go();
       });
-      actions.appendChild(remove);
-      if (!a.loaded) return;
-      const url = el("input", { value: await savedUrl(), placeholder: "https://risuhina.example.com/mcp" });
-      const tokenBox = el("input", { type: "password", readonly: "readonly" });
-      const cmd = el("pre", { class: "mcpcmd", style: { whiteSpace: "pre-wrap", wordBreak: "break-all", userSelect: "all" } });
-      let token2 = "";
-      const codexCmd = el("pre", { class: "mcpcmd mcpcodex", style: { whiteSpace: "pre-wrap", wordBreak: "break-all", userSelect: "all" } });
-      const agCfg = el("pre", { class: "mcpcmd mcpantigravity", style: { whiteSpace: "pre-wrap", wordBreak: "break-all", userSelect: "all" } });
-      const sync = () => {
-        cmd.textContent = command(url.value.trim(), token2 ? "\u2022\u2022\u2022\u2022\u2022\u2022" : "<\uD1A0\uD070>");
-        codexCmd.textContent = codexCommand(url.value.trim());
-        agCfg.textContent = antigravityConfig(url.value.trim(), token2 ? "\u2022\u2022\u2022\u2022\u2022\u2022" : "<\uD1A0\uD070>");
+      return b;
+    };
+    const goto = (n) => {
+      step = n;
+      draw2();
+    };
+    const drawPrepare = () => {
+      const line = el("div", { class: "statusline" });
+      const bar3 = el("progress", { class: "wizprog", max: "100", "aria-label": "\uC124\uCE58 \uC9C4\uD589\uB960", style: { height: "4px" } });
+      const out = el("pre", { class: "mcpout", style: { display: "none" } });
+      const retry = el("button", { class: "ghost tiny", text: "\uB2E4\uC2DC \uC124\uCE58" });
+      retry.addEventListener("click", () => void startInstall());
+      const retryRow = el("div", { class: "row", style: { display: "none" } }, [retry]);
+      const forward = next("\uB2E4\uC74C: \uC5F0\uACB0 \uACBD\uB85C \u2192", () => !blocked(), () => goto(1));
+      page.append(line, bar3, out, retryRow);
+      nav.appendChild(forward);
+      live = () => {
+        const a = status?.addon;
+        const failed = !!installError || !!a && a.job.ok === false && !installed();
+        forward.disabled = blocked();
+        retryRow.style.display = failed ? "" : "none";
+        out.style.display = failed && a?.job.output ? "" : "none";
+        out.textContent = a ? `${a.job.error || ""}
+
+${a.job.output || ""}`.trim() : "";
+        let pct2 = 0;
+        let tone = "";
+        let text3 = "\uC124\uCE58\uB97C \uC900\uBE44\uD569\uB2C8\uB2E4\u2026";
+        if (statusError) {
+          tone = "err";
+          text3 = "\uC0C1\uD0DC\uB97C \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8\uAC00 \uD544\uC694\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4): " + statusError;
+        } else if (!a) {
+          text3 = "\uD655\uC778 \uC911\u2026";
+        } else if (a.removalPending) {
+          tone = "warn";
+          text3 = "\uC81C\uAC70 \uC608\uC57D\uB428 \u2014 \uBC31\uC5D4\uB4DC\uB97C \uB2E4\uC2DC \uC2DC\uC791\uD55C \uB4A4 \uB2E4\uC2DC \uC5F4\uC5B4 \uC8FC\uC138\uC694.";
+        } else if (a.job.running) {
+          const s2 = Math.max(0, Date.now() / 1e3 - a.job.startedAt);
+          pct2 = Math.min(95, s2 / INSTALL_S * 95);
+          text3 = `\uC124\uCE58 \uC911\uC785\uB2C8\uB2E4\u2026 ${Math.round(s2)}\uCD08 \u2014 \uAE30\uB2E4\uB9AC\uC9C0 \uC54A\uACE0 \uB2E4\uC74C \uB2E8\uACC4\uB85C \uAC00\uB3C4 \uB429\uB2C8\uB2E4.`;
+        } else if (failed) {
+          tone = "err";
+          text3 = installError || "\uC124\uCE58\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4.";
+        } else if (installed()) {
+          pct2 = 100;
+          tone = "ok";
+          text3 = `\uC124\uCE58 \uC644\uB8CC (v${a.version})`;
+        } else if (a.installed) {
+          tone = "warn";
+          text3 = `\uC124\uCE58\uB410\uC9C0\uB9CC \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: ${a.loadError || "\uBC31\uC5D4\uB4DC\uB97C \uB2E4\uC2DC \uC2DC\uC791\uD574 \uC8FC\uC138\uC694."}`;
+        }
+        line.className = tone ? `statusline ${tone}` : "statusline";
+        line.textContent = text3;
+        bar3.value = pct2;
       };
+    };
+    const drawRoute = () => {
+      const backend = (transport.config.url || "").replace(/\/+$/, "");
+      let port = "6020";
+      let scheme = "http:";
+      try {
+        const u = new URL(backend);
+        port = u.port || port;
+        scheme = u.protocol;
+      } catch {
+      }
+      const serve = `tailscale serve --bg ${scheme === "https:" ? "6020" : port}`;
+      const local = `http://127.0.0.1:${port}/mcp`;
+      const domainUrl = rec.route === "domain" ? rec.url : "https://<\uB3C4\uBA54\uC778>/mcp";
+      const ipUrl = rec.route === "tailscale-ip" ? rec.url : `http://<100.x.x.x>:${port}/mcp`;
+      const chosen = el("div", { class: "statusline" });
+      const warn = el("div", { class: "notice" });
+      const forward = next("\uB2E4\uC74C: \uD074\uB77C\uC774\uC5B8\uD2B8 \u2192", () => usable(url), () => {
+        void remember(URL_KEY2, url);
+        goto(2);
+      });
+      const check = () => {
+        forward.disabled = !usable(url);
+        chosen.textContent = `\uC120\uD0DD\uD55C \uC8FC\uC18C: ${url || "(\uC5C6\uC74C)"}`;
+        warn.textContent = url.includes("<") ? "<\u2026> \uBD80\uBD84\uC744 \uC2E4\uC81C \uAC12\uC73C\uB85C \uBC14\uAFD4 \uC8FC\uC138\uC694." : !usable(url) ? "\uC62C\uBC14\uB978 \uC8FC\uC18C\uB97C \uB123\uC5B4 \uC8FC\uC138\uC694. \uC608: https://example.com/mcp" : addressKind(url).kind === "loopback" ? "MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uAC00 \uBC31\uC5D4\uB4DC\uC640 \uAC19\uC740 PC \uC5D0 \uC788\uC744 \uB54C\uB9CC \uC811\uC18D\uB429\uB2C8\uB2E4." : "";
+        warn.style.display = warn.textContent ? "" : "none";
+      };
+      const pick2 = (r, value) => {
+        route = r;
+        touched = true;
+        url = value;
+        draw2();
+        page.querySelector(".opt.on input")?.focus();
+      };
+      const preset = (label2, r, value) => {
+        const b = el("button", { class: "ghost tiny", text: label2 });
+        b.addEventListener("click", () => pick2(r, value));
+        return b;
+      };
+      const field2 = (placeholder) => {
+        const input2 = el("input", { value: url, placeholder });
+        input2.addEventListener("input", () => {
+          touched = true;
+          url = input2.value.trim();
+          check();
+        });
+        return el("label", { class: "field" }, [el("span", { text: "MCP \uC8FC\uC18C" }), input2]);
+      };
+      const options = [
+        {
+          id: "tailscale",
+          label: "Tailscale (\uAD8C\uC7A5)",
+          desc: "\uB0B4 Tailscale \uAE30\uAE30\uC5D0\uC11C https \uB85C \uC811\uC18D\uD569\uB2C8\uB2E4.",
+          value: rec.route === "tailscale-serve" ? rec.url : TAILSCALE_PLACEHOLDER,
+          body: () => [
+            hint(tailscaleServing(opts.reach) ? "Tailscale Serve \uAC00 \uC774\uBBF8 \uC774 \uBC31\uC5D4\uB4DC\uB85C \uC5F0\uACB0\uB3FC \uC788\uC2B5\uB2C8\uB2E4. \uC544\uB798 \uBA85\uB839\uC740 \uB2E4\uC2DC \uC2E4\uD589\uD558\uC9C0 \uC54A\uC544\uB3C4 \uB429\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC PC \uC5D0\uC11C \uC544\uB798 \uBA85\uB839\uC744 \uD55C \uBC88 \uC2E4\uD589\uD558\uC138\uC694."),
+            codeBlock(serve),
+            field2(TAILSCALE_PLACEHOLDER),
+            hint("Risu Hina \uB294 Tailscale \uACFC \uC81C\uD734\uD558\uAC70\uB098 \uBCF4\uC99D\uBC1B\uC740 \uAD00\uACC4\uAC00 \uC544\uB2D9\uB2C8\uB2E4. \uC124\uCE58\xB7\uACC4\uC815\xB7\uC694\uAE08\uC740 Tailscale \uC758 \uC815\uCC45\uC744 \uB530\uB985\uB2C8\uB2E4."),
+            el("div", { class: "row", style: { marginTop: "8px" } }, [
+              el("span", { class: "hint", text: "Tailscale \uC5C6\uC774 \uC4F0\uB824\uBA74" }),
+              preset("127.0.0.1 (\uC774 PC)", "local", local)
+            ])
+          ]
+        },
+        {
+          id: "local",
+          label: "127.0.0.1 (\uC774 PC)",
+          desc: "\uBC31\uC5D4\uB4DC PC \uC548\uC5D0\uC11C\uB9CC \uC501\uB2C8\uB2E4.",
+          value: local,
+          body: () => [hint("\uB530\uB85C \uC900\uBE44\uD560 \uAC83\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uB2E4\uC74C \uB2E8\uACC4\uB85C \uAC00\uC138\uC694.")]
+        },
+        {
+          id: "custom",
+          label: "\uC9C1\uC811 \uC785\uB825",
+          desc: "\uC790\uCCB4 HTTPS \uB3C4\uBA54\uC778 (cloudflared \uB4F1) \uC774\uB098 Tailscale IP \uB97C \uC501\uB2C8\uB2E4.",
+          value: rec.route === "tailscale-ip" ? ipUrl : domainUrl,
+          body: () => [
+            el("div", { class: "row", style: { marginBottom: "8px" } }, [
+              preset("\uC790\uCCB4 HTTPS \uB3C4\uBA54\uC778", "custom", domainUrl),
+              preset("Tailscale IP \uC9C1\uACB0", "custom", ipUrl)
+            ]),
+            field2("https://<\uB3C4\uBA54\uC778>/mcp"),
+            hint("Tailscale IP \uC9C1\uACB0\uC740 \uBC31\uC5D4\uB4DC\uB97C \uADF8 \uC8FC\uC18C\uC5D0 \uBC14\uC778\uB529\uD574\uC57C \uD569\uB2C8\uB2E4.")
+          ]
+        }
+      ];
+      const group = el("div", { role: "radiogroup", "aria-label": "\uC5F0\uACB0 \uACBD\uB85C" });
+      for (const o of options) {
+        const on = o.id === route;
+        const radio = el("input", { type: "radio", name: "mcp-route", value: o.id, checked: on });
+        radio.addEventListener("change", () => pick2(o.id, o.value));
+        group.appendChild(el("label", { class: on ? "opt on" : "opt" }, [
+          radio,
+          el("span", { class: "grow" }, [el("strong", { text: o.label }), hint(o.desc)])
+        ]));
+        if (on) group.appendChild(el("div", { class: "optbody" }, o.body()));
+      }
+      page.append(group, chosen, warn);
+      nav.appendChild(forward);
+      live = () => {
+      };
+      check();
+    };
+    const drawClient = () => {
+      page.appendChild(segCtl(MCP_CLIENTS.map((c) => ({
+        label: c.label,
+        on: c.id === client,
+        pick: () => {
+          client = c.id;
+          void remember(CLIENT_KEY, c.id);
+          draw2();
+        }
+      }))));
+      if (client === "codex") {
+        page.appendChild(segCtl(["windows", "unix"].map((o) => ({
+          label: o === "windows" ? "Windows" : "macOS / Linux",
+          on: o === os,
+          pick: () => {
+            os = o;
+            draw2();
+          }
+        }))));
+      }
+      const s2 = clientSnippet(client, url, token2, os);
+      const block = codeBlock(s2.preview, () => token2 ? s2.copy : "");
+      const copy = block.querySelector("button");
+      if (copy) copy.disabled = !token2;
+      page.append(hint(s2.note), block);
+      if (tokenError) page.appendChild(el("div", { class: "notice err", text: tokenError }));
+      page.appendChild(el("div", {
+        class: "notice",
+        text: "\uBCF5\uC0AC\uD55C \uB0B4\uC6A9\uC5D0\uB294 \uD1A0\uD070\uC774 \uADF8\uB300\uB85C \uB4E4\uC5B4 \uC788\uC2B5\uB2C8\uB2E4. \uC774 \uD1A0\uD070\uC740 \uBC31\uC5D4\uB4DC\uC5D0\uC11C \uD30C\uC774\uC36C \uC2E4\uD589\uAE4C\uC9C0 \uAC00\uB2A5\uD55C \uAD8C\uD55C\uC774\uB2C8 \uACF5\uC720\uD558\uC9C0 \uB9C8\uC138\uC694."
+      }));
+      nav.appendChild(next("\uB2E4\uC74C: \uC5F0\uACB0 \uD655\uC778 \u2192", () => true, () => {
+        void remember(CLIENT_KEY, client);
+        activateError = "";
+        goto(3);
+        void tick2();
+      }));
+      live = () => {
+      };
+    };
+    const drawCheck = () => {
+      const list2 = el("ul", { class: "checklist", "aria-live": "polite" });
+      const again = el("button", { class: "ghost tiny", text: "MCP \uCF1C\uAE30" });
+      again.addEventListener("click", () => {
+        activateError = "";
+        void activate();
+      });
+      const againRow = el("div", { class: "row", style: { display: "none" } }, [again]);
+      const problem = el("div", { class: "notice err", style: { display: "none" } });
+      page.append(
+        list2,
+        againRow,
+        problem,
+        hint("MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uB97C (\uB2E4\uC2DC) \uC5F4\uACE0 \uC544\uB798 \uBB38\uC7A5\uC744 \uBCF4\uB0B4 \uBCF4\uC138\uC694. \uC774 \uD328\uB110\uC740 \uC5F4\uC5B4 \uB450\uC138\uC694."),
+        codeBlock(TEST_PROMPT)
+      );
+      nav.appendChild(next("\uC644\uB8CC", () => true, () => close()));
+      let painted = "";
+      live = () => {
+        againRow.style.display = !mcp.on && !activating && installed() ? "" : "none";
+        const { ok, fail } = mcpAuthTimes(status);
+        const rejected = fail > ok;
+        const calls = Math.max(mcp.calls, status?.bridge.calls ?? 0);
+        const name = status?.bridge.clientName || status?.clients?.[0]?.name || status?.bridge.clients?.[0]?.name || "";
+        const at = ok ? ` \xB7 \uB9C8\uC9C0\uB9C9 \uC778\uC99D ${new Date(ok * 1e3).toLocaleTimeString()}` : "";
+        const items5 = [
+          activateError ? ["err", "MCP \uB97C \uCF1C\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4."] : mcp.error ? ["warn", "MCP \uC7AC\uC5F0\uACB0 \uC911: " + mcp.error] : mcp.on ? ["ok", "MCP \uCF1C\uC9D0"] : activating ? ["", "MCP \uCF1C\uB294 \uC911\u2026"] : installed() ? ["", "MCP \uAEBC\uC9D0"] : ["", "\uC124\uCE58\uAC00 \uB05D\uB098\uBA74 MCP \uB97C \uC790\uB3D9\uC73C\uB85C \uCF2D\uB2C8\uB2E4. (1\uB2E8\uACC4\uC5D0\uC11C \uC9C4\uD589 \uC0C1\uD669 \uD655\uC778)"],
+          rejected ? ["err", "\uC811\uC18D \uC2DC\uB3C4\uAC00 \uC778\uC99D\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4 (401)."] : name || ok || calls > 0 ? ["ok", `${name || "MCP \uD074\uB77C\uC774\uC5B8\uD2B8"} \uC811\uC18D\uB428${at}${calls > 0 ? ` \xB7 \uB3C4\uAD6C \uD638\uCD9C ${calls}\uD68C` : ""}`] : ["", "\uD074\uB77C\uC774\uC5B8\uD2B8 \uC811\uC18D\uC744 \uAE30\uB2E4\uB9BD\uB2C8\uB2E4."]
+        ];
+        const key = JSON.stringify(items5);
+        if (key !== painted) {
+          painted = key;
+          clear(list2);
+          for (const [tone, text3] of items5) {
+            list2.appendChild(el("li", {}, [
+              el("span", { class: tone, "aria-hidden": "true", text: MARK[tone] }),
+              el("span", { class: "grow", text: text3 })
+            ]));
+          }
+        }
+        problem.textContent = activateError || (rejected ? "\uD1A0\uD070\uC774 \uB2E4\uB985\uB2C8\uB2E4 \u2014 3\uB2E8\uACC4\uC758 \uC124\uC815\uC744 \uB2E4\uC2DC \uBCF5\uC0AC\uD574 \uB4F1\uB85D\uD574 \uC8FC\uC138\uC694." : "");
+        problem.style.display = problem.textContent ? "" : "none";
+      };
+    };
+    const draw2 = () => {
+      clear(head);
+      clear(page);
+      clear(nav);
+      STEPS.forEach((s2, i) => {
+        const label2 = `${i + 1}. ${s2}`;
+        const item = el("li", {
+          class: i === step ? "on" : i < step ? "done" : "",
+          "aria-current": i === step ? "step" : null
+        });
+        if (i < step) {
+          const b = el("button", { class: "ghost tiny", text: label2, style: { color: "inherit" } });
+          b.addEventListener("click", () => goto(i));
+          item.appendChild(b);
+        } else item.textContent = label2;
+        head.appendChild(item);
+      });
+      if (step > 0) {
+        const back = el("button", { class: "ghost tiny", text: "\u2190 \uC774\uC804" });
+        back.addEventListener("click", () => goto(step - 1));
+        nav.appendChild(back);
+      }
+      nav.appendChild(el("span", { class: "grow" }));
+      [drawPrepare, drawRoute, drawClient, drawCheck][step]();
+      live();
+    };
+    const close = modal("MCP \uC5F0\uACB0 \uC124\uC815", body, {
+      wide: true,
+      sticky: true,
+      footer: nav,
+      onClose: () => {
+        closed = true;
+        if (timer2) clearTimeout(timer2);
+        opts.onClose?.();
+      }
+    });
+    url = rec.url;
+    draw2();
+    void (async () => {
+      const [savedUrl, savedClient] = await Promise.all([stored(URL_KEY2), stored(CLIENT_KEY)]);
+      if (savedUrl && !touched) {
+        url = savedUrl;
+        route = routeOf(savedUrl);
+      }
+      if (isMcpClientId(savedClient)) client = savedClient;
       try {
         token2 = await mcp.token();
-        tokenBox.value = token2;
       } catch (e) {
-        tokenBox.value = "";
-        statusLine.textContent += " \xB7 \uD1A0\uD070\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg2(e);
+        tokenError = "\uD1A0\uD070\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg2(e);
       }
-      sync();
-      url.addEventListener("change", async () => {
-        try {
-          await Risuai.pluginStorage.setItem(URL_KEY, url.value.trim());
-        } catch {
-        }
-        sync();
-      });
-      url.addEventListener("input", sync);
-      const urlWarn = el("div", { class: "hint warn", style: { display: "none" } });
-      const checkUrl = () => {
-        let host = "";
-        try {
-          host = new URL(url.value.trim()).hostname;
-        } catch {
-        }
-        const local = /^(127\.|localhost$|\[?::1\]?$|0\.0\.0\.0$)/.test(host);
-        urlWarn.style.display = local ? "" : "none";
-        urlWarn.textContent = local ? `${host} \uB294 \uBC31\uC5D4\uB4DC\uAC00 \uC124\uCE58\uB41C PC \uC790\uC2E0\uC785\uB2C8\uB2E4. MCP \uD074\uB77C\uC774\uC5B8\uD2B8(Claude Code\xB7Codex\xB7Antigravity)\uAC00 \uAC19\uC740 PC\uC5D0 \uC788\uC744 \uB54C\uB9CC \uC811\uC18D\uB429\uB2C8\uB2E4.` : "";
-      };
-      url.addEventListener("input", checkUrl);
-      checkUrl();
-      const show = el("button", { class: "ghost tiny", text: "\uBCF4\uAE30" });
-      show.addEventListener("click", () => {
-        tokenBox.type = tokenBox.type === "password" ? "text" : "password";
-        show.textContent = tokenBox.type === "password" ? "\uBCF4\uAE30" : "\uC228\uAE30\uAE30";
-      });
-      const copyCmd = el("button", { class: "primary tiny", text: "\uBA85\uB839 \uBCF5\uC0AC" });
-      copyCmd.addEventListener("click", () => {
-        copyCmd.textContent = copyToClipboard(command(url.value.trim(), token2)) ? "\uBCF5\uC0AC\uB428" : "\uBCF5\uC0AC \uC2E4\uD328";
-        setTimeout(() => {
-          copyCmd.textContent = "\uBA85\uB839 \uBCF5\uC0AC";
-        }, 1500);
-      });
-      const rotate = el("button", { class: "ghost tiny", text: "\uD1A0\uD070 \uC7AC\uBC1C\uAE09" });
-      let armedRotate = false;
-      rotate.addEventListener("click", async () => {
-        if (!armedRotate) {
-          armedRotate = true;
-          rotate.textContent = "\uC7AC\uBC1C\uAE09 (\uAE30\uC874 \uC5F0\uACB0 \uB04A\uAE40)";
-          setTimeout(() => {
-            armedRotate = false;
-            rotate.textContent = "\uD1A0\uD070 \uC7AC\uBC1C\uAE09";
-          }, 3e3);
-          return;
-        }
-        try {
-          token2 = await mcp.token(true);
-          tokenBox.value = token2;
-          sync();
-          mcpToast("\uD1A0\uD070\uC744 \uC7AC\uBC1C\uAE09\uD588\uC2B5\uB2C8\uB2E4. MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uC5D0 \uC0C8 \uBA85\uB839\uC744 \uB2E4\uC2DC \uB4F1\uB85D\uD574 \uC8FC\uC138\uC694.", "ok");
-        } catch (e) {
-          mcpToast("\uC7AC\uBC1C\uAE09 \uC2E4\uD328: " + msg2(e), "err");
-        }
-        armedRotate = false;
-        rotate.textContent = "\uD1A0\uD070 \uC7AC\uBC1C\uAE09";
-      });
-      detail.appendChild(el("label", { class: "field" }, [el("span", { text: "MCP \uC8FC\uC18C (MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uAC00 \uC811\uC18D\uD560 \uC678\uBD80 \uC8FC\uC18C)" }), url]));
-      detail.appendChild(urlWarn);
-      detail.appendChild(el("div", { class: "hint" }, [
-        "127.0.0.1:6020 \uAC19\uC740 \uB85C\uCEEC \uC8FC\uC18C\uB294 \uBC31\uC5D4\uB4DC\uC640 \uAC19\uC740 PC\uC5D0\uC11C\uB9CC \uB429\uB2C8\uB2E4. \uB2E4\uB978 PC(\uC6D0\uACA9 \uC11C\uBC84)\uC758 \uBC31\uC5D4\uB4DC\uC5D0 \uBD99\uC774\uB824\uBA74 ",
-        "Tailscale(\uC608: http://100.x.x.x:6020/mcp \u2014 \uBC31\uC5D4\uB4DC\uB97C \uADF8 \uC8FC\uC18C\uC5D0 \uBC14\uC778\uB529\uD574\uC57C \uD568) \uB610\uB294 ",
-        "cloudflared \uD130\uB110(\uC608: https://\uB0B4\uB3C4\uBA54\uC778/mcp)\uC774 \uD544\uC694\uD569\uB2C8\uB2E4."
-      ]));
-      detail.appendChild(el("label", { class: "field" }, [el("span", { text: "MCP \uD1A0\uD070 (\uBC31\uC5D4\uB4DC \uD1A0\uD070\uACFC \uBCC4\uAC1C, \uB8E8\uD504\uBC31\uC5D0\uC11C\uB3C4 \uD56D\uC0C1 \uD544\uC694)" }), tokenBox]));
-      detail.appendChild(el("div", { class: "row" }, [show, rotate]));
-      const copyCodex = el("button", { class: "primary tiny", text: "Codex \uBA85\uB839 \uBCF5\uC0AC" });
-      copyCodex.addEventListener("click", () => {
-        copyCodex.textContent = copyToClipboard(codexCommand(url.value.trim())) ? "\uBCF5\uC0AC\uB428" : "\uBCF5\uC0AC \uC2E4\uD328";
-        setTimeout(() => {
-          copyCodex.textContent = "Codex \uBA85\uB839 \uBCF5\uC0AC";
-        }, 1500);
-      });
-      const copyToken = el("button", { class: "ghost tiny", text: "\uD1A0\uD070 \uBCF5\uC0AC" });
-      copyToken.addEventListener("click", () => {
-        copyToken.textContent = token2 && copyToClipboard(token2) ? "\uBCF5\uC0AC\uB428" : "\uBCF5\uC0AC \uC2E4\uD328";
-        setTimeout(() => {
-          copyToken.textContent = "\uD1A0\uD070 \uBCF5\uC0AC";
-        }, 1500);
-      });
-      detail.appendChild(el("div", { class: "hint", style: { marginTop: "8px" }, text: "\uD130\uBBF8\uB110(PowerShell\xB7cmd\xB7bash)\uC5D0\uC11C \uD55C \uBC88 \uC2E4\uD589\uD558\uC138\uC694. Claude Code \uB300\uD654\uCC3D\uC5D0 \uBD99\uC5EC \uB123\uC9C0 \uB9C8\uC138\uC694 - \uD1A0\uD070\uC774 \uB300\uD654 \uAE30\uB85D\uC5D0 \uB0A8\uC2B5\uB2C8\uB2E4. (-s user = \uBAA8\uB4E0 \uD3F4\uB354\uC5D0\uC11C \uC0AC\uC6A9, \uBE7C\uBA74 \uC2E4\uD589\uD55C \uD3F4\uB354\uC5D0\uC11C\uB9CC)" }));
-      detail.appendChild(cmd);
-      detail.appendChild(el("div", { class: "row" }, [copyCmd]));
-      detail.appendChild(el("div", { class: "hint", style: { marginTop: "8px" } }, [
-        `Codex \uB294 \uD1A0\uD070\uC744 \uD658\uACBD\uBCC0\uC218 ${CODEX_ENV} \uB85C \uC77D\uC2B5\uB2C8\uB2E4. \uADF8 \uBCC0\uC218\uB97C \uBA3C\uC800 \uB9CC\uB4E4\uACE0(Windows: setx ${CODEX_ENV} "<\uD1A0\uD070>" \uB4A4 \uC0C8 \uD130\uBBF8\uB110, `,
-        `macOS/Linux: \uC178 \uC124\uC815\uC5D0 export ${CODEX_ENV}="<\uD1A0\uD070>") \uD55C \uBC88 \uC2E4\uD589\uD558\uC138\uC694:`
-      ]));
-      detail.appendChild(codexCmd);
-      detail.appendChild(el("div", { class: "row" }, [copyCodex, copyToken]));
-      const copyAg = el("button", { class: "primary tiny", text: "Antigravity \uC124\uC815 \uBCF5\uC0AC" });
-      copyAg.addEventListener("click", () => {
-        copyAg.textContent = copyToClipboard(antigravityConfig(url.value.trim(), token2)) ? "\uBCF5\uC0AC\uB428" : "\uBCF5\uC0AC \uC2E4\uD328";
-        setTimeout(() => {
-          copyAg.textContent = "Antigravity \uC124\uC815 \uBCF5\uC0AC";
-        }, 1500);
-      });
-      detail.appendChild(el("div", { class: "hint", style: { marginTop: "8px" } }, [
-        "Antigravity \uB294 \uBA85\uB839 \uB300\uC2E0 \uC124\uC815 \uD30C\uC77C\uC5D0 \uB4F1\uB85D\uD569\uB2C8\uB2E4. \uC5D0\uC774\uC804\uD2B8 \uD328\uB110\uC758 \u22EF \u2192 MCP Servers \u2192 Manage MCP Servers \u2192 View raw config \uB85C ",
-        "mcp_config.json \uC744 \uC5F4\uACE0(\uC804\uC5ED \uD30C\uC77C: ~/.gemini/config/mcp_config.json, Windows \uB294 %USERPROFILE%\\.gemini\\config\\mcp_config.json), ",
-        '\uC544\uB798 \uB0B4\uC6A9\uC744 \uB123\uC740 \uB4A4 \uC800\uC7A5\uD558\uACE0 \uC0C8\uB85C\uACE0\uCE68\uD558\uC138\uC694. \uC774\uBBF8 \uB2E4\uB978 \uC11C\uBC84\uAC00 \uC788\uC73C\uBA74 "risu-hina" \uD56D\uBAA9\uB9CC mcpServers \uC548\uC5D0 \uCD94\uAC00\uD569\uB2C8\uB2E4. ',
-        "\uBCF5\uC0AC\uD55C \uC124\uC815\uC5D0\uB294 \uD1A0\uD070\uC774 \uADF8\uB300\uB85C \uB4E4\uC5B4 \uC788\uC2B5\uB2C8\uB2E4 \u2014 \uC774 \uD30C\uC77C\uC744 \uACF5\uC720\uD558\uAC70\uB098 \uC800\uC7A5\uC18C\uC5D0 \uC62C\uB9AC\uC9C0 \uB9C8\uC138\uC694."
-      ]));
-      detail.appendChild(agCfg);
-      detail.appendChild(el("div", { class: "row" }, [copyAg]));
-      detail.appendChild(el("div", { class: "hint", style: { marginTop: "8px" } }, [
-        "\uC0AC\uC6A9: \uD328\uB110 \uC0C1\uB2E8(\u{1F504} \uC67C\uCABD)\uC758 \u2018MCP \uC5F0\uACB0\u2019\uC744 \uB204\uB974\uACE0 \uD328\uB110\uC744 \uC5F4\uC5B4 \uB454 \uCC44\uB85C Claude Code\xB7Codex\xB7Antigravity \uC5D0\uC11C \uBD80\uB974\uC138\uC694. ",
-        "MCP \uB294 \uD328\uB110\uC5D0 \uC5F4\uB9B0 \uBD07\xB7\uCC57\uC5D0\uC11C\uB9CC \uB3D9\uC791\uD569\uB2C8\uB2E4. \uC218\uC815\uC740 \uC81C\uC548\uC73C\uB85C \uB4E4\uC5B4\uC624\uACE0, \uC774 \uD328\uB110\uC774\uB098 MCP \uD074\uB77C\uC774\uC5B8\uD2B8 \uCABD(approve_proposals \xB7 approve_staged)\uC5D0\uC11C \uC2B9\uC778\uD569\uB2C8\uB2E4. ",
-        "RisuAI \uBC18\uC601\uB3C4 MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uC5D0\uC11C \uC2B9\uC778\uD558\uBA74 \uC774 \uD328\uB110\uC774 \uC2E4\uD589\uD569\uB2C8\uB2E4. ",
-        "\uD1A0\uD070\uC740 \uC774 \uBC31\uC5D4\uB4DC\uC5D0\uC11C \uD30C\uC774\uC36C \uC2E4\uD589(run_python)\uAE4C\uC9C0 \uD560 \uC218 \uC788\uB294 \uAD8C\uD55C\uC785\uB2C8\uB2E4 \u2014 \uACF5\uC720\uD558\uC9C0 \uB9C8\uC138\uC694."
-      ]));
-    };
-    onMount?.(() => void render());
-    void render();
-    return el("div", { class: "card" }, [
-      el("h2", { text: "MCP (Claude Code \uB4F1\uC5D0\uC11C \uBD80\uB974\uAE30)" }),
-      statusLine,
-      actions,
-      out,
-      detail
+      if (closed) return;
+      if (step > 0) draw2();
+      await tick2();
+    })();
+    return close;
+  }
+
+  // src/ui/tab-settings.ts
+  init_dom();
+  init_state();
+
+  // src/ui/presets.ts
+  init_dom();
+
+  // src/ui/pickers.ts
+  init_dom();
+  function pickerRow(current3, opts) {
+    const open4 = el("button", { class: "ghost chev", text: "\u203A", title: opts.title });
+    open4.addEventListener("click", () => opts.onOpen());
+    if (!current3) {
+      return el("div", { class: "presetnow" }, [
+        el("div", { class: "grow" }, [el("div", { class: "hint", text: opts.emptyHint })]),
+        open4
+      ]);
+    }
+    return el("div", { class: "presetnow" }, [
+      el("div", { class: "grow" }, [
+        el("div", { class: "presetnow-name" }, [
+          el("span", { text: current3.name }),
+          ...(current3.badges ?? []).map((b) => el("span", { class: "badge " + (b.cls ?? ""), style: { marginLeft: "6px" }, text: b.text }))
+        ]),
+        current3.hint ? el("div", { class: "hint", text: current3.hint }) : null
+      ]),
+      open4
     ]);
   }
-  function mcpHeaderSwitch() {
-    const dot = el("span", { class: "mcpdot" });
-    const label2 = el("span", { class: "mcplabel" });
-    const btn = el("button", { class: "ghost mcpswitch", style: { display: "none" } }, [dot, label2]);
-    const sync = () => {
-      btn.style.display = mcp.available || mcp.on ? "" : "none";
-      btn.classList.toggle("on", mcp.on);
-      btn.classList.toggle("err", mcp.on && !!mcp.error);
-      label2.textContent = !mcp.on ? "MCP \uC5F0\uACB0" : mcp.error ? "MCP \uC7AC\uC5F0\uACB0 \uC911" : "MCP \uC5F0\uACB0\uB428";
-      const bot = mcp.context().botName;
-      btn.title = !mcp.on ? "Claude Code\xB7Codex\xB7Antigravity \uB4F1 MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uAC00 \uC9C0\uAE08 \uC5F4\uB9B0 \uBD07\xB7\uCC57\uC744 \uB2E4\uB8F0 \uC218 \uC788\uAC8C \uD569\uB2C8\uB2E4. \uCF20 \uB3D9\uC548 \uC774 \uD328\uB110\uC744 \uC5F4\uC5B4 \uB450\uC138\uC694." : (mcp.error ? "\uC5F0\uACB0 \uC7AC\uC2DC\uB3C4 \uC911: " + mcp.error + "\n" : "") + `MCP \uC5F0\uACB0\uB428${bot ? " \xB7 " + bot : ""} \u2014 \uB204\uB974\uBA74 \uB055\uB2C8\uB2E4.
-` + (mcp.lastCall ? `\uD638\uCD9C ${mcp.calls}\uD68C \xB7 \uB9C8\uC9C0\uB9C9 ${mcp.lastCall.tool} ${ago(mcp.lastCall.at)}` : "\uC544\uC9C1 \uD638\uCD9C \uC5C6\uC74C");
-    };
-    btn.addEventListener("click", async () => {
-      btn.disabled = true;
+  var foldedFolders = /* @__PURE__ */ new Map();
+  function openListPicker(spec3) {
+    const listMount2 = el("div");
+    const body = el("div", {}, [
+      el("div", { class: "hint", style: { marginBottom: "8px" }, text: spec3.hint ?? "\uC120\uD0DD\uD558\uBA74 \uBC14\uB85C \uC801\uC6A9\uB429\uB2C8\uB2E4." }),
+      listMount2
+    ]);
+    const close = modal(spec3.title, body);
+    const selectedLabel = spec3.selectedLabel ?? "\uC0AC\uC6A9 \uC911";
+    const draw2 = async () => {
+      clear(listMount2);
+      listMount2.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
       try {
-        if (mcp.on) await mcp.deactivate();
-        else await mcp.activate();
+        const entries = await spec3.load();
+        clear(listMount2);
+        if (spec3.folders) drawFolders(entries, spec3.folders);
+        else for (const entry of entries) listMount2.appendChild(row(entry));
+        const actions = el("div", { class: "row", style: { marginTop: "10px", gap: "6px" } });
+        if (spec3.onCreate) {
+          const add = el("button", { class: "primary", text: spec3.createLabel ?? "\uC0C8\uB85C \uCD94\uAC00" });
+          add.addEventListener("click", () => {
+            close();
+            spec3.onCreate?.();
+          });
+          actions.appendChild(add);
+        }
+        if (spec3.folders) {
+          const folders = spec3.folders;
+          const addFolder = el("button", { class: "ghost", text: "\uFF0B \uD3F4\uB354" });
+          addFolder.addEventListener("click", async () => {
+            try {
+              if (await folders.create(addFolder)) await draw2();
+            } catch (e) {
+              complain(e);
+            }
+          });
+          actions.appendChild(addFolder);
+        }
+        if (actions.childElementCount) listMount2.appendChild(actions);
       } catch (e) {
-        mcpToast("MCP \uB97C \uCF1C\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg2(e), "err");
+        clear(listMount2);
+        listMount2.appendChild(el("div", { class: "notice err", text: msg3(e) }));
       }
-      btn.disabled = false;
-      sync();
-    });
-    mcp.subscribe(sync);
-    state.onChange(sync);
-    sync();
-    return btn;
-  }
-
-  // src/ui/commitbar.ts
-  init_dom();
-  init_state();
-
-  // src/ui/pendingpop.ts
-  init_dom();
-  init_state();
-  var btns = /* @__PURE__ */ new WeakMap();
-  function syncPendingChip(anchor, count) {
-    let b = btns.get(anchor);
-    if (!b) {
-      b = el("button", { class: "ghost tiny pendingchip", title: "\uB300\uAE30 \uC911\uC778 \uC81C\uC548\uC744 \uBCF4\uACE0 \uC2B9\uC778\uD558\uAC70\uB098 \uAC70\uC808\uD569\uB2C8\uB2E4" });
-      b.addEventListener("click", () => openPendingPopover(b));
-      anchor.after(b);
-      btns.set(anchor, b);
-    }
-    b.textContent = `\uC81C\uC548 ${count} \uB300\uAE30`;
-    b.style.display = count > 0 ? "" : "none";
+    };
+    const folded2 = foldedFolders.get(spec3.title) ?? /* @__PURE__ */ new Set();
+    foldedFolders.set(spec3.title, folded2);
+    const drawFolders = (entries, folders) => {
+      const names = [.../* @__PURE__ */ new Set([...folders.list(), ...entries.map((e) => e.group ?? "")])].filter(Boolean).sort((a, b) => a.localeCompare(b));
+      for (const entry of entries.filter((e) => !e.group)) listMount2.appendChild(row(entry));
+      for (const name of names) {
+        const inside = entries.filter((e) => e.group === name);
+        const open4 = !folded2.has(name);
+        const head = el("div", { class: "row secthead pickfolder", style: { cursor: "pointer", padding: "6px 2px 2px" } }, [
+          el("span", { class: "hint", text: open4 ? "\u25BE" : "\u25B8" }),
+          el("span", { class: "sectiontitle grow", text: name }),
+          el("span", { class: "hint", text: String(inside.length) })
+        ]);
+        head.addEventListener("click", () => {
+          if (folded2.has(name)) folded2.delete(name);
+          else folded2.add(name);
+          void draw2();
+        });
+        if (folders.createIn) {
+          const addHere = el("button", { class: "ghost tiny", text: "\uFF0B", title: "\uC774 \uD3F4\uB354\uC5D0 \uCD94\uAC00" });
+          addHere.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            close();
+            folders.createIn?.(name);
+          });
+          head.appendChild(addHere);
+        }
+        listMount2.appendChild(head);
+        if (!open4) continue;
+        if (!inside.length) {
+          listMount2.appendChild(el("div", { class: "hint", style: { padding: "0 8px 4px" }, text: "(\uBE44\uC5B4 \uC788\uC74C)" }));
+          continue;
+        }
+        for (const entry of inside) listMount2.appendChild(row(entry));
+      }
+    };
+    const moveButton = (entry, folders) => {
+      const b = el("button", { class: "ghost tiny", text: "\uC774\uB3D9", title: "\uB2E4\uB978 \uD3F4\uB354\uB85C \uC62E\uAE41\uB2C8\uB2E4" });
+      b.addEventListener("click", () => {
+        const body2 = el("div", { class: "applypop" });
+        const closePop = popover(b, body2);
+        const targets2 = ["", ...new Set(folders.list())].filter((t, i, a) => a.indexOf(t) === i);
+        for (const t of targets2) {
+          const go = el("button", { class: "ghost tiny", text: t || "(\uCD5C\uC0C1\uC704)" });
+          go.disabled = t === (entry.group ?? "");
+          go.addEventListener("click", async () => {
+            closePop();
+            try {
+              await folders.move(entry, t);
+              await draw2();
+            } catch (e) {
+              complain(e);
+            }
+          });
+          body2.appendChild(go);
+        }
+      });
+      return b;
+    };
+    const complain = (e) => {
+      clear(listMount2);
+      listMount2.appendChild(el("div", { class: "notice err", text: msg3(e) }));
+      setTimeout(() => void draw2(), 2500);
+    };
+    const row = (entry) => {
+      const pickArea = el("div", { class: "grow" }, [
+        el("div", { class: "pickname" }, [
+          el("span", { text: entry.name }),
+          entry.selected ? el("span", { class: "badge ok", text: selectedLabel }) : null,
+          ...(entry.badges ?? []).map((b) => el("span", { class: "badge " + (b.cls ?? ""), text: b.text }))
+        ]),
+        entry.hint ? el("div", { class: "hint", text: entry.hint }) : null
+      ]);
+      const select2 = el("button", { class: "primary tiny", text: entry.selected ? selectedLabel : "\uC120\uD0DD" });
+      select2.disabled = !!entry.selected;
+      select2.addEventListener("click", async () => {
+        try {
+          await spec3.onSelect(entry);
+          close();
+        } catch (e) {
+          complain(e);
+        }
+      });
+      const cells2 = [pickArea, select2];
+      if (spec3.onEdit) {
+        const edit = el("button", { class: "ghost tiny", text: "\uC218\uC815" });
+        edit.addEventListener("click", () => {
+          close();
+          spec3.onEdit?.(entry);
+        });
+        cells2.push(edit);
+      }
+      if (spec3.folders) cells2.push(moveButton(entry, spec3.folders));
+      if (spec3.onDelete && !entry.noDelete) {
+        const del = el("button", { class: "ghost tiny" });
+        armed(del, "\uC0AD\uC81C", "\uD55C \uBC88 \uB354", async () => {
+          try {
+            await spec3.onDelete?.(entry);
+            await draw2();
+          } catch (e) {
+            complain(e);
+          }
+        });
+        cells2.push(del);
+      }
+      return el("div", { class: "pickrow" + (entry.selected ? " on" : "") }, cells2);
+    };
+    void draw2();
   }
   function msg3(e) {
     return e instanceof Error ? e.message : String(e);
   }
-  var HOST_OPENS_CHAT = /* @__PURE__ */ new Set(["host_writeback", "host_save_copy"]);
-  async function decideAnywhere(a, approve) {
-    if (approve && a.byHost && HOST_OPENS_CHAT.has(a.kind) && a.chatKey && a.chatKey !== state.activeChatKey) {
-      await state.loadTurns(a.chatKey);
-    }
-    return await state.decideAction(a.id, approve, a.chatKey || "");
+
+  // src/ui/presets.ts
+  init_state();
+  init_transport();
+  var MAX_OUTPUT_SANE = 65536;
+  var KIND_LABEL = { general: "\uC77C\uBC18 \uC5D0\uC774\uC804\uD2B8", search: "\uAC80\uC0C9 \uC5D0\uC774\uC804\uD2B8" };
+  var REASONING_LABEL = {
+    "": "\uBCF4\uB0B4\uC9C0 \uC54A\uC74C",
+    none: "none",
+    minimal: "minimal",
+    low: "low",
+    medium: "medium",
+    high: "high",
+    xhigh: "xhigh",
+    max: "max"
+  };
+  var CODEX_KEY = "__codex__";
+  function codexOffered() {
+    return true;
   }
-  function opLabel(s2) {
-    const where = s2.seq !== null && s2.seq !== void 0 ? `#${s2.seq}` : "";
-    const what = s2.op === "delete" ? "\uC0AD\uC81C" : s2.op === "insert" ? "\uC0BD\uC785" : "\uC218\uC815";
-    return `\uD134 ${where} ${what}`.replace(/\s+/g, " ").trim();
-  }
-  var decidedListeners = [];
-  function addOnDecided(fn) {
-    decidedListeners.push(fn);
-  }
-  function onDecided() {
-    for (const fn of decidedListeners) fn();
-  }
-  var autoToggle = null;
-  function setAutoToggle(t) {
-    autoToggle = t;
-  }
-  function openPendingPopover(anchor) {
-    const body = el("div", { class: "applypop pendingpop" });
-    const close = popover(anchor, body);
-    const head = el("div", { class: "row", style: { marginBottom: "6px" } });
-    const note = el("div");
-    const list2 = el("div", {});
-    body.append(head, note, list2);
-    const say = (text2, kind = "") => {
-      note.appendChild(el("div", { class: kind === "err" ? "notice err" : "hint", text: text2 }));
+  function buildPresetsCard(opts) {
+    const generalMount = el("div");
+    const out = el("div");
+    const say = (text3, kind = "") => {
+      clear(out);
+      out.appendChild(el("div", { class: "notice " + kind, text: text3 }));
     };
-    const draw2 = async () => {
-      clear(head);
-      clear(list2);
-      list2.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
-      let items5 = [];
-      let staged = [];
+    const load = async () => {
+      clear(generalMount);
+      generalMount.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
       try {
-        [items5, staged] = await Promise.all([
-          state.actionsForBot(),
-          state.agentChatKey ? state.stagedEdits() : Promise.resolve([])
+        const r = await state.presets();
+        clear(generalMount);
+        const general = r.presets.filter((p) => p.kind === "general");
+        generalMount.appendChild(currentRow("general", r.selected, general.length));
+      } catch (e) {
+        clear(generalMount);
+        generalMount.appendChild(el("div", { class: "notice err", text: msg4(e) }));
+      }
+    };
+    const refresh3 = async () => {
+      await load();
+      await opts.onChanged();
+    };
+    const currentRow = (kind, p, total) => {
+      const onOpen = () => openPicker(kind, refresh3, say);
+      if (!p) {
+        return pickerRow(null, {
+          title: total ? `\uC800\uC7A5\uB41C \uD504\uB9AC\uC14B ${total}\uAC1C \u2014 \uC120\uD0DD \xB7 \uCD94\uAC00` : "\uD504\uB9AC\uC14B \uCD94\uAC00",
+          emptyHint: total ? "\uC120\uD0DD\uB41C \uD504\uB9AC\uC14B \uC5C6\uC74C \u2014 \u203A \uC5D0\uC11C \uACE0\uB974\uC138\uC694" : "\uD504\uB9AC\uC14B\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \u203A \uC5D0\uC11C \uD558\uB098 \uB9CC\uB4E4\uC5B4 \uC8FC\uC138\uC694.",
+          onOpen
+        });
+      }
+      return pickerRow({ name: p.name, hint: summarise(p), badges: keyBadges(p) }, {
+        title: `\uC800\uC7A5\uB41C \uD504\uB9AC\uC14B ${total}\uAC1C \u2014 \uC120\uD0DD \xB7 \uC218\uC815 \xB7 \uC0AD\uC81C \xB7 \uCD94\uAC00`,
+        emptyHint: "",
+        onOpen
+      });
+    };
+    const testButton = (kind, box) => {
+      const testBtn = el("button", { class: "ghost", text: "\uC5F0\uACB0 \uD14C\uC2A4\uD2B8" });
+      testBtn.addEventListener("click", async () => {
+        testBtn.disabled = true;
+        clear(box);
+        box.appendChild(el("div", { class: "hint", text: "\uD14C\uC2A4\uD2B8 \uC911\uC785\uB2C8\uB2E4\u2026 (\uCD5C\uB300 4\uBD84)" }));
+        try {
+          const r = await state.testAgent(kind);
+          clear(box);
+          if (r.ok) {
+            const u = r.usage ?? {};
+            box.appendChild(el("div", { class: "notice ok" }, [
+              el("div", { text: `\uC815\uC0C1 \uB3D9\uC791\uD569\uB2C8\uB2E4 \xB7 ${r.model}` }),
+              el("div", { class: "hint", text: `\uD234 \uD638\uCD9C ${r.toolCalls}\uAC74 \xB7 \uD1A0\uD070 in ${u.in} / out ${u.out}` })
+            ]));
+          } else {
+            box.appendChild(el("div", { class: "notice err" }, [
+              el("div", { text: `\uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4 (${r.stage})` }),
+              el("div", { class: "hint", text: String(r.error ?? "") })
+            ]));
+          }
+        } catch (e) {
+          clear(box);
+          box.appendChild(el("div", { class: "notice err", text: msg4(e) }));
+        } finally {
+          testBtn.disabled = false;
+        }
+      });
+      return testBtn;
+    };
+    opts.onMount?.(load);
+    void load();
+    return el("div", {}, [
+      el("div", { class: "card" }, [
+        el("h2", { text: "\uC77C\uBC18 \uC5D0\uC774\uC804\uD2B8" }),
+        el("div", { class: "hint", style: { marginBottom: "8px" }, text: "\uCC57\xB7\uCE74\uB4DC\uB97C \uC77D\uACE0 \uACE0\uCE58\uB294 \uC5D0\uC774\uC804\uD2B8\uC785\uB2C8\uB2E4. \uD234\uACFC \uD30C\uC774\uC36C \uC2A4\uD06C\uB9BD\uD2B8\uB97C \uC501\uB2C8\uB2E4. \uD56D\uC0C1 \uD558\uB098\uAC00 \uC120\uD0DD\uB418\uC5B4 \uC788\uC2B5\uB2C8\uB2E4." }),
+        generalMount,
+        el("div", { class: "row", style: { marginTop: "8px" } }, [testButton("general", out)]),
+        out,
+        el("div", { class: "hint", style: { marginTop: "8px" } }, [
+          "\uD14C\uC2A4\uD2B8\uB294 \uC77C\uBC18 \uC751\uB2F5\uACFC \uD234 \uD638\uCD9C\uC744 \uB530\uB85C \uD655\uC778\uD569\uB2C8\uB2E4. \uD234 \uD638\uCD9C\uC774 \uC548 \uB418\uBA74 \uC5D0\uC774\uC804\uD2B8\uAC00 \uB3D9\uC791\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."
+        ])
+      ]),
+      buildWebsearchCard(),
+      buildVisionCard()
+    ]);
+  }
+  function foldableCard(id, title, body) {
+    const key = "hina.foldCard." + id;
+    let open4 = false;
+    try {
+      open4 = localStorage.getItem(key) === "1";
+    } catch {
+    }
+    const caret = el("span", { class: "foldcaret", text: open4 ? "\u25BE" : "\u25B8" });
+    const head = el("h2", { class: "foldhead", title: "\uC811\uAE30/\uD3BC\uCE58\uAE30" }, [caret, el("span", { text: title })]);
+    const box = el("div", { class: "foldbody" }, body);
+    box.style.display = open4 ? "" : "none";
+    head.addEventListener("click", () => {
+      open4 = !open4;
+      box.style.display = open4 ? "" : "none";
+      caret.textContent = open4 ? "\u25BE" : "\u25B8";
+      try {
+        localStorage.setItem(key, open4 ? "1" : "0");
+      } catch {
+      }
+    });
+    return el("div", { class: "card foldable" + (open4 ? "" : " folded"), id }, [head, box]);
+  }
+  var ADV_FIELDS = [
+    {
+      key: "pruneKeepTurns",
+      label: "\uD234 \uACB0\uACFC \uADF8\uB300\uB85C \uB450\uB294 \uD134 \uC218",
+      def: 2,
+      unit: "\uD134",
+      help: "\uCD5C\uADFC \uC774 \uD134 \uC218 \uC548\uC758 \uD234 \uACB0\uACFC(\uC2A4\uD06C\uB9BD\uD2B8 \uCD9C\uB825\xB7\uC77D\uC740 \uD30C\uC77C\xB7\uC0DD\uC131 \uC2A4\uD399)\uB294 \uADF8\uB300\uB85C \uB450\uACE0, \uB354 \uC624\uB798\uB41C \uAC83\uC740 \uC544\uB798 \uAE00\uC790 \uC218\uB85C \uC790\uB985\uB2C8\uB2E4. \uC790\uB978 \uACB0\uACFC\uAC00 \uD544\uC694\uD558\uBA74 \uD788\uB098\uAC00 \uD234\uC744 \uB2E4\uC2DC \uBD80\uB985\uB2C8\uB2E4."
+    },
+    {
+      key: "pruneClipChars",
+      label: "\uC624\uB798\uB41C \uD234 \uACB0\uACFC \uC790\uB974\uAE30",
+      def: 600,
+      unit: "\uC790",
+      help: "\uC624\uB798\uB41C \uD234 \uACB0\uACFC \uD558\uB098\uB97C \uB0A8\uAE38 \uAE38\uC774. 100 \uC544\uB798\uB85C\uB294 \uB0B4\uB824\uAC00\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
+    },
+    {
+      key: "maxRequestsPerTurn",
+      label: "\uD134\uB2F9 \uCD5C\uB300 \uBAA8\uB378 \uC694\uCCAD",
+      def: 40,
+      unit: "\uD68C",
+      zeroMeansOff: true,
+      help: "\uD55C \uBC88\uC758 \uB300\uD654 \uD134\uC5D0\uC11C \uBAA8\uB378\uC744 \uBD80\uB974\uB294 \uD69F\uC218 \uC0C1\uD55C. \uD234\uC744 \uD55C \uBC88 \uC4F8 \uB54C\uB9C8\uB2E4 \uD55C \uBC88 \uB354 \uBD80\uB974\uACE0, \uB9E4\uBC88 \uAE30\uB85D \uC804\uCCB4\uB97C \uB2E4\uC2DC \uBCF4\uB0C5\uB2C8\uB2E4. \uB118\uC73C\uBA74 \uD134\uC774 \uBA48\uCD94\uACE0 \uC774\uC720\uB97C \uB9D0\uD569\uB2C8\uB2E4. 0 = \uC81C\uD55C \uC5C6\uC74C."
+    },
+    {
+      key: "maxToolCallsPerTurn",
+      label: "\uD134\uB2F9 \uCD5C\uB300 \uD234 \uD638\uCD9C",
+      def: 60,
+      unit: "\uD68C",
+      zeroMeansOff: true,
+      help: "\uD55C \uD134\uC5D0\uC11C \uD234(\uC2A4\uD06C\uB9BD\uD2B8\xB7\uD30C\uC77C\xB7\uC0DD\uC131\xB7\uBE44\uC804)\uC744 \uBD80\uB974\uB294 \uD69F\uC218 \uC0C1\uD55C. 0 = \uC81C\uD55C \uC5C6\uC74C."
+    },
+    {
+      key: "maxInputTokensPerTurn",
+      label: "\uD134\uB2F9 \uC785\uB825 \uD1A0\uD070 \uC0C1\uD55C",
+      def: 0,
+      unit: "\uD1A0\uD070",
+      zeroMeansOff: true,
+      help: "\uD55C \uD134\uC5D0 \uBCF4\uB0B8 \uC785\uB825 \uD1A0\uD070\uC758 \uD569\uACC4\uAC00 \uC774 \uAC12\uC744 \uB118\uC73C\uBA74 \uBA48\uCDA5\uB2C8\uB2E4. \uBE44\uC6A9\uC744 \uC9C1\uC811 \uB9C9\uB294 \uC548\uC804\uC7A5\uCE58. 0 = \uC81C\uD55C \uC5C6\uC74C (\uAD8C\uC7A5: \uC608\uC0C1 \uCD5C\uB300\uCE58\uC758 1.5\uBC30, \uC608 800000)."
+    }
+  ];
+  var FIXED_PROMPT_TOKENS = 15e3;
+  function fmtN(n) {
+    return Math.round(n).toLocaleString();
+  }
+  function buildAdvancedCard(memorySection) {
+    const inputs = /* @__PURE__ */ new Map();
+    const status = el("div", { class: "hint" });
+    const sim = el("div", { class: "advsim" });
+    const measured = el("div", { class: "hint", style: { marginTop: "6px" } });
+    let usage = null;
+    let contextWindow = 22e4;
+    let outputTokens = 32e3;
+    const val = (f) => {
+      const raw = (inputs.get(f.key)?.value ?? "").trim();
+      if (raw === "") return f.def;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : f.def;
+    };
+    const drawSim = () => {
+      const field2 = (key) => val(ADV_FIELDS.find((f) => f.key === key));
+      const req = field2("maxRequestsPerTurn");
+      const calls = field2("maxToolCallsPerTurn");
+      const capTok = field2("maxInputTokensPerTurn");
+      const histTok = Math.max(2e3, Math.min(
+        Math.floor(contextWindow * 0.9) - FIXED_PROMPT_TOKENS - Math.min(outputTokens, 12e3),
+        contextWindow - FIXED_PROMPT_TOKENS - outputTokens - 1024
+      ));
+      const perReq = FIXED_PROMPT_TOKENS + histTok;
+      const reqUsed = req > 0 ? req : 50;
+      const worst = perReq * reqUsed;
+      const typical = perReq * Math.min(reqUsed, usage?.avgRequests || 8);
+      clear(sim);
+      sim.append(
+        el("div", { class: "sectiontitle", text: "\uC608\uC0C1 \uC2DC\uBBAC\uB808\uC774\uC158" }),
+        el("div", { text: `\uC694\uCCAD 1\uD68C \u2248 \uACE0\uC815 \uD504\uB86C\uD504\uD2B8 ${fmtN(FIXED_PROMPT_TOKENS)} + \uAE30\uB85D ${fmtN(histTok)} = \uC57D ${fmtN(perReq)} \uD1A0\uD070` }),
+        el("div", { text: `\uBCF4\uD1B5 \uD134 (\uC694\uCCAD ${fmtN(Math.min(reqUsed, usage?.avgRequests || 8))}\uD68C) \u2248 ${fmtN(typical)} \uD1A0\uD070` }),
+        el("div", { text: `\uCD5C\uC545 \uD134 (\uC694\uCCAD ${req > 0 ? fmtN(req) : "50(\uB77C\uC774\uBE0C\uB7EC\uB9AC \uAE30\uBCF8)"}\uD68C) \u2248 ${fmtN(worst)} \uD1A0\uD070` + (calls > 0 ? ` \xB7 \uD234 \uD638\uCD9C ${fmtN(calls)}\uD68C\uC5D0\uC11C\uB3C4 \uBA48\uCDA4` : "") }),
+        el("div", { text: capTok > 0 ? capTok < typical ? `\u26A0 \uC785\uB825 \uC0C1\uD55C ${fmtN(capTok)} \uC774 \uBCF4\uD1B5 \uD134\uBCF4\uB2E4 \uC791\uC2B5\uB2C8\uB2E4 - \uB300\uBD80\uBD84\uC758 \uD134\uC774 \uC911\uAC04\uC5D0 \uBA48\uCDA5\uB2C8\uB2E4.` : `\uC785\uB825 \uC0C1\uD55C ${fmtN(capTok)}: \uCD5C\uC545 \uD134\uC758 ${fmtN(capTok / worst * 100)}% \uC9C0\uC810\uC5D0\uC11C \uBA48\uCDA5\uB2C8\uB2E4.` : "\uC785\uB825 \uC0C1\uD55C \uC5C6\uC74C: \uCD5C\uC545 \uD134\uAE4C\uC9C0 \uD5C8\uC6A9\uD569\uB2C8\uB2E4." }),
+        el("div", { class: "hint", text: `\uAE30\uB85D\uC740 \uC790\uB3D9 \uC694\uC57D \uAE30\uC900 ${fmtN(contextWindow)}\uD1A0\uD070\uC758 90%\uC5D0\uC11C \uACE0\uC815 \uD504\uB86C\uD504\uD2B8 \uC57D 1.5\uB9CC \uD1A0\uD070\uACFC \uCD9C\uB825 \uC608\uC57D(\uCD5C\uB300 1.2\uB9CC)\uC744 \uBE80 \uC608\uC0B0\uC73C\uB85C \uACC4\uC0B0\uD558\uB418, \uCD5C\uB300 \uCD9C\uB825 ${fmtN(outputTokens)}\uD1A0\uD070\uC744 \uC804\uBD80 \uBE80 \uD55C\uB3C4\uB294 \uB118\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uC2E4\uC81C \uC694\uCCAD\uC758 \uC9C0\uCE68\xB7\uB3C4\uAD6C \uD06C\uAE30\uC5D0 \uB530\uB77C \uB2EC\uB77C\uC9C0\uBA70, \uCE90\uC2DC \uD560\uC778\uC740 \uBC18\uC601\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.` })
+      );
+    };
+    const drawMeasured = () => {
+      if (!usage || !usage.turns) {
+        measured.textContent = "\uC2E4\uCE21: \uC544\uC9C1 \uAE30\uB85D\uB41C \uD134\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.";
+        return;
+      }
+      const since = new Date(usage.since * 1e3);
+      measured.textContent = `\uC2E4\uCE21 (\uCD5C\uADFC ${usage.turns}\uD134, ${since.getMonth() + 1}/${since.getDate()} ${String(since.getHours()).padStart(2, "0")}:${String(since.getMinutes()).padStart(2, "0")} \uC774\uD6C4): \uD134\uB2F9 \uC785\uB825 \uD3C9\uADE0 ${fmtN(usage.avgInput)} \xB7 \uCD5C\uB300 ${fmtN(usage.maxInput)} \xB7 \uC694\uCCAD \uD3C9\uADE0 ${usage.avgRequests}\uD68C(\uCD5C\uB300 ${usage.maxRequests}) \xB7 \uC694\uCCAD\uB2F9 ${fmtN(usage.avgPerRequest)} \uD1A0\uD070 \xB7 \uD234 \uD638\uCD9C \uD3C9\uADE0 ${usage.avgToolCalls}\uD68C \xB7 \uCE90\uC2DC ${Math.round((usage.cacheShare || 0) * 100)}%`;
+    };
+    const rows = ADV_FIELDS.map((f) => {
+      const input2 = el("input", { type: "number", min: "0", placeholder: `${f.def.toLocaleString()} (\uAD8C\uC7A5)` });
+      input2.addEventListener("input", drawSim);
+      inputs.set(f.key, input2);
+      return el("div", { class: "advfield" }, [
+        el("label", { class: "field" }, [el("span", { text: `${f.label} (${f.unit})` }), input2]),
+        el("div", { class: "hint", text: f.help + (f.zeroMeansOff ? "" : " \uBE44\uC6B0\uBA74 \uAD8C\uC7A5\uAC12\uC744 \uC501\uB2C8\uB2E4.") })
+      ]);
+    });
+    const load = async () => {
+      try {
+        const [{ config }, u] = await Promise.all([
+          state.getConfig(),
+          transport.get("/agent/usage", { turns: "30" }).catch(() => null)
         ]);
+        const a = config.agent ?? {};
+        contextWindow = Math.max(8e3, Number(a.contextWindowTokens) || 22e4);
+        outputTokens = Math.max(1, Number(a.maxTokens) || 32e3);
+        for (const f of ADV_FIELDS) {
+          const v = a[f.key];
+          const inp = inputs.get(f.key);
+          inp.value = v === void 0 || v === null || Number(v) === f.def ? "" : String(v);
+        }
+        usage = u;
+        drawMeasured();
+        drawSim();
+      } catch (e) {
+        status.textContent = "\uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + (e instanceof Error ? e.message : String(e));
+      }
+    };
+    const save = el("button", { class: "primary tiny", text: "\uC800\uC7A5" });
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      const patch = {};
+      for (const f of ADV_FIELDS) patch[f.key] = val(f);
+      try {
+        await state.setConfig({ agent: patch });
+        status.textContent = "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uB2E4\uC74C \uD134\uBD80\uD130 \uC801\uC6A9\uB429\uB2C8\uB2E4.";
+        await load();
+      } catch (e) {
+        status.textContent = "\uC800\uC7A5 \uC2E4\uD328: " + (e instanceof Error ? e.message : String(e));
+      } finally {
+        save.disabled = false;
+      }
+    });
+    const reset = el("button", { class: "ghost tiny", text: "\uAD8C\uC7A5\uAC12\uC73C\uB85C" });
+    reset.addEventListener("click", () => {
+      for (const inp of inputs.values()) inp.value = "";
+      drawSim();
+    });
+    void load();
+    memorySection?.addEventListener("contextsettingschange", () => void load());
+    return foldableCard("agent-advanced-card", "\uACE0\uAE09 \uC124\uC815 (\uACF5\uD1B5)", [
+      el("div", {
+        class: "hint",
+        style: { marginBottom: "8px" },
+        text: "\uBAA8\uB4E0 \uD504\uB9AC\uC14B\uC5D0 \uACF5\uD1B5\uC778 \uD134\uB2F9 \uBE44\uC6A9 \uC870\uC808\uC785\uB2C8\uB2E4. \uD55C \uD134 = \uC0AC\uC6A9\uC790\uC758 \uB9D0 \uD55C \uBC88\uC5D0 \uD788\uB098\uAC00 \uD234\uC744 \uC624\uAC00\uBA70 \uB2F5\uC744 \uB05D\uB0B4\uB294 \uAC83. \uD234\uC744 \uBD80\uB97C \uB54C\uB9C8\uB2E4 \uBAA8\uB378\uC744 \uB2E4\uC2DC \uBD80\uB974\uACE0 \uAE30\uB85D \uC804\uCCB4\uB97C \uB2E4\uC2DC \uBCF4\uB0B4\uBBC0\uB85C, \uD134 \uBE44\uC6A9 = \uC694\uCCAD \uC218 \xD7 (\uACE0\uC815 \uD504\uB86C\uD504\uD2B8 + \uAE30\uB85D)\uC785\uB2C8\uB2E4."
+      }),
+      ...rows,
+      sim,
+      measured,
+      el("div", { class: "row", style: { marginTop: "8px" } }, [save, reset, status]),
+      memorySection ?? null
+    ]);
+  }
+  function buildVisionCard() {
+    const modeSel = el("select");
+    const modeNote = el("div", { class: "hint", style: { margin: "4px 0 10px" } });
+    const status = el("div", { class: "hint", style: { marginBottom: "8px" } });
+    const out = el("div", { class: "outbox" });
+    let st = null;
+    let keep = "__keep__";
+    let keyList = [];
+    const nativeInfo = el("div", { class: "hint" });
+    const nativePane = el("div", { class: "wsmode" }, [nativeInfo]);
+    const hUrl = el("input", { placeholder: "https://generativelanguage.googleapis.com/v1beta/openai \uB610\uB294 http://127.0.0.1:11434/v1" });
+    const hModel = el("input", { placeholder: "gemini-2.5-flash" });
+    const hKeySel = el("select");
+    const hKey = el("input", { type: "password", placeholder: "API \uD0A4 (\uB85C\uCEEC Ollama \uB294 \uBE44\uC6CC \uB460)" });
+    const hKeyRow = el("label", { class: "field" }, [el("span", { text: "API \uD0A4 \uC9C1\uC811 \uC785\uB825" }), hKey]);
+    const hInstr = el("textarea", { rows: "4" });
+    const hReset = el("button", { class: "ghost tiny", text: "\uAE30\uBCF8 \uC9C0\uCE68\uC73C\uB85C" });
+    hReset.addEventListener("click", () => {
+      hInstr.value = st?.helper.defaultInstructions ?? "";
+    });
+    const hUrlRow = el("label", { class: "field" }, [el("span", { text: "\uC8FC\uC18C (baseUrl)" }), hUrl]);
+    const hUrlNote = el("div", { class: "hint", style: { display: "none" }, text: "\uC8FC\uC18C\uB294 \uC120\uD0DD\uD55C API \uD0A4\uC5D0 \uC800\uC7A5\uB41C \uAC83\uC744 \uC501\uB2C8\uB2E4." });
+    const syncHelperKey = () => {
+      const ref = !!selectedValue(hKeySel);
+      hKeyRow.style.display = ref ? "none" : "";
+      hUrlRow.style.display = ref ? "none" : "";
+      hUrlNote.style.display = ref ? "" : "none";
+    };
+    hKeySel.addEventListener("change", syncHelperKey);
+    const helperPane = el("div", { class: "wsmode" }, [
+      el("div", {
+        class: "hint",
+        style: { marginBottom: "8px" },
+        text: 'OpenAI \uD638\uD658 chat/completions \uC5D0 \uADF8\uB9BC\uC744 \uC2E4\uC5B4 \uBCF4\uB0C5\uB2C8\uB2E4. \uC131\uC778 \uC774\uBBF8\uC9C0\uAC00 \uB9CE\uB2E4\uBA74 \uBB34\uAC80\uC5F4/\uB85C\uCEEC \uBAA8\uB378(\uC608: Ollama \uC758 llava\xB7qwen2.5-vl, \uC8FC\uC18C http://127.0.0.1:11434/v1)\uC744 \uAD8C\uD569\uB2C8\uB2E4 \u2014 \uC678\uBD80 API \uB294 \uAC70\uC808\uD560 \uC218 \uC788\uACE0, \uAC70\uC808\uB418\uBA74 \uD234\uC774 "VISION REFUSED" \uB85C \uC54C\uB9BD\uB2C8\uB2E4.'
+      }),
+      hUrlRow,
+      hUrlNote,
+      el("label", { class: "field" }, [el("span", { text: "\uBAA8\uB378" }), hModel]),
+      el("label", { class: "field" }, [el("span", { text: "API \uD0A4 (\uD0A4 \uBAA9\uB85D\uC5D0\uC11C)" }), hKeySel]),
+      hKeyRow,
+      el("label", { class: "field" }, [el("span", { text: "\uBE44\uC804 \uBAA8\uB378 \uC9C0\uCE68" }), hInstr]),
+      el("div", { class: "row" }, [hReset])
+    ]);
+    const offPane = el("div", { class: "wsmode" }, [
+      el("div", { class: "hint", text: "\uBAA8\uB378 \uC5C6\uC774 \uC218\uCE58(\uD06C\uAE30\xB7\uBC1D\uAE30\xB7\uC120\uBA85\uB3C4\xB7\uB808\uD130\uBC15\uC2A4\xB7\uC911\uBCF5)\uB9CC \uC7BD\uB2C8\uB2E4. \uC5D0\uC774\uC804\uD2B8\uB294 \uADF8\uB9BC\uC758 \uB0B4\uC6A9\uC744 \uD310\uB2E8\uD558\uC9C0 \uBABB\uD558\uACE0 \uADF8\uB807\uB2E4\uACE0 \uB9D0\uD569\uB2C8\uB2E4." })
+    ]);
+    const maxW = el("input", { type: "number", min: "128", max: "2048", step: "64", value: "768" });
+    const detail = el("select");
+    for (const [v, t] of [["auto", "auto"], ["low", "low (\uC2F8\uACE0 \uBE60\uB984)"], ["high", "high (\uC138\uBC00)"]]) detail.appendChild(el("option", { value: v, text: t }));
+    const maxCalls = el("input", { type: "number", min: "1", max: "100", value: "12" });
+    const commonPane = el("div", { class: "row", style: { flexWrap: "wrap", gap: "10px", marginTop: "6px" } }, [
+      el("label", { class: "field" }, [el("span", { text: "\uCD5C\uB300 \uBCC0 \uAE38\uC774 (px)" }), maxW]),
+      el("label", { class: "field" }, [el("span", { text: "\uB514\uD14C\uC77C" }), detail]),
+      el("label", { class: "field" }, [el("span", { text: "\uD134\uB2F9 \uCD5C\uB300 \uD638\uCD9C" }), maxCalls])
+    ]);
+    const panes = { native: nativePane, helper: helperPane, off: offPane };
+    const syncMode = () => {
+      const m = selectedValue(modeSel);
+      for (const [id, pane] of Object.entries(panes)) pane.style.display = id === m ? "" : "none";
+      commonPane.style.display = m === "off" ? "none" : "";
+      modeNote.textContent = st?.modes.find((x) => x.id === m)?.note ?? "";
+    };
+    modeSel.addEventListener("change", syncMode);
+    const load = async () => {
+      try {
+        const [r, k] = await Promise.all([state.vision(), state.apiKeys().catch(() => ({ keys: [] }))]);
+        st = r;
+        keep = r.keepSentinel || keep;
+        keyList = k.keys ?? [];
+        clear(modeSel);
+        for (const m of r.modes) modeSel.appendChild(el("option", { value: m.id, text: `${r.modes.indexOf(m) + 1}. ${m.name}` }));
+        setSelected(modeSel, r.mode);
+        clear(nativeInfo);
+        nativeInfo.appendChild(el("div", { text: `\uC77C\uBC18 \uC5D0\uC774\uC804\uD2B8: ${r.agent.model || "(\uBAA8\uB378 \uC5C6\uC74C)"} @ ${r.agent.host || "(\uC8FC\uC18C \uC5C6\uC74C)"}` }));
+        const p = r.nativeProbe || {};
+        nativeInfo.appendChild(el("div", { class: r.nativeProbeStale || p.model && !p.ok ? "diff-del-n" : "", text: !p.model ? "\uC544\uC9C1 \uD655\uC778 \uC548 \uB428 \u2014 \uD14C\uC2A4\uD2B8\uB97C \uB204\uB974\uBA74 \uB450 \uC0C9 \uADF8\uB9BC\uC744 \uBCF4\uB0B4 \uC774 \uBAA8\uB378\uC774 \uC2E4\uC81C\uB85C \uBCF4\uB294\uC9C0 \uD655\uC778\uD558\uACE0 \uAE30\uC5B5\uD569\uB2C8\uB2E4." : r.nativeProbeStale ? `\uBAA8\uB378\uC774 \uBC14\uB00C\uC5C8\uC2B5\uB2C8\uB2E4 (\uD655\uC778\uB41C \uAC83: ${p.model}) \u2014 \uB2E4\uC2DC \uD14C\uC2A4\uD2B8\uD558\uC138\uC694.` : p.ok ? `\uD655\uC778\uB428 ${p.at || ""} \xB7 ${p.model}` : `\uC774 \uBAA8\uB378\uC740 \uC774\uBBF8\uC9C0\uB97C \uBCF4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (${p.error || ""}) \u2014 \uBCF4\uC870 \uBE44\uC804 \uBAA8\uB378\uC744 \uC4F0\uC138\uC694.` }));
+        hUrl.value = r.helper.baseUrl || "";
+        hModel.value = r.helper.model === r.helper.defaultModel ? "" : r.helper.model;
+        hModel.placeholder = r.helper.defaultModel;
+        clear(hKeySel);
+        hKeySel.appendChild(el("option", { value: "", text: r.helper.apiKeySet ? "(\uC9C1\uC811 \uC785\uB825\uD55C \uD0A4 \uC0AC\uC6A9)" : "(\uC9C1\uC811 \uC785\uB825 / \uC5C6\uC74C)" }));
+        for (const key of keyList) hKeySel.appendChild(el("option", { value: key.id, text: `${key.name}${key.provider ? " \xB7 " + key.provider : ""}` }));
+        setSelected(hKeySel, r.helper.keyRef);
+        hKey.placeholder = r.helper.apiKeySet ? "(\uC800\uC7A5\uB41C \uD0A4 \uC720\uC9C0 \u2014 \uBC14\uAFB8\uB824\uBA74 \uC785\uB825)" : "API \uD0A4 (\uB85C\uCEEC Ollama \uB294 \uBE44\uC6CC \uB460)";
+        hInstr.value = r.helper.instructions;
+        hInstr.placeholder = r.helper.defaultInstructions;
+        syncHelperKey();
+        maxW.value = String(r.maxWidth || 768);
+        setSelected(detail, r.detail || "auto");
+        maxCalls.value = String(r.maxCallsPerTurn || 12);
+        syncMode();
+        status.textContent = (r.ready ? `\uC9C0\uAE08: ${r.modes.find((m) => m.id === r.mode)?.name ?? r.mode} \u2014 \uC0AC\uC6A9 \uAC00\uB2A5` : `\uC0AC\uC6A9 \uBD88\uAC00: ${r.whyNot}`) + (r.pillow ? "" : " \xB7 Pillow \uC5C6\uC74C: \uC218\uCE58 \uBD84\uC11D\uC774 \uC81C\uD55C\uB429\uB2C8\uB2E4");
+        status.className = "hint " + (r.ready ? "" : "diff-del-n");
+      } catch (e) {
+        status.textContent = msg4(e);
+      }
+    };
+    const patch = () => {
+      const m = selectedValue(modeSel);
+      const p = { mode: m };
+      if (m === "helper") {
+        p.helperBaseUrl = selectedValue(hKeySel) ? "" : hUrl.value.trim();
+        p.helperModel = hModel.value.trim();
+        p.helperKeyRef = selectedValue(hKeySel);
+        p.helperApiKey = hKey.value ? hKey.value : st?.helper.apiKeySet ? keep : "";
+        p.helperInstructions = hInstr.value.trim();
+      }
+      if (m !== "off") {
+        p.maxWidth = Math.max(128, Math.min(2048, Number(maxW.value) || 768));
+        p.detail = selectedValue(detail) || "auto";
+        p.maxCallsPerTurn = Math.max(1, Math.min(100, Number(maxCalls.value) || 12));
+      }
+      return p;
+    };
+    const save = el("button", { class: "primary", text: "\uC800\uC7A5" });
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      try {
+        await state.saveVision(patch());
+        hKey.value = "";
+        await load();
+        clear(out);
+        out.appendChild(el("div", { class: "notice ok", text: "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4." }));
+      } catch (e) {
+        clear(out);
+        out.appendChild(el("div", { class: "notice err", text: msg4(e) }));
+      } finally {
+        save.disabled = false;
+      }
+    });
+    const path = el("input", { placeholder: "\uD14C\uC2A4\uD2B8 \uC774\uBBF8\uC9C0 \uACBD\uB85C (\uBE44\uC6B0\uBA74 \uB0B4\uC7A5 \uB450 \uC0C9 \uADF8\uB9BC) \u2014 studio/output/\u2026/x.png" });
+    const test = el("button", { class: "ghost", text: "\uD14C\uC2A4\uD2B8" });
+    test.addEventListener("click", async () => {
+      test.disabled = true;
+      clear(out);
+      out.appendChild(el("div", { class: "hint", text: "\uC800\uC7A5\uD558\uACE0 \uBCF4\uB294 \uC911\uC785\uB2C8\uB2E4\u2026 (\uBA54\uC778 \uBAA8\uB378 \uD655\uC778\uC740 \uD55C \uBC88\uC758 \uC2E4\uC81C \uD638\uCD9C\uC785\uB2C8\uB2E4)" }));
+      try {
+        await state.saveVision(patch());
+        hKey.value = "";
+        const r = await state.testVision(path.value.trim(), "");
+        await load();
+        clear(out);
+        const head = r.ok ? `\uBD05\uB2C8\uB2E4 \xB7 ${r.detail} \xB7 ${(r.ms / 1e3).toFixed(1)}\uCD08` : r.refused ? `\uAC70\uC808\uB428 \u2014 \uC774 \uBAA8\uB378\uC740 \uC774 \uADF8\uB9BC\uC744 \uBB18\uC0AC\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uBB34\uAC80\uC5F4/\uB85C\uCEEC \uBAA8\uB378\uB85C \uBC14\uAFB8\uAC70\uB098 \uB2E4\uB978 \uC774\uBBF8\uC9C0\uB97C \uC2DC\uB3C4\uD558\uC138\uC694.` : `\uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4${r.detail ? " \xB7 " + r.detail : ""}`;
+        out.appendChild(el("div", { class: "notice " + (r.ok ? "ok" : "err") }, [
+          el("div", { text: head }),
+          el("pre", { class: "mono", style: { maxHeight: "220px" }, text: r.text || r.error || "" }),
+          r.metrics ? el("pre", { class: "mono hint", style: { maxHeight: "140px" }, text: JSON.stringify(r.metrics, null, 1) }) : null
+        ]));
+      } catch (e) {
+        clear(out);
+        out.appendChild(el("div", { class: "notice err", text: msg4(e) }));
+      } finally {
+        test.disabled = false;
+      }
+    });
+    void load();
+    return foldableCard("vision-card", "\uBE44\uC804 \uD234", [
+      el("div", { class: "hint", style: { marginBottom: "8px" }, text: "\uC77C\uBC18 \uC5D0\uC774\uC804\uD2B8\uAC00 \uC774\uBBF8\uC9C0\uB97C \uC9C1\uC811 \uBCF4\uACE0 \uD310\uB2E8\xB7\uAC80\uC218\xB7\uC870\uC815\uD560 \uB54C \uC4F0\uB294 view_image \xB7 compare_images \xB7 review_folder \uD234\uC785\uB2C8\uB2E4. \uB204\uAC00 \uBCFC\uC9C0 \uD558\uB098\uB97C \uACE0\uB985\uB2C8\uB2E4." }),
+      status,
+      el("label", { class: "field" }, [el("span", { text: "\uBCF4\uAE30 \uC635\uC158" }), modeSel]),
+      modeNote,
+      nativePane,
+      helperPane,
+      offPane,
+      commonPane,
+      el("div", { class: "row", style: { marginTop: "8px" } }, [save, path, test]),
+      out
+    ]);
+  }
+  function buildWebsearchCard() {
+    const modeSel = el("select");
+    const modeNote = el("div", { class: "hint", style: { margin: "4px 0 10px" } });
+    const status = el("div", { class: "hint", style: { marginBottom: "8px" } });
+    const out = el("div", { class: "outbox" });
+    let st = null;
+    let keep = "__keep__";
+    let keyList = [];
+    const nativeInfo = el("div", { class: "hint" });
+    const nativePane = el("div", { class: "wsmode" }, [nativeInfo]);
+    const gModel = el("input", { placeholder: "gemini-3.7-flash" });
+    const gKeySel = el("select");
+    const gKey = el("input", { type: "password", placeholder: "Google AI Studio API \uD0A4" });
+    const gKeyRow = el("label", { class: "field" }, [el("span", { text: "API \uD0A4 \uC9C1\uC811 \uC785\uB825" }), gKey]);
+    const gInstr = el("textarea", { rows: "4" });
+    const gReset = el("button", { class: "ghost tiny", text: "\uAE30\uBCF8 \uC9C0\uCE68\uC73C\uB85C" });
+    gReset.addEventListener("click", () => {
+      gInstr.value = st?.gemini.defaultInstructions ?? "";
+    });
+    const syncGeminiKey = () => {
+      gKeyRow.style.display = selectedValue(gKeySel) ? "none" : "";
+    };
+    gKeySel.addEventListener("change", syncGeminiKey);
+    const geminiPane = el("div", { class: "wsmode" }, [
+      el("div", { class: "hint", style: { marginBottom: "8px" }, text: "Google AI Studio \uD0A4\uB098 Vertex AI \uD0A4\uB85C Gemini \uAC00 Google \uAC80\uC0C9\uC73C\uB85C \uCC3E\uACE0 \uC77D\uC5B4 \uCD9C\uCC98\uAC00 \uBD99\uC740 \uB2F5\uC744 \uB3CC\uB824\uC90D\uB2C8\uB2E4. \uD0A4 \uBAA9\uB85D\uC5D0\uB294 \uC774 \uB450 \uC885\uB958\uB9CC \uB098\uC635\uB2C8\uB2E4 \u2014 OpenRouter \uB4F1 \uB2E4\uB978 \uD0A4\uB85C \uAC80\uC0C9\uD558\uB824\uBA74 \uC704\uC5D0\uC11C '\uBA54\uC778 \uC5D0\uC774\uC804\uD2B8 \uB0B4\uC7A5 \uAC80\uC0C9\uD234 \uC0AC\uC6A9'\uC744 \uACE0\uB974\uC138\uC694." }),
+      el("label", { class: "field" }, [el("span", { text: "\uBAA8\uB378" }), gModel]),
+      el("label", { class: "field" }, [el("span", { text: "API \uD0A4 (\uD0A4 \uBAA9\uB85D\uC5D0\uC11C)" }), gKeySel]),
+      gKeyRow,
+      el("label", { class: "field" }, [el("span", { text: "\uC5D0\uC774\uC804\uD2B8 \uC9C0\uCE68" }), gInstr]),
+      el("div", { class: "row" }, [gReset])
+    ]);
+    const pSel = el("select");
+    const pKey = el("input", { type: "password", placeholder: "API \uD0A4" });
+    const pUrl = el("input", { placeholder: "https://searx.example.com" });
+    const pMax = el("input", { type: "number", min: "1", max: "8", value: "5" });
+    const pKeyRow = el("label", { class: "field" }, [el("span", { text: "API \uD0A4" }), pKey]);
+    const pUrlRow = el("label", { class: "field" }, [el("span", { text: "\uC8FC\uC18C (baseUrl)" }), pUrl]);
+    const pNote = el("div", { class: "hint" });
+    const syncProvider = () => {
+      const p = st?.providers.find((x) => x.id === selectedValue(pSel));
+      pKeyRow.style.display = p?.needsKey ? "" : "none";
+      pUrlRow.style.display = p?.needsUrl ? "" : "none";
+      pKey.placeholder = st?.apiKeySet ? "(\uC800\uC7A5\uB41C \uD0A4 \uC720\uC9C0 \u2014 \uBC14\uAFB8\uB824\uBA74 \uC785\uB825)" : "API \uD0A4";
+      pNote.textContent = p?.note ?? "";
+    };
+    pSel.addEventListener("change", syncProvider);
+    const providerPane = el("div", { class: "wsmode" }, [
+      el("label", { class: "field" }, [el("span", { text: "\uC81C\uACF5\uC790" }), pSel]),
+      pNote,
+      pKeyRow,
+      pUrlRow,
+      el("label", { class: "field" }, [el("span", { text: "\uACB0\uACFC \uC218 (1\u20138)" }), pMax])
+    ]);
+    const panes = { native: nativePane, gemini: geminiPane, provider: providerPane };
+    const syncMode = () => {
+      const m = selectedValue(modeSel);
+      for (const [id, pane] of Object.entries(panes)) pane.style.display = id === m ? "" : "none";
+      modeNote.textContent = st?.modes.find((x) => x.id === m)?.note ?? "";
+    };
+    modeSel.addEventListener("change", syncMode);
+    const load = async () => {
+      try {
+        const [r, k] = await Promise.all([state.websearch(), state.apiKeys().catch(() => ({ keys: [] }))]);
+        st = r;
+        keep = r.keepSentinel || keep;
+        keyList = k.keys ?? [];
+        clear(modeSel);
+        for (const m of r.modes) modeSel.appendChild(el("option", { value: m.id, text: `${r.modes.indexOf(m) + 1}. ${m.name}` }));
+        setSelected(modeSel, r.mode);
+        clear(nativeInfo);
+        nativeInfo.appendChild(el("div", { text: `\uC77C\uBC18 \uC5D0\uC774\uC804\uD2B8: ${r.agent.model || "(\uBAA8\uB378 \uC5C6\uC74C)"} @ ${r.agent.host || "(\uC8FC\uC18C \uC5C6\uC74C)"}` }));
+        nativeInfo.appendChild(el("div", { text: r.nativeShape ? `\uAE30\uC5B5\uD55C \uBC29\uC2DD: ${r.nativeShapeLabel || r.nativeShape} \u2014 \uD14C\uC2A4\uD2B8\uB85C \uB2E4\uC2DC \uCC3E\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4.` : "\uC544\uC9C1 \uD14C\uC2A4\uD2B8\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uD14C\uC2A4\uD2B8\uAC00 \uC5EC\uB7EC \uBC29\uC2DD\uC744 \uCC28\uB840\uB85C \uC2DC\uB3C4\uD574 \uB418\uB294 \uAC83\uC744 \uAE30\uC5B5\uD569\uB2C8\uB2E4 (\uCD5C\uB300 \uBA87 \uBD84)." }));
+        gModel.value = r.gemini.model === r.gemini.defaultModel ? "" : r.gemini.model;
+        gModel.placeholder = r.gemini.defaultModel;
+        clear(gKeySel);
+        gKeySel.appendChild(el("option", { value: "", text: r.gemini.apiKeySet ? "(\uC9C1\uC811 \uC785\uB825\uD55C \uD0A4 \uC0AC\uC6A9)" : "(\uC9C1\uC811 \uC785\uB825)" }));
+        const kinds = r.gemini.keyKinds;
+        for (const key of keyList) {
+          const kind = kinds ? kinds[key.id] : "aistudio";
+          if (!kind && key.id !== r.gemini.keyRef) continue;
+          const label2 = kind === "vertex" ? "Vertex" : kind === "aistudio" ? "AI Studio" : "\uC774 \uC6A9\uB3C4\uC5D0 \uC4F8 \uC218 \uC5C6\uB294 \uD0A4";
+          gKeySel.appendChild(el("option", { value: key.id, text: `${key.name} \xB7 ${label2}` }));
+        }
+        setSelected(gKeySel, r.gemini.keyRef);
+        gKey.placeholder = r.gemini.apiKeySet ? "(\uC800\uC7A5\uB41C \uD0A4 \uC720\uC9C0 \u2014 \uBC14\uAFB8\uB824\uBA74 \uC785\uB825)" : "Google AI Studio API \uD0A4";
+        gInstr.value = r.gemini.instructions;
+        gInstr.placeholder = r.gemini.defaultInstructions;
+        syncGeminiKey();
+        clear(pSel);
+        for (const p of r.providers) pSel.appendChild(el("option", { value: p.id, text: p.name }));
+        setSelected(pSel, r.provider);
+        pUrl.value = r.baseUrl || "";
+        pMax.value = String(r.maxResults || 5);
+        syncProvider();
+        syncMode();
+        status.textContent = r.ready ? `\uC9C0\uAE08: ${r.modes.find((m) => m.id === r.mode)?.name ?? r.mode} \u2014 \uAC80\uC0C9 \uAC00\uB2A5` : `\uAC80\uC0C9 \uBD88\uAC00: ${r.whyNot}`;
+        status.className = "hint " + (r.ready ? "" : "diff-del-n");
+      } catch (e) {
+        status.textContent = msg4(e);
+      }
+    };
+    const patch = () => {
+      const m = selectedValue(modeSel);
+      const p = { mode: m };
+      if (m === "gemini") {
+        p.geminiModel = gModel.value.trim();
+        p.geminiKeyRef = selectedValue(gKeySel);
+        p.geminiApiKey = gKey.value ? gKey.value : st?.gemini.apiKeySet ? keep : "";
+        p.geminiInstructions = gInstr.value.trim();
+      } else if (m === "provider") {
+        p.provider = selectedValue(pSel);
+        p.apiKey = pKey.value ? pKey.value : st?.apiKeySet ? keep : "";
+        p.baseUrl = pUrl.value.trim();
+        p.maxResults = Math.max(1, Math.min(8, Number(pMax.value) || 5));
+      }
+      return p;
+    };
+    const save = el("button", { class: "primary", text: "\uC800\uC7A5" });
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      try {
+        await state.saveWebsearch(patch());
+        gKey.value = "";
+        pKey.value = "";
+        await load();
+        clear(out);
+        out.appendChild(el("div", { class: "notice ok", text: "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4." }));
+      } catch (e) {
+        clear(out);
+        out.appendChild(el("div", { class: "notice err", text: msg4(e) }));
+      } finally {
+        save.disabled = false;
+      }
+    });
+    const q = el("input", { placeholder: "\uD14C\uC2A4\uD2B8 \uC9C8\uBB38", value: "RisuAI \uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4 \uBC84\uC804" });
+    const test = el("button", { class: "ghost", text: "\uD14C\uC2A4\uD2B8" });
+    test.addEventListener("click", async () => {
+      test.disabled = true;
+      clear(out);
+      out.appendChild(el("div", { class: "hint", text: "\uC800\uC7A5\uD558\uACE0 \uAC80\uC0C9\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026 (\uB0B4\uC7A5 \uAC80\uC0C9\uC740 \uC5EC\uB7EC \uBC29\uC2DD\uC744 \uC2DC\uB3C4\uD558\uBBC0\uB85C \uBA87 \uBD84 \uAC78\uB9B4 \uC218 \uC788\uC2B5\uB2C8\uB2E4)" }));
+      try {
+        await state.saveWebsearch(patch());
+        gKey.value = "";
+        pKey.value = "";
+        const r = await state.testWebsearch(q.value.trim() || "RisuAI \uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4 \uBC84\uC804");
+        await load();
+        clear(out);
+        out.appendChild(el("div", { class: "notice " + (r.ok ? "ok" : "err") }, [
+          el("div", { text: r.ok ? `\uAC80\uC0C9\uB429\uB2C8\uB2E4 \xB7 ${r.detail} \xB7 ${(r.ms / 1e3).toFixed(1)}\uCD08` : `\uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4${r.detail ? " \xB7 " + r.detail : ""}` }),
+          el("pre", { class: "mono", style: { maxHeight: "260px" }, text: r.text || r.error || "" })
+        ]));
+      } catch (e) {
+        clear(out);
+        out.appendChild(el("div", { class: "notice err", text: msg4(e) }));
+      } finally {
+        test.disabled = false;
+      }
+    });
+    void load();
+    return foldableCard("websearch-card", "\uC6F9 \uAC80\uC0C9 \uD234", [
+      el("div", { class: "hint", style: { marginBottom: "8px" }, text: "\uC77C\uBC18 \uC5D0\uC774\uC804\uD2B8\uAC00 \uC678\uBD80 \uC0AC\uC2E4\uC774 \uD544\uC694\uD560 \uB54C \uC4F0\uB294 web_search \uD234\uC785\uB2C8\uB2E4. \uB204\uAC00 \uAC80\uC0C9\uD560\uC9C0 \uD558\uB098\uB97C \uACE0\uB985\uB2C8\uB2E4." }),
+      status,
+      el("label", { class: "field" }, [el("span", { text: "\uAC80\uC0C9 \uC635\uC158" }), modeSel]),
+      modeNote,
+      nativePane,
+      geminiPane,
+      providerPane,
+      el("div", { class: "row", style: { marginTop: "8px" } }, [save, q, test]),
+      out
+    ]);
+  }
+  function summarise(p) {
+    const bits = [p.model || "\uBAA8\uB378 \uBBF8\uC124\uC815"];
+    if (p.provider === "codex") bits.push("ChatGPT \uC694\uAE08\uC81C");
+    else if (p.keyRef) bits.push("API \uD0A4 \uD0ED\uC758 \uD0A4");
+    if (p.reasoning) bits.push("reasoning " + p.reasoning);
+    if (p.cache) bits.push("\uCE90\uC2DC");
+    if (p.flex) bits.push("Flex");
+    bits.push(`${p.maxTokens.toLocaleString()} \uD1A0\uD070`);
+    if (p.params) bits.push("\uD30C\uB77C\uBBF8\uD130 JSON");
+    if (p.instructions) bits.push("\uAE30\uBCF8\uC9C0\uCE68 \uC788\uC74C");
+    return bits.join(" \xB7 ");
+  }
+  function keyBadges(p) {
+    return !p.apiKey?.set && !p.keyRef && p.provider !== "codex" ? [{ text: "\uD0A4 \uC5C6\uC74C", cls: "warn" }] : [];
+  }
+  function openPicker(kind, refresh3, say) {
+    openListPicker({
+      title: `${KIND_LABEL[kind]} \uD504\uB9AC\uC14B \uC120\uD0DD`,
+      load: async () => {
+        const r = await state.presets();
+        const mine = r.presets.filter((p) => p.kind === kind);
+        return mine.map((p) => ({
+          id: p.id,
+          name: p.name,
+          hint: summarise(p),
+          selected: !!p.selected,
+          badges: keyBadges(p),
+          // The backend refuses to delete the last general one; hiding the
+          // button states the rule instead of surfacing a refusal.
+          noDelete: kind === "general" && mine.length <= 1
+        }));
+      },
+      onSelect: async (entry) => {
+        await state.selectPreset(entry.id);
+        await refresh3();
+        say(`\u201C${entry.name}\u201D \uC744(\uB97C) \uC4F0\uAE30 \uC2DC\uC791\uD588\uC2B5\uB2C8\uB2E4.`, "ok");
+      },
+      onEdit: (entry) => openEditor(kind, entry.id, refresh3, say),
+      onDelete: async (entry) => {
+        await state.deletePreset(entry.id);
+        await refresh3();
+      },
+      onCreate: () => openEditor(kind, null, refresh3, say),
+      createLabel: "\uC0C8 \uD504\uB9AC\uC14B \uCD94\uAC00"
+    });
+  }
+  function openEditor(kind, id, refresh3, say) {
+    const name = el("input", { placeholder: kind === "search" ? "\uD504\uB9AC\uC14B \uC774\uB984 (\uC608: Gemini \uAC80\uC0C9)" : "\uD504\uB9AC\uC14B \uC774\uB984 (\uC608: \uC815\uBC00 \xB7 \uC800\uB834\uC774)" });
+    const agentName = el("input", { placeholder: "\uD788\uB098" });
+    const baseUrl = el("input", { placeholder: kind === "search" ? "https://generativelanguage.googleapis.com/v1beta/openai" : "https://ai-gateway.vercel.sh/v1" });
+    const model = el("input", { placeholder: kind === "search" ? "gemini-2.5-flash" : "google/gemini-3.7-flash" });
+    const keySel = el("select");
+    const apiKey = el("input", { type: "password", placeholder: "(\uBCC0\uACBD\uD560 \uB54C\uB9CC \uC785\uB825)" });
+    const keyNote = el("span", { class: "hint" });
+    const ownKeyRow = el("label", { class: "field" }, [el("span", { text: "API Key (\uC9C1\uC811 \uC785\uB825)" }), apiKey, keyNote]);
+    const maxTokens = el("input", { placeholder: kind === "search" ? "16000" : "32000" });
+    const maxWarn = el("div", { class: "hint warn", style: { display: "none", marginTop: "-4px", marginBottom: "6px" } });
+    const syncMaxWarn = () => {
+      const n = Number(maxTokens.value);
+      const big = Number.isFinite(n) && n > MAX_OUTPUT_SANE;
+      maxWarn.style.display = big ? "" : "none";
+      maxWarn.textContent = big ? `${n.toLocaleString()} \uC740 \uB108\uBB34 \uD07D\uB2C8\uB2E4. \uBAA8\uB378\uC774 \uC2E4\uC81C\uB85C \uC4F0\uB294 \uCD9C\uB825\uC740 \uB300\uBD80\uBD84 6\uB9CC 5\uCC9C \uD1A0\uD070 \uC774\uD558\uB77C \uB354 \uB298\uC9C0 \uC54A\uACE0, \uC774 \uAC12\uB9CC\uD07C \uB300\uD654 \uAE30\uB85D \uC608\uC0B0\uC774 \uC904\uC5B4\uB4E4\uBA70(\uC790\uB3D9 \uC694\uC57D \uAE30\uC900\uBCF4\uB2E4 \uD06C\uBA74 \uB300\uD654\uB97C \uAC70\uC758 \uBABB \uBCF4\uB0C5\uB2C8\uB2E4) OpenRouter \uAC19\uC740 \uC120\uBD88 \uC81C\uACF5\uC790\uB294 \uC694\uCCAD\uB9C8\uB2E4 \uC774\uB9CC\uD07C\uC758 \uAE08\uC561\uC744 \uBBF8\uB9AC \uC7A1\uC2B5\uB2C8\uB2E4. 32000 \uC744 \uAD8C\uC7A5\uD569\uB2C8\uB2E4.` : "";
+    };
+    maxTokens.addEventListener("input", syncMaxWarn);
+    const temperature = el("input", { placeholder: "(\uBE44\uC6C0 = \uBCF4\uB0B4\uC9C0 \uC54A\uC74C)" });
+    const reasoning = reasoningSelect();
+    const params = el("textarea", {
+      placeholder: '{"reasoning_effort": "medium", "temperature": null}',
+      style: { minHeight: "64px", fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: "12px" }
+    });
+    const paramsNote = el("div", { class: "hint", style: { marginTop: "-4px", marginBottom: "10px" } });
+    const provBox = el("div", { class: "notice", style: { marginBottom: "10px", display: "none" } });
+    let providers = [];
+    const cache2 = el("input", { type: "checkbox" });
+    const flex = el("input", { type: "checkbox" });
+    const instructions = el("textarea", {
+      placeholder: kind === "search" ? "\uAC80\uC0C9 \uC5D0\uC774\uC804\uD2B8\uAC00 \uC9C0\uD0AC \uC9C0\uCE68 (\uC608: \uD55C\uAD6D\uC5B4 \uC790\uB8CC \uC6B0\uC120, \uCD9C\uCC98 3\uAC1C \uC774\uC0C1). \uBE44\uC6CC \uB450\uC154\uB3C4 \uB429\uB2C8\uB2E4." : "\uC5D0\uC774\uC804\uD2B8\uAC00 \uD56D\uC0C1 \uC9C0\uD0AC \uC9C0\uCE68\uC744 \uC801\uC5B4 \uC8FC\uC138\uC694. \uBE44\uC6CC \uB450\uC154\uB3C4 \uB429\uB2C8\uB2E4.",
+      style: { minHeight: "110px" }
+    });
+    const instCount = el("div", { class: "hint" });
+    const out = el("div");
+    let keepSentinel = "__keep__";
+    let keys = [];
+    const keyRow = el("label", { class: "field" }, [el("span", { text: "API \uD0A4" }), keySel]);
+    const keyHint = el("div", { class: "hint", style: { marginTop: "-4px", marginBottom: "10px" } }, [
+      "API \uD0A4/\uC778\uC99D \uD0ED\uC758 \uD0A4\uB97C \uACE0\uB974\uAC70\uB098 \uC9C1\uC811 \uC785\uB825\uD569\uB2C8\uB2E4. \uD0A4\uB97C \uACE0\uB974\uBA74 \uC8FC\uC18C\uB3C4 \uB530\uB77C\uC635\uB2C8\uB2E4."
+    ]);
+    const urlRow = el("label", { class: "field" }, [el("span", { text: "Base URL" }), baseUrl]);
+    const codexBox = buildCodexBox(model, false);
+    const isCodex = () => selectedValue(keySel) === CODEX_KEY;
+    const syncCount2 = () => {
+      instCount.textContent = `${instructions.value.length}\uC790`;
+    };
+    instructions.addEventListener("input", syncCount2);
+    syncCount2();
+    const syncKeyRow = () => {
+      const codex = isCodex();
+      const fromKeyPage = !codex && !!selectedValue(keySel);
+      urlRow.style.display = codex || fromKeyPage ? "none" : "";
+      ownKeyRow.style.display = codex || fromKeyPage ? "none" : "";
+      codexBox.root.style.display = codex ? "" : "none";
+      if (codex) void codexBox.refresh();
+    };
+    keySel.addEventListener("change", syncKeyRow);
+    const profileFor = () => {
+      if (isCodex()) return null;
+      const k = keys.find((x) => x.id === selectedValue(keySel));
+      const url = (baseUrl.value || k?.baseUrl || "").toLowerCase().replace(/^https?:\/\//, "");
+      const byUrl = url ? providers.find((p) => p.hosts.some((h) => url.includes(h))) : null;
+      if (byUrl) return byUrl;
+      const pv = (k?.provider || "").trim().toLowerCase();
+      return pv ? providers.find((p) => p.id === pv || p.name.toLowerCase() === pv) ?? null : null;
+    };
+    const syncProvider = () => {
+      const p = profileFor();
+      clear(provBox);
+      provBox.style.display = p ? "" : "none";
+      if (!p) return;
+      const fill2 = el("button", { class: "ghost tiny", text: "\uC608\uC2DC JSON \uCC44\uC6B0\uAE30" });
+      fill2.addEventListener("click", () => {
+        let cur = {};
+        try {
+          cur = params.value.trim() ? JSON.parse(params.value) : {};
+        } catch {
+          cur = {};
+        }
+        params.value = JSON.stringify({ ...p.template, ...cur }, null, 1).replace(/\n\s*/g, " ");
+      });
+      provBox.appendChild(el("div", {}, [
+        el("b", { text: p.name }),
+        el("span", { class: "dim", text: ` \xB7 ${p.endpoint === "responses" ? "Responses API" : "Chat Completions"} \xB7 \uCD9C\uB825 \uC0C1\uD55C ${p.capField}` })
+      ]));
+      if (p.note) provBox.appendChild(el("div", { class: "hint", text: p.note }));
+      for (const n of p.modelNotes) provBox.appendChild(el("div", { class: "hint", text: "\xB7 " + n }));
+      if (p.unsupported.length) provBox.appendChild(el("div", { class: "hint", text: "\uBCF4\uB0B4\uC9C0 \uC54A\uB294 \uD544\uB4DC: " + p.unsupported.join(", ") }));
+      if (p.modelExample) provBox.appendChild(el("div", { class: "hint", text: "\uBAA8\uB378 \uC774\uB984 \uC608: " + p.modelExample }));
+      const row = el("div", { class: "row", style: { marginTop: "4px" } }, [
+        Object.keys(p.template).length ? fill2 : null,
+        p.docs ? el("a", { href: p.docs, target: "_blank", rel: "noopener", class: "hint", text: "\uBB38\uC11C \u2197" }) : null
+      ]);
+      provBox.appendChild(row);
+    };
+    keySel.addEventListener("change", syncProvider);
+    baseUrl.addEventListener("input", syncProvider);
+    model.addEventListener("input", syncProvider);
+    const catalogBtn = el("button", { class: "ghost tiny", text: "\uCE74\uD0C8\uB85C\uADF8\uC5D0\uC11C \uCC3E\uAE30", title: "models.dev \uC5D0\uC11C \uD504\uB85C\uBC14\uC774\uB354\xB7\uBAA8\uB378\uC744 \uCC3E\uC544 \uCC44\uC6C1\uB2C8\uB2E4" });
+    catalogBtn.addEventListener("click", () => openCatalogPicker(catalogBtn, (m, api) => {
+      model.value = m.id;
+      if (api && !baseUrl.value) baseUrl.value = api;
+    }));
+    const load = async () => {
+      try {
+        const r = await state.presets();
+        keepSentinel = r.keepSentinel || keepSentinel;
+        keys = r.keys ?? [];
+        providers = r.providers ?? [];
+        paramsNote.textContent = `\uC694\uCCAD \uD544\uB4DC \uC774\uB984 \uADF8\uB300\uB85C, null \uC740 "\uBCF4\uB0B4\uC9C0 \uC54A\uC74C". \uC704 \uCE78\uB4E4\uBCF4\uB2E4 \uC6B0\uC120\uD569\uB2C8\uB2E4. \uC624\uB958 \uBA54\uC2DC\uC9C0\uAC00 \uC54C\uB824\uC8FC\uB294 JSON \uC744 \uC5EC\uAE30\uC5D0 \uBD99\uC785\uB2C8\uB2E4. (${r.maxParams ?? 4e3}\uC790\uAE4C\uC9C0)`;
+        clear(keySel);
+        keySel.appendChild(el("option", { value: "", text: "\uC9C1\uC811 \uC785\uB825" }));
+        for (const k of keys) keySel.appendChild(el("option", { value: k.id, text: `${k.name}${k.provider ? " \xB7 " + k.provider : ""}` }));
+        if (codexOffered()) {
+          keySel.appendChild(el("option", { value: CODEX_KEY, text: "ChatGPT \uC694\uAE08\uC81C (Sign in with ChatGPT)" }));
+        }
+        const p = id ? r.presets.find((x) => x.id === id) : null;
+        if (!p) {
+          agentName.value = r.defaultAgentName || "\uD788\uB098";
+          instructions.value = r.defaultInstructions?.[kind] || "";
+          syncCount2();
+          keyNote.textContent = "\uC124\uC815\uB418\uC9C0 \uC54A\uC74C";
+          syncKeyRow();
+          syncProvider();
+          return;
+        }
+        agentName.value = p.agentName || r.defaultAgentName || "\uD788\uB098";
+        name.value = p.name;
+        baseUrl.value = p.baseUrl;
+        model.value = p.model;
+        maxTokens.value = String(p.maxTokens);
+        syncMaxWarn();
+        temperature.value = p.temperature === null || p.temperature === void 0 ? "" : String(p.temperature);
+        params.value = p.params || "";
+        setSelected(reasoning, p.reasoning || "");
+        setSelected(keySel, p.provider === "codex" ? CODEX_KEY : p.keyRef || "");
+        cache2.checked = p.cache;
+        flex.checked = p.flex;
+        instructions.value = p.instructions || "";
+        syncCount2();
+        syncKeyRow();
+        syncProvider();
+        keyNote.textContent = p.apiKey?.set ? `\uC124\uC815\uB428 (${p.apiKey.length}\uC790) \u2014 \uBC14\uAFB8\uB824\uBA74 \uC0C8\uB85C \uC785\uB825` : "\uC124\uC815\uB418\uC9C0 \uC54A\uC74C";
+      } catch (e) {
+        keyNote.textContent = msg4(e);
+      }
+    };
+    const save = el("button", { class: "primary", text: "\uC800\uC7A5" });
+    const cancel = el("button", { class: "ghost", text: "\uCDE8\uC18C" });
+    const body = el("div", {}, [
+      el("label", { class: "field" }, [el("span", { text: "\uD504\uB9AC\uC14B \uC774\uB984" }), name]),
+      kind === "general" ? el("label", { class: "field" }, [el("span", { text: "\uC5D0\uC774\uC804\uD2B8 \uC774\uB984 (\uB300\uD654\uC5D0\uC11C \uBD80\uB974\uB294 \uC774\uB984)" }), agentName]) : null,
+      keyRow,
+      keyHint,
+      codexOffered() ? codexBox.root : null,
+      ownKeyRow,
+      urlRow,
+      el("label", { class: "field" }, [
+        el("span", {}, [el("span", { text: "Model " }), catalogBtn]),
+        model
+      ]),
+      kind === "search" ? el("div", { class: "notice", style: { marginBottom: "10px" }, text: "\uAC80\uC0C9 \uC5D0\uC774\uC804\uD2B8\uC5D0\uB294 \uAC80\uC0C9\uC5D0 \uAC15\uD558\uACE0 \uC800\uB834\uD55C \uBAA8\uB378\uC744 \uAD8C\uD569\uB2C8\uB2E4 \u2014 Google Gemini(\uC608: gemini-2.5-flash, OpenAI \uD638\uD658 \uC5D4\uB4DC\uD3EC\uC778\uD2B8 \u2026/v1beta/openai). \uC2E4\uC81C \uAC80\uC0C9\uC740 \uC5D0\uC774\uC804\uD2B8 \uD0ED \uC544\uB798 \u201C\uAC80\uC0C9 \uC81C\uACF5\uC790\u201D \uCE74\uB4DC\uB85C \uD569\uB2C8\uB2E4." }) : null,
+      el("div", { class: "row" }, [
+        el("label", { class: "field grow" }, [el("span", { text: "\uCD5C\uB300 \uCD9C\uB825 \uD1A0\uD070" }), maxTokens]),
+        el("label", { class: "field grow" }, [el("span", { text: "temperature" }), temperature])
+      ]),
+      maxWarn,
+      el("div", { class: "hint", style: { marginTop: "-4px", marginBottom: "10px" } }, [
+        "\uC0AC\uACE0 \uBAA8\uB378\uC740 \uC0DD\uAC01\uD55C \uD1A0\uD070\uB3C4 \uCD9C\uB825\uC5D0 \uD3EC\uD568\uB418\uBBC0\uB85C \uB108\uBB34 \uC791\uAC8C \uC7A1\uC9C0 \uB9C8\uC138\uC694 \u2014 32000 \uAD8C\uC7A5(\uB300\uBD80\uBD84 \uC774\uAC83\uC73C\uB85C \uCDA9\uBD84\uD558\uACE0, \uBAA8\uB378 \uD55C\uB3C4\uBCF4\uB2E4 \uD06C\uAC8C \uB123\uC5B4\uB3C4 \uB298\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4). temperature \uB294 \uBE44\uC6B0\uBA74 \uBCF4\uB0B4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
+      ]),
+      el("label", { class: "field" }, [el("span", { text: "Reasoning" }), reasoning]),
+      el("div", { class: "row", style: { marginBottom: "8px" } }, [
+        el(
+          "label",
+          { class: "checkrow", title: "\uAC19\uC740 \uC9C0\uC2DC\uBB38\xB7\uD234 \uC815\uC758\uB97C \uB2E4\uC2DC \uBCF4\uB0BC \uB54C \uCE90\uC2DC\uB97C \uD0DC\uC6C1\uB2C8\uB2E4" },
+          [cache2, el("span", { text: "\uD504\uB86C\uD504\uD2B8 \uCE90\uC2DC" })]
+        ),
+        el(
+          "label",
+          { class: "checkrow", title: "\uC2F8\uC9C0\uB9CC \uB290\uB9BD\uB2C8\uB2E4. \uB300\uAE30\uAC00 \uAE38\uC5B4\uC9C8 \uC218 \uC788\uC2B5\uB2C8\uB2E4" },
+          [flex, el("span", { text: "Flex \uD2F0\uC5B4" })]
+        )
+      ]),
+      el("div", { class: "hint", style: { marginBottom: "12px" } }, [
+        "\uD504\uB85C\uBC14\uC774\uB354\uC5D0 \uB530\uB77C \uC9C0\uC6D0\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uC624\uB958\uAC00 \uB098\uBA74 \uBA3C\uC800 \uAEBC \uBCF4\uC138\uC694."
+      ]),
+      provBox,
+      el("label", { class: "field" }, [el("span", { text: "\uD30C\uB77C\uBBF8\uD130 JSON (\uC120\uD0DD)" }), params]),
+      paramsNote,
+      el("label", { class: "field" }, [
+        el("span", { text: "\uAE30\uBCF8\uC9C0\uCE68" }),
+        instructions,
+        instCount
+      ]),
+      el("div", { class: "hint", style: { marginTop: "-4px", marginBottom: "12px" } }, [
+        "\uAE30\uBCF8 \uADDC\uCE59 \uB4A4\uC5D0 \uB367\uBD99\uC2B5\uB2C8\uB2E4. \u201C\uC804\uC0AC\uC5D0 \uC9C1\uC811 \uC4F0\uC9C0 \uC54A\uB294\uB2E4\u201D \uAC19\uC740 \uC548\uC804 \uADDC\uCE59\uC740 \uC5EC\uAE30\uC11C \uB4A4\uC9D1\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."
+      ]),
+      out,
+      el("div", { class: "row" }, [save, cancel])
+    ]);
+    const close = modal(`${KIND_LABEL[kind]} \u2014 ${id ? "\uD504\uB9AC\uC14B \uC218\uC815" : "\uC0C8 \uD504\uB9AC\uC14B"}`, body, { wide: true, sticky: true });
+    cancel.addEventListener("click", close);
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      try {
+        const saved2 = await state.savePreset(name.value, {
+          kind,
+          provider: isCodex() ? "codex" : "",
+          keyRef: isCodex() ? "" : selectedValue(keySel),
+          baseUrl: baseUrl.value,
+          model: model.value,
+          // Leave the stored key alone unless a new one was typed.
+          apiKey: apiKey.value ? apiKey.value : keepSentinel,
+          maxTokens: maxTokens.value === "" ? void 0 : Number(maxTokens.value),
+          // '' is a value here: "do not send". undefined would keep the old one.
+          temperature: temperature.value.trim() === "" ? "" : Number(temperature.value),
+          params: params.value.trim(),
+          reasoning: selectedValue(reasoning),
+          cache: cache2.checked,
+          flex: flex.checked,
+          instructions: instructions.value,
+          agentName: agentName.value.trim() || void 0
+        }, id ?? void 0);
+        close();
+        await refresh3();
+        say(saved2.selected ? "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4." : `\u201C${saved2.name}\u201D \uC744(\uB97C) \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uC4F0\uB824\uBA74 \uC544\uB798\uC5D0\uC11C \uC120\uD0DD\uD558\uC138\uC694.`, "ok");
+        openPicker(kind, refresh3, say);
+      } catch (e) {
+        clear(out);
+        out.appendChild(el("div", { class: "notice err", text: msg4(e) }));
+      } finally {
+        save.disabled = false;
+      }
+    });
+    void load();
+  }
+  function buildCodexBox(modelInput, withLogin) {
+    const line = el("div", { class: "hint" });
+    const notes = el("div");
+    const out = el("div", { class: "outbox" });
+    const login = el("button", { class: "primary tiny", text: "Continue with ChatGPT" });
+    const logout = el("button", { class: "ghost tiny", text: "\uB85C\uADF8\uC544\uC6C3" });
+    const addAccount = el("button", { class: "ghost tiny", text: "\uB2E4\uB978 \uACC4\uC815 \uCD94\uAC00" });
+    const accountSel = el("select", { class: "tiny" });
+    const switchBtn = el("button", { class: "ghost tiny", text: "\uC774 \uACC4\uC815\uC73C\uB85C \uB85C\uADF8\uC778" });
+    const switchRow = el("div", { class: "row", style: { marginTop: "6px" } }, [accountSel, switchBtn]);
+    const usage = el("a", { href: "https://chatgpt.com/settings/usage", target: "_blank", rel: "noopener", text: "\uC0AC\uC6A9\uB7C9 \uAD00\uB9AC" });
+    const paste = el("input", { placeholder: "\uCF5C\uBC31 \uC8FC\uC18C \uC804\uCCB4\uB97C \uBD99\uC5EC\uB123\uAE30 (127.0.0.1:\u2026/auth/callback?code=\u2026)", autocomplete: "off", spellcheck: "false" });
+    const finish = el("button", { class: "ghost tiny", text: "\uBD99\uC5EC\uB123\uC740 \uC8FC\uC18C\uB85C \uC644\uB8CC" });
+    const pasteRow = el("div", { class: "row" }, [paste, finish]);
+    pasteRow.style.display = "none";
+    const models = el("div", { class: "row" });
+    let pendingState = "";
+    let poll = null;
+    const stopPoll = () => {
+      if (poll) {
+        poll();
+        poll = null;
+      }
+    };
+    const refresh3 = async () => {
+      try {
+        const s2 = await state.codexStatus();
+        if (s2.usageUrl) usage.setAttribute("href", s2.usageUrl);
+        const who = s2.email || "\uACC4\uC815";
+        line.textContent = s2.loggedIn ? `ChatGPT \uC694\uAE08\uC81C \uC0AC\uC6A9 \uC911 \xB7 ${who}` : s2.signedIn && !s2.planEnabled ? `\uB85C\uADF8\uC778\uB428 \xB7 ${who} \xB7 \uC694\uAE08\uC81C \uC0AC\uC6A9\uC774 \uD5C8\uC6A9\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4` : "\uB85C\uADF8\uC778\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. ChatGPT \uACC4\uC815\uC73C\uB85C \uACC4\uC18D\uD558\uBA74 \uC5D0\uC774\uC804\uD2B8\uAC00 ChatGPT \uC694\uAE08\uC81C\uB85C \uB3D9\uC791\uD569\uB2C8\uB2E4.";
+        clear(notes);
+        if (s2.legacy && !s2.registered) {
+          notes.appendChild(el("div", {
+            class: "notice warn",
+            style: { marginBottom: "6px" },
+            text: "\uC608\uC804 \uBC29\uC2DD(Codex CLI \uB85C\uADF8\uC778)\uC740 \uB354 \uC774\uC0C1 \uC4F0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. OpenAI \uACF5\uC2DD \uBC29\uC2DD\uC73C\uB85C \uD55C \uBC88 \uB2E4\uC2DC \uB85C\uADF8\uC778\uD574 \uC8FC\uC138\uC694."
+          }));
+        }
+        if (s2.signedIn && !s2.planEnabled && withLogin) {
+          const allow = el("button", { class: "primary tiny", text: "\uC694\uAE08\uC81C \uC0AC\uC6A9 \uD5C8\uC6A9" });
+          allow.addEventListener("click", () => void begin("", true));
+          notes.appendChild(el("div", { class: "notice warn", style: { marginBottom: "6px" } }, [
+            el("div", { text: "\uB85C\uADF8\uC778\uC5D0 ChatGPT \uC694\uAE08\uC81C \uC0AC\uC6A9 \uAD8C\uD55C\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uD5C8\uC6A9\uD558\uAC70\uB098, API \uD0A4 \uD0ED\uC5D0\uC11C \uB2E4\uB978 \uD0A4\uB97C \uC4F0\uC138\uC694." }),
+            el("div", { style: { marginTop: "4px" } }, [allow])
+          ]));
+        }
+        if (s2.welcome && withLogin) {
+          const ok = el("button", { class: "primary tiny", text: "\uD655\uC778" });
+          ok.addEventListener("click", () => {
+            void state.codexWelcomeSeen().then(refresh3, () => void 0);
+          });
+          notes.appendChild(el("div", { class: "notice", style: { marginBottom: "6px" } }, [
+            el("strong", { text: "ChatGPT \uC694\uAE08\uC81C\uB97C \uC0AC\uC6A9 \uC911\uC785\uB2C8\uB2E4" }),
+            el("div", { text: "Risu Hina \uC5D0\uC774\uC804\uD2B8\uC758 \uC694\uCCAD\uC740 \uC774\uC81C ChatGPT \uC694\uAE08\uC81C \uC0AC\uC6A9\uB7C9\uC73C\uB85C \uCC98\uB9AC\uB429\uB2C8\uB2E4. \uC0AC\uC6A9\uB7C9\uACFC \uC774 \uC571\uC758 \uD55C\uB3C4\uB294 ChatGPT \uC124\uC815\uC5D0\uC11C \uAD00\uB9AC\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4." }),
+            el("div", { class: "row", style: { marginTop: "4px" } }, [ok])
+          ]));
+        }
+        login.style.display = s2.loggedIn || s2.signedIn && !s2.planEnabled ? "none" : "";
+        logout.style.display = s2.signedIn ? "" : "none";
+        addAccount.style.display = s2.registered ? "" : "none";
+        const others = s2.accounts.filter((a) => !a.active);
+        switchRow.style.display = others.length ? "" : "none";
+        clear(accountSel);
+        for (const a of others) accountSel.appendChild(el("option", { value: a.clientId, text: a.email || a.clientId.slice(0, 16) }));
+        if (s2.loggedIn) {
+          pasteRow.style.display = "none";
+          stopPoll();
+        }
+        clear(models);
+        if (modelInput) {
+          if (s2.modelsError) models.appendChild(el("span", { class: "hint", text: "\uBAA8\uB378 \uBAA9\uB85D\uC744 \uBABB \uAC00\uC838\uC654\uC2B5\uB2C8\uB2E4: " + s2.modelsError }));
+          for (const m of s2.models) {
+            const b = el("button", { class: "ghost tiny", text: s2.modelNames?.[m] || m, title: m });
+            b.addEventListener("click", () => {
+              modelInput.value = m;
+            });
+            models.appendChild(b);
+          }
+        }
+      } catch (e) {
+        line.textContent = msg4(e);
+      }
+    };
+    const begin = async (account, consent = false) => {
+      login.disabled = true;
+      clear(out);
+      try {
+        const r = await state.codexLoginStart(account, consent);
+        pendingState = r.state;
+        const a = el("a", { href: r.url, target: "_blank", rel: "noopener", text: "\uBE0C\uB77C\uC6B0\uC800\uC5D0\uC11C ChatGPT \uB85C\uADF8\uC778 \uC5F4\uAE30" });
+        const urlBox = el("input", { value: r.url, readonly: "readonly", class: "mono" });
+        urlBox.addEventListener("focus", () => {
+          try {
+            urlBox.select();
+          } catch {
+          }
+        });
+        const copy = el("button", { class: "ghost tiny", text: "\uBCF5\uC0AC" });
+        copy.addEventListener("click", () => {
+          try {
+            urlBox.select();
+            document.execCommand("copy");
+            copy.textContent = "\uBCF5\uC0AC\uB428";
+          } catch {
+            copy.textContent = "\uAE38\uAC8C \uB20C\uB7EC \uBCF5\uC0AC";
+          }
+        });
+        const where = r.redirectUri.replace(/^https?:\/\//, "").replace(/\/auth\/callback$/, "");
+        out.appendChild(el("div", { class: "notice" }, [
+          el("div", {}, [a]),
+          el("div", { class: "row", style: { marginTop: "6px" } }, [urlBox, copy]),
+          el("ol", { class: "hint steps" }, [
+            el("li", { text: r.newAccount ? "\uC704 \uC8FC\uC18C\uB97C \uC5F4\uC5B4 ChatGPT \uACC4\uC815\uC73C\uB85C \uB85C\uADF8\uC778\uD558\uACE0, Risu Hina \uB97C \uC5D0\uC774\uC804\uD2B8\uB85C \uB4F1\uB85D\xB7\uC694\uAE08\uC81C \uC0AC\uC6A9\uC744 \uD5C8\uC6A9\uD569\uB2C8\uB2E4 (\uB2E4\uB978 \uAE30\uAE30\uC5EC\uB3C4 \uB429\uB2C8\uB2E4)." : "\uC704 \uC8FC\uC18C\uB97C \uC5F4\uC5B4 ChatGPT \uACC4\uC815\uC73C\uB85C \uB85C\uADF8\uC778\uD569\uB2C8\uB2E4 (\uB2E4\uB978 \uAE30\uAE30\uC5EC\uB3C4 \uB429\uB2C8\uB2E4)." }),
+            el("li", { text: r.listening ? "\uBC31\uC5D4\uB4DC\uC640 \uAC19\uC740 PC \uC758 \uBE0C\uB77C\uC6B0\uC800\uBA74 \uC790\uB3D9\uC73C\uB85C \uC644\uB8CC\uB429\uB2C8\uB2E4." : "(\uCF5C\uBC31 \uD3EC\uD2B8\uB97C \uC5F4\uC9C0 \uBABB\uD574 \uC790\uB3D9 \uC644\uB8CC\uB294 \uC548 \uB429\uB2C8\uB2E4.)" }),
+            el("li", { text: `\uB2E4\uB978 \uAE30\uAE30\uBA74 \uB9C8\uC9C0\uB9C9\uC5D0 "\uC5F0\uACB0\uD560 \uC218 \uC5C6\uC74C" \uD398\uC774\uC9C0(${where}/\u2026)\uAC00 \uB739\uB2C8\uB2E4 \u2014 \uC815\uC0C1. \uADF8 \uC8FC\uC18C \uC804\uCCB4\uB97C \uC544\uB798\uC5D0 \uBD99\uC5EC\uB123\uACE0 \uC644\uB8CC.` })
+          ])
+        ]));
+        pasteRow.style.display = "";
+        try {
+          window.open(r.url, "_blank", "noopener");
+        } catch {
+        }
+        stopPoll();
+        poll = pollWhileVisible(() => {
+          if (!out.isConnected) {
+            stopPoll();
+            return;
+          }
+          void (async () => {
+            try {
+              const st = await state.codexLoginStatus(pendingState);
+              if (st.done || st.loggedIn) {
+                stopPoll();
+                clear(out);
+                await refresh3();
+              } else if (st.error) {
+                stopPoll();
+                out.appendChild(el("div", { class: "notice err", text: st.error }));
+              }
+            } catch {
+            }
+          })();
+        }, 2e3);
+      } catch (e) {
+        out.appendChild(el("div", { class: "notice err", text: msg4(e) }));
+      } finally {
+        login.disabled = false;
+      }
+    };
+    login.addEventListener("click", () => void begin(""));
+    addAccount.addEventListener("click", () => void begin("new"));
+    switchBtn.addEventListener("click", () => {
+      const id = selectedValue(accountSel);
+      if (id) void begin(id);
+    });
+    finish.addEventListener("click", async () => {
+      finish.disabled = true;
+      try {
+        await state.codexLoginComplete(paste.value.trim(), pendingState);
+        clear(out);
+        paste.value = "";
+        await refresh3();
+      } catch (e) {
+        clear(out);
+        out.appendChild(el("div", { class: "notice err", text: msg4(e) }));
+      } finally {
+        finish.disabled = false;
+      }
+    });
+    logout.addEventListener("click", async () => {
+      try {
+        const r = await state.codexLogout();
+        await refresh3();
+        if (!r.revoked) {
+          out.appendChild(el("div", { class: "notice warn", text: "\uC774 \uAE30\uAE30\uC5D0\uC11C\uB294 \uB85C\uADF8\uC544\uC6C3\uD588\uC9C0\uB9CC OpenAI \uCABD \uC138\uC158 \uD574\uC9C0\uB294 \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uD544\uC694\uD558\uBA74 ChatGPT \uC124\uC815\uC5D0\uC11C \uC774 \uC571\uC758 \uC5F0\uACB0\uC744 \uB04A\uC5B4 \uC8FC\uC138\uC694." }));
+        }
+      } catch (e) {
+        out.appendChild(el("div", { class: "notice err", text: msg4(e) }));
+      }
+    });
+    const root2 = withLogin ? el("div", { class: "card codexbox" }, [
+      el("h2", { text: "ChatGPT \uC694\uAE08\uC81C" }),
+      el("div", { class: "hint", style: { marginBottom: "6px" } }, [
+        el("span", { text: 'ChatGPT \uACC4\uC815\uC73C\uB85C \uB85C\uADF8\uC778\uD574 Risu Hina \uB97C \uC5D0\uC774\uC804\uD2B8\uB85C \uB4F1\uB85D\uD558\uBA74, \uC5D0\uC774\uC804\uD2B8 \uC694\uCCAD\uC774 API \uD0A4 \uB300\uC2E0 ChatGPT \uC694\uAE08\uC81C(\uB610\uB294 \uD06C\uB808\uB527) \uC0AC\uC6A9\uB7C9\uC73C\uB85C \uCC98\uB9AC\uB429\uB2C8\uB2E4. OpenAI \uACF5\uC2DD "Sign in with ChatGPT" \uBC29\uC2DD\uC785\uB2C8\uB2E4. \uB85C\uADF8\uC778\uD574 \uB450\uBA74 \uC5D0\uC774\uC804\uD2B8 \uD504\uB9AC\uC14B\uC758 API \uD0A4 \uC120\uD0DD\uC5D0\uC11C "ChatGPT \uC694\uAE08\uC81C" \uB97C \uACE0\uB97C \uC218 \uC788\uC2B5\uB2C8\uB2E4. ' }),
+        usage
+      ]),
+      // OpenAI's SIWC docs state no logging/training policy for this path
+      // (checked 2026-09-30); the user asked for this caveat.
+      el("div", {
+        class: "notice warn",
+        style: { marginBottom: "6px" },
+        text: "Sign in with ChatGPT\uB294 \uB85C\uAE45 \uBC0F \uD559\uC2B5\uC5D0 \uAD00\uD55C \uACF5\uAC1C\uB41C \uC815\uCC45\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uC790\uC2E0\uC758 \uCC45\uC784 \uD558\uC5D0 \uC0AC\uC6A9\uD574 \uC8FC\uC138\uC694."
+      }),
+      notes,
+      line,
+      el("div", { class: "row", style: { marginTop: "6px" } }, [login, logout, addAccount]),
+      switchRow,
+      pasteRow,
+      out
+    ]) : el("div", { class: "codexbox", style: { marginBottom: "10px" } }, [
+      el("div", { class: "notice" }, [
+        line,
+        el("div", { class: "hint", style: { marginTop: "4px" } }, [
+          el("span", { text: "Base URL\xB7API \uD0A4\uB294 \uC4F0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uB85C\uADF8\uC778\xB7\uB85C\uADF8\uC544\uC6C3\uC740 API \uD0A4 \uD0ED\uC5D0\uC11C \uD569\uB2C8\uB2E4. " }),
+          usage
+        ])
+      ]),
+      el("div", { class: "hint", text: "\uC774 \uACC4\uC815\uC5D0\uC11C \uC4F8 \uC218 \uC788\uB294 \uBAA8\uB378 (\uB204\uB974\uBA74 \uCC44\uC6CC\uC9D1\uB2C8\uB2E4):" }),
+      models
+    ]);
+    root2.style.display = "none";
+    return { root: root2, refresh: refresh3 };
+  }
+  function openCatalogPicker(anchor, onPick) {
+    const input2 = el("input", { placeholder: "\uD504\uB85C\uBC14\uC774\uB354\uB098 \uBAA8\uB378 \uC774\uB984 (\uC608: gemini, anthropic, gpt-5)" });
+    const list2 = el("div", { class: "cataloglist" });
+    const body = el("div", { class: "applypop catalogpop" }, [el("div", { class: "row" }, [input2]), list2]);
+    const close = popover(anchor, body, { maxWidth: 546 });
+    let timer2 = null;
+    const run = async () => {
+      const q = input2.value.trim();
+      clear(list2);
+      if (q.length < 2) {
+        list2.appendChild(el("div", { class: "hint", text: "\uB450 \uAE00\uC790 \uC774\uC0C1 \uC785\uB825\uD558\uC138\uC694." }));
+        return;
+      }
+      list2.appendChild(el("div", { class: "hint", text: "\uCC3E\uB294 \uC911\u2026" }));
+      try {
+        const r = await state.modelCatalog(q);
+        clear(list2);
+        const apiOf = new Map(r.providers.map((p) => [p.id, p.api]));
+        if (!r.models.length) list2.appendChild(el("div", { class: "hint", text: "\uC5C6\uC2B5\uB2C8\uB2E4." }));
+        for (const m of r.models.slice(0, 40)) {
+          const b = el("button", { class: "catrow" }, [
+            el("span", { class: "grow", text: `${m.id}` }),
+            el("span", { class: "hint", text: `${m.provider}${m.context ? " \xB7 " + Math.round(m.context / 1e3) + "k" : ""}${m.costIn != null ? " \xB7 $" + m.costIn + "/" + m.costOut : ""}` })
+          ]);
+          b.addEventListener("click", () => {
+            onPick(m, apiOf.get(m.provider) || "");
+            close();
+          });
+          list2.appendChild(b);
+        }
+        if (r.truncated) list2.appendChild(el("div", { class: "hint", text: "\uB354 \uC788\uC2B5\uB2C8\uB2E4 \u2014 \uAC80\uC0C9\uC5B4\uB97C \uC881\uD600 \uC8FC\uC138\uC694." }));
       } catch (e) {
         clear(list2);
-        list2.appendChild(el("div", { class: "notice err", text: msg3(e) }));
-        return;
+        list2.appendChild(el("div", { class: "notice err", text: msg4(e) }));
       }
-      clear(list2);
-      const total = items5.length + staged.length;
-      head.appendChild(el("span", {
-        class: "sectiontitle grow",
-        style: { marginBottom: "0" },
-        text: `\uC2B9\uC778 \uB300\uAE30 ${total}\uAC74`
-      }));
-      if (!total) {
-        list2.appendChild(el("div", { class: "hint", text: "\uC2B9\uC778\uC744 \uAE30\uB2E4\uB9AC\uB294 \uC81C\uC548\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." }));
-        return;
-      }
-      const allYes = el("button", { class: "primary tiny", text: `\uC804\uCCB4 \uC2B9\uC778 (${total})` });
-      const allNo = el("button", { class: "ghost tiny", text: "\uC804\uCCB4 \uAC70\uC808" });
-      const runAll = async (approve) => {
-        allYes.disabled = allNo.disabled = true;
-        clear(note);
-        let done = 0;
-        try {
-          for (const a of items5) {
-            await decideAnywhere(a, approve);
-            done += 1;
-          }
-          if (staged.length) {
-            await state.approveStaged(approve);
-            done += staged.length;
-          }
-          say(`${done}\uAC74\uC744 ${approve ? "\uC2B9\uC778" : "\uAC70\uC808"}\uD588\uC2B5\uB2C8\uB2E4.`);
-        } catch (e) {
-          say(`${done}\uAC74 \uCC98\uB9AC \uD6C4 \uBA48\uCDC4\uC2B5\uB2C8\uB2E4: ${msg3(e)}`, "err");
+    };
+    input2.addEventListener("input", () => {
+      if (timer2) clearTimeout(timer2);
+      timer2 = setTimeout(() => void run(), 300);
+    });
+    setTimeout(() => input2.focus(), 0);
+  }
+  function reasoningSelect() {
+    const sel = el("select");
+    for (const [value, label2] of Object.entries(REASONING_LABEL)) {
+      sel.appendChild(el("option", { value, text: label2 }));
+    }
+    return sel;
+  }
+  function msg4(e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+
+  // src/ui/skills.ts
+  init_dom();
+  init_state();
+  init_transport();
+  function buildSkillsCard(opts = {}) {
+    const listMount2 = el("div");
+    const out = el("div", { class: "outbox" });
+    const budget = el("div", { class: "hint" });
+    let maxBody = 4e4;
+    let maxDesc = 400;
+    const say = (text3, kind = "") => {
+      clear(out);
+      out.appendChild(el("div", { class: "notice " + kind, text: text3 }));
+    };
+    const refresh3 = async () => {
+      clear(listMount2);
+      listMount2.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
+      try {
+        const r = await state.skills();
+        maxBody = r.maxBodyChars || maxBody;
+        maxDesc = r.maxDescriptionChars || maxDesc;
+        budget.textContent = `\uB9E4 \uC694\uCCAD\uC5D0 \uC2E4\uB9AC\uB294 \uAC83\uC740 \uC774 \uBAA9\uB85D(\uC774\uB984\xB7\uC124\uBA85)\uBFD0\uC785\uB2C8\uB2E4: ${r.catalogChars.toLocaleString()}\uC790 / \uD55C\uB3C4 ${r.catalogLimit.toLocaleString()}\uC790. \uBCF8\uBB38\uC740 \uC5D0\uC774\uC804\uD2B8\uAC00 \uB9DE\uB294 \uC791\uC5C5\uC744 \uB9CC\uB098\uBA74 load_skill \uB85C \uADF8\uB54C \uBD88\uB7EC\uC635\uB2C8\uB2E4.`;
+        clear(listMount2);
+        if (!r.skills.length) {
+          listMount2.appendChild(el("div", { class: "hint", text: "\uB4F1\uB85D\uB41C \uC2A4\uD0AC\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." }));
+          return;
         }
-        onDecided();
-        await draw2();
-      };
-      allYes.addEventListener("click", () => void runAll(true));
-      allNo.addEventListener("click", () => void runAll(false));
-      head.append(allYes, allNo);
-      if (autoToggle && state.agentChatKey && !autoToggle.isOn()) {
-        const auto = el("button", {
-          class: "ghost tiny",
-          text: "Auto \uBAA8\uB4DC \uCF1C\uAE30",
-          title: "\uC774 AI \uB300\uD654\uC758 \uC81C\uC548\uC744 \uC55E\uC73C\uB85C \uC790\uB3D9\uC73C\uB85C \uC2B9\uC778\uD558\uACE0, \uD134\uC774 \uB05D\uB098\uBA74 RisuAI \uC5D0 \uBC18\uC601\uD569\uB2C8\uB2E4 (\uC774\uBBF8\uC9C0 \uC0DD\uC131 \uC81C\uC678). \uC9C0\uAE08 \uB300\uAE30 \uC911\uC778 \uC774 \uB300\uD654\uC758 \uC81C\uC548\uB3C4 \uC2B9\uC778\uD569\uB2C8\uB2E4."
-        });
-        auto.addEventListener("click", () => {
-          auto.disabled = true;
-          autoToggle?.toggle();
-          say("Auto \uBAA8\uB4DC\uB97C \uCF30\uC2B5\uB2C8\uB2E4 (\uC774 \uB300\uD654\uB9CC). \uB300\uAE30 \uC911\uC778 \uC81C\uC548\uC744 \uC2B9\uC778\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026");
-          setTimeout(() => {
-            onDecided();
-            void draw2();
-          }, 1500);
-        });
-        head.append(auto);
+        for (const s2 of r.skills) listMount2.appendChild(row(s2));
+      } catch (e) {
+        clear(listMount2);
+        listMount2.appendChild(el("div", { class: "notice err", text: msg5(e) }));
       }
-      for (const a of items5) {
-        const yes = el("button", { class: "primary tiny", text: a.byHost ? "\uC2B9\uC778\xB7\uC2E4\uD589" : "\uC2B9\uC778" });
-        const no = el("button", { class: "ghost tiny", text: "\uAC70\uC808" });
-        const busy = el("span", { class: "hint" });
-        const other = !!a.chatKey && a.chatKey !== state.activeChatKey;
-        const lines = Array.isArray(a.args?.lines) ? a.args.lines.map(String).slice(0, 6) : [];
-        const row = el("div", { class: "stagedrow" }, [
-          a.kind === "studio_batch" ? el("span", { class: "badge warn", text: "\uC0DD\uC131" }) : a.byHost ? el("span", { class: "badge err", text: "RisuAI" }) : el("span", { class: "badge", text: "\uC791\uC5C5\uBCF8" }),
-          el("div", { class: "grow" }, [
-            el("div", { text: a.summary }),
-            ...lines.map((t) => el("div", { class: "hint", text: t })),
-            el("div", { class: "hint", text: (a.chatName ? `\uCC57: ${a.chatName}` : "\uC774 \uBD07") + (other && a.byHost && HOST_OPENS_CHAT.has(a.kind) ? " \xB7 \uC2B9\uC778\uD558\uBA74 \uADF8 \uCC57\uC744 \uC5FD\uB2C8\uB2E4" : "") })
+    };
+    const row = (s2) => {
+      const toggle2 = el("input", { type: "checkbox", checked: s2.enabled, title: "\uCF1C\uBA74 \uBAA9\uB85D\uC5D0 \uC2E4\uB824 \uC5D0\uC774\uC804\uD2B8\uAC00 \uBD88\uB7EC\uC62C \uC218 \uC788\uC2B5\uB2C8\uB2E4" });
+      toggle2.addEventListener("change", async () => {
+        try {
+          await state.toggleSkill(s2.id, toggle2.checked);
+          await refresh3();
+        } catch (e) {
+          toggle2.checked = !toggle2.checked;
+          say(msg5(e), "err");
+        }
+      });
+      const editBtn = el("button", { class: "ghost tiny", text: "\uC218\uC815" });
+      editBtn.addEventListener("click", () => void openEditor2(s2.id, refresh3, say, { maxBody, maxDesc }));
+      const del = el("button", { class: "ghost tiny" });
+      armed(del, "\uC0AD\uC81C", "\uD3F4\uB354\uC9F8 \uC9C0\uC6C1\uB2C8\uB2E4", async () => {
+        try {
+          await state.deleteSkill(s2.id);
+          await refresh3();
+        } catch (e) {
+          say(msg5(e), "err");
+        }
+      });
+      const files = s2.files?.length ? ` \xB7 \uD30C\uC77C ${s2.files.length}` : "";
+      return el("div", { class: "pickrow" + (s2.enabled ? "" : " off") }, [
+        toggle2,
+        el("div", { class: "grow" }, [
+          el("div", { class: "pickname" }, [
+            el("span", { text: s2.name }),
+            s2.always ? el("span", { class: "badge warn", text: "\uD56D\uC0C1" }) : null,
+            s2.files?.some((f) => f.path.startsWith("scripts/")) ? el("span", { class: "badge", text: "PY" }) : null,
+            s2.enabled ? null : el("span", { class: "badge", text: "\uAEBC\uC9D0" })
           ]),
-          busy,
-          yes,
-          no
-        ]);
-        const decide = async (approve) => {
-          yes.disabled = no.disabled = true;
-          busy.textContent = approve ? "\uC2E4\uD589 \uC911\u2026" : "\uAC70\uC808 \uC911\u2026";
-          try {
-            await decideAnywhere(a, approve);
-          } catch (e) {
-            busy.textContent = "";
-            list2.insertBefore(el("div", { class: "notice err", text: msg3(e) }), row);
-            yes.disabled = no.disabled = false;
-            return;
-          }
-          onDecided();
-          await draw2();
-        };
-        yes.addEventListener("click", () => void decide(true));
-        no.addEventListener("click", () => void decide(false));
-        list2.appendChild(row);
+          el("div", { class: "hint", text: s2.description || "(\uC124\uBA85 \uC5C6\uC74C)" }),
+          el("div", { class: "hint dim", text: `skills/${s2.id} \xB7 \uBCF8\uBB38 ${s2.bodyChars.toLocaleString()}\uC790${files}` })
+        ]),
+        editBtn,
+        del
+      ]);
+    };
+    const addBtn = el("button", { class: "primary", text: "\uC2A4\uD0AC \uCD94\uAC00" });
+    addBtn.addEventListener("click", () => void openEditor2(null, refresh3, say, { maxBody, maxDesc }));
+    const picker = el("input", { type: "file", accept: ".md,.txt,.py,.zip", style: { display: "none" } });
+    picker.addEventListener("change", async () => {
+      const file = picker.files?.[0];
+      if (!file) return;
+      try {
+        const skill = await state.uploadSkill(file);
+        await refresh3();
+        say(`\u201C${skill.name}\u201D \uC2A4\uD0AC\uC744 \uB9CC\uB4E4\uC5C8\uC2B5\uB2C8\uB2E4 (skills/${skill.id}). \uC124\uBA85\uC744 \uB2E4\uB4EC\uC5B4 \uB450\uBA74 \uC5D0\uC774\uC804\uD2B8\uAC00 \uB354 \uC815\uD655\uD788 \uACE0\uB985\uB2C8\uB2E4.`, "ok");
+      } catch (e) {
+        say("\uC5C5\uB85C\uB4DC\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg5(e), "err");
+      } finally {
+        picker.value = "";
       }
-      if (staged.length) {
-        const yes = el("button", { class: "primary tiny", text: `\uD134 \uC218\uC815 ${staged.length}\uAC74 \uC2B9\uC778` });
-        const no = el("button", { class: "ghost tiny", text: "\uAC70\uC808" });
-        const decideStaged = async (approve) => {
-          yes.disabled = no.disabled = true;
-          try {
-            await state.approveStaged(approve);
-          } catch (e) {
-            list2.appendChild(el("div", { class: "notice err", text: msg3(e) }));
-            yes.disabled = no.disabled = false;
-            return;
+    });
+    const uploadBtn = el("button", { class: "ghost", text: "\uAC00\uC838\uC624\uAE30 (.md \xB7 .py \xB7 .zip)" });
+    uploadBtn.addEventListener("click", () => picker.click());
+    const previewBtn = el("button", { class: "ghost", text: "\uBCF4\uB0B4\uB294 \uB0B4\uC6A9 \uBCF4\uAE30" });
+    previewBtn.addEventListener("click", async () => {
+      previewBtn.disabled = true;
+      try {
+        const r = await state.skillPrompt();
+        modal(`\uC2E4\uC81C\uB85C \uBD99\uB294 \uB0B4\uC6A9 \xB7 ${r.chars.toLocaleString()}\uC790`, el("div", {}, [
+          el("div", {
+            class: "hint",
+            style: { marginBottom: "8px" },
+            text: "\uC774 \uBE14\uB85D\uC774 \uB9E4 \uC694\uCCAD\uC758 \uC9C0\uCE68 \uB05D\uC5D0 \uBD99\uC2B5\uB2C8\uB2E4. \uBCF8\uBB38\uC740 \uC5D0\uC774\uC804\uD2B8\uAC00 load_skill \uC744 \uBD80\uB97C \uB54C \uB530\uB85C \uC804\uB2EC\uB429\uB2C8\uB2E4."
+          }),
+          el("pre", { class: "mono filepreview", text: r.prompt || "(\uCF1C \uB454 \uC2A4\uD0AC\uC774 \uC5C6\uC2B5\uB2C8\uB2E4)" })
+        ]), { wide: true });
+      } catch (e) {
+        say(msg5(e), "err");
+      } finally {
+        previewBtn.disabled = false;
+      }
+    });
+    const updateBtn = el("button", {
+      class: "ghost skillupdate",
+      text: "\uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8",
+      title: "\uC911\uC559 \uC800\uC7A5\uC18C \uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4\uC758 \uAE30\uBCF8 \uC2A4\uD0AC\uACFC \uBE44\uAD50\uD574 \uACE0\uB978 \uAC83\uB9CC \uBC1B\uC2B5\uB2C8\uB2E4"
+    });
+    let updateSource = "release";
+    const checkUpdates = async () => {
+      let found = null;
+      for (const source of ["release", "server"]) {
+        try {
+          const listing = await state.skillBundle(source);
+          if (listing.items.some((i) => i.status === "new" || i.status === "update")) {
+            found = listing;
+            break;
           }
-          onDecided();
-          await draw2();
-        };
-        yes.addEventListener("click", () => void decideStaged(true));
-        no.addEventListener("click", () => void decideStaged(false));
-        const chatName = state.workspace?.chats.find((c) => c.chatKey === state.activeChatKey)?.name || "\uC5F4\uB9B0 \uCC57";
-        const preview2 = staged.slice(0, 5).map((s2) => `${opLabel(s2)}${s2.reason ? " \u2014 " + s2.reason : ""}`);
-        list2.appendChild(el("div", { class: "stagedrow" }, [
-          el("span", { class: "badge", text: "\uD134" }),
+          if (source === "release") break;
+        } catch {
+        }
+      }
+      const pending3 = found ? found.items.filter((i) => i.status === "new" || i.status === "update") : [];
+      updateBtn.classList.toggle("hasupdate", pending3.length > 0);
+      clear(updateBtn);
+      updateBtn.appendChild(document.createTextNode("\uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8"));
+      if (found && pending3.length) {
+        updateSource = found.source;
+        updateBtn.appendChild(el("span", { class: "updcount", text: String(pending3.length) }));
+        updateBtn.title = `${found.source === "release" ? "\uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4" : "\uC774 \uC11C\uBC84"} ${found.tag} \uC5D0 \uBC1B\uC744 \uC2A4\uD0AC ${pending3.length}\uAC1C: ` + pending3.map((i) => i.name).join(", ");
+      } else {
+        updateSource = "release";
+        updateBtn.title = "\uC911\uC559 \uC800\uC7A5\uC18C \uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4\uC758 \uAE30\uBCF8 \uC2A4\uD0AC\uACFC \uBE44\uAD50\uD574 \uACE0\uB978 \uAC83\uB9CC \uBC1B\uC2B5\uB2C8\uB2E4";
+      }
+    };
+    updateBtn.addEventListener("click", () => openSkillUpdate(
+      async () => {
+        await refresh3();
+        void checkUpdates();
+      },
+      say,
+      updateSource
+    ));
+    void checkUpdates();
+    void refresh3();
+    opts.onMount?.(refresh3);
+    return el("div", { class: "card" }, [
+      el("h2", { text: "\uC2A4\uD0AC" }),
+      el("div", { class: "hint", style: { marginBottom: "8px" } }, [
+        "\uC790\uC8FC \uC2DC\uD0A4\uB294 \uC791\uC5C5\uC758 \uC808\uCC28\uB97C \uD3F4\uB354\uB85C \uB461\uB2C8\uB2E4. \uC774\uB984\uACFC \u201C\uC5B8\uC81C \uC4F0\uB294\uC9C0\u201D \uD55C \uC904\uB9CC \uD504\uB86C\uD504\uD2B8\uC5D0 \uC2E4\uB9AC\uACE0, \uC5D0\uC774\uC804\uD2B8\uB294 \uB9DE\uB294 \uC791\uC5C5\uC774 \uC624\uBA74 load_skill \uB85C \uBCF8\uBB38\uC744 \uBD88\uB7EC\uC635\uB2C8\uB2E4 \u2014 \uB300\uD654\uCC3D\uC5D0 \uD234 \uD638\uCD9C\uB85C \uBCF4\uC785\uB2C8\uB2E4."
+      ]),
+      listMount2,
+      el("div", { class: "row", style: { marginTop: "10px" } }, [addBtn, uploadBtn, previewBtn, updateBtn]),
+      picker,
+      budget,
+      out
+    ]);
+  }
+  var BUNDLE_STATUS = {
+    new: { text: "\uC0C8 \uC2A4\uD0AC", cls: "ok", title: "\uC124\uCE58\uB418\uC5B4 \uC788\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4 \u2014 \uBC1B\uC73C\uBA74 \uC0C8\uB85C \uCD94\uAC00\uB429\uB2C8\uB2E4" },
+    current: { text: "\uCD5C\uC2E0", cls: "", title: "\uC124\uCE58\uB41C \uB0B4\uC6A9\uC774 \uC774 \uBC84\uC804\uACFC \uAC19\uC2B5\uB2C8\uB2E4" },
+    update: { text: "\uC5C5\uB370\uC774\uD2B8 \uC788\uC74C", cls: "ok", title: "\uC774 \uBC84\uC804\uACFC \uB2E4\uB974\uACE0, \uC9C1\uC811 \uACE0\uCE5C \uD754\uC801\uC740 \uC5C6\uC2B5\uB2C8\uB2E4" },
+    modified: {
+      text: "\uC9C1\uC811 \uC218\uC815\uB428",
+      cls: "warn",
+      title: "\uC124\uCE58\uB41C \uC2A4\uD0AC\uC744 \uC9C1\uC811 \uACE0\uCCE4\uC2B5\uB2C8\uB2E4 \u2014 \uC5C5\uB370\uC774\uD2B8\uD558\uBA74 \uBCF8\uBB38\xB7\uC124\uBA85\xB7\uAE30\uBCF8 \uD30C\uC77C\uC774 \uC774 \uBC84\uC804\uC73C\uB85C \uBC14\uB01D\uB2C8\uB2E4"
+    }
+  };
+  function openSkillUpdate(refreshCard, sayCard, initialSource = "release") {
+    let source = initialSource;
+    let listing = null;
+    const picked = /* @__PURE__ */ new Set();
+    const sourceSel = el("select");
+    sourceSel.appendChild(el("option", { value: "release", text: "\uC911\uC559 \uC800\uC7A5\uC18C \uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4", selected: source === "release" }));
+    sourceSel.appendChild(el("option", { value: "server", text: "\uC774 \uC11C\uBC84\uC5D0 \uD3EC\uD568\uB41C \uBC84\uC804", selected: source === "server" }));
+    const reload = el("button", { class: "ghost tiny", text: "\uB2E4\uC2DC \uD655\uC778" });
+    const head = el("div", { class: "hint", style: { margin: "6px 0" } });
+    const list2 = el("div");
+    const note2 = el("div");
+    const applyBtn3 = el("button", { class: "primary", text: "\uC120\uD0DD\uD55C \uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8" });
+    const allBtn = el("button", { class: "ghost tiny", text: "\uC5C5\uB370\uC774\uD2B8 \uAC00\uB2A5 \uBAA8\uB450 \uC120\uD0DD" });
+    const tell = (text3, kind = "") => {
+      clear(note2);
+      if (text3) note2.appendChild(el("div", { class: "notice " + kind, text: text3 }));
+    };
+    const syncApply = () => {
+      const n = picked.size;
+      applyBtn3.disabled = n === 0;
+      const risky = listing?.items.some((i) => picked.has(i.name) && i.status === "modified");
+      applyBtn3.textContent = n === 0 ? "\uC120\uD0DD\uD55C \uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8" : risky ? `${n}\uAC1C \uC5C5\uB370\uC774\uD2B8 (\uC9C1\uC811 \uACE0\uCE5C \uB0B4\uC6A9 \uB36E\uC5B4\uC500)` : `${n}\uAC1C \uC5C5\uB370\uC774\uD2B8`;
+      applyBtn3.classList.toggle("danger", !!risky);
+    };
+    const draw2 = () => {
+      clear(list2);
+      if (!listing) return;
+      const L = listing;
+      head.textContent = `${L.source === "release" ? "\uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4" : "\uC774 \uC11C\uBC84"} ${L.tag} \xB7 \uBC31\uC5D4\uB4DC v${L.backendVersion}`;
+      if (L.newerThanBackend) {
+        tell("\uC774 \uB9B4\uB9AC\uC2A4\uB294 \uC9C0\uAE08 \uBC31\uC5D4\uB4DC\uBCF4\uB2E4 \uC0C8 \uBC84\uC804\uC785\uB2C8\uB2E4. \uC0C8 \uC2A4\uD0AC\uC774 \uC544\uC9C1 \uC5C6\uB294 \uB3C4\uAD6C\uB97C \uC548\uB0B4\uD560 \uC218 \uC788\uC73C\uB2C8 \uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8\uB3C4 \uAD8C\uD569\uB2C8\uB2E4.", "warn");
+      }
+      for (const it of L.items) {
+        const st = BUNDLE_STATUS[it.status];
+        const box = el("input", { type: "checkbox" });
+        box.checked = picked.has(it.name);
+        box.disabled = it.status === "current";
+        box.addEventListener("change", () => {
+          if (box.checked) picked.add(it.name);
+          else picked.delete(it.name);
+          syncApply();
+        });
+        list2.appendChild(el("label", { class: "row", style: { alignItems: "flex-start", gap: "8px", margin: "6px 0" } }, [
+          box,
           el("div", { class: "grow" }, [
-            el("div", { text: `\uD134 \uC218\uC815 ${staged.length}\uAC74 (\uCC57: ${chatName})` }),
-            ...preview2.map((t) => el("div", { class: "hint", text: t })),
-            staged.length > 5 ? el("div", { class: "hint", text: `\u2026 \uC678 ${staged.length - 5}\uAC74 (\uCC57 \uC5D0\uB527\uC5D0\uC11C \uD134\uBCC4\uB85C \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4)` }) : null
-          ]),
-          yes,
-          no
+            el("div", {}, [
+              el("b", { text: it.name }),
+              " ",
+              el("span", { class: "badge " + st.cls, text: st.text, title: st.title }),
+              it.slug && !it.enabled ? el("span", { class: "badge", text: "\uAEBC\uC9D0", title: "\uAEBC \uB454 \uC2A4\uD0AC\uC740 \uBC1B\uC544\uB3C4 \uAEBC\uC9C4 \uCC44\uB85C \uC788\uC2B5\uB2C8\uB2E4" }) : ""
+            ]),
+            el("div", { class: "hint dim", text: it.description })
+          ])
+        ]));
+      }
+      syncApply();
+    };
+    const load = async (refresh3 = false) => {
+      reload.disabled = true;
+      applyBtn3.disabled = true;
+      clear(list2);
+      tell("");
+      list2.appendChild(el("div", { class: "hint", text: source === "release" ? "\uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4\uB97C \uD655\uC778\uD558\uB294 \uC911\u2026" : "\uC77D\uB294 \uC911\u2026" }));
+      try {
+        listing = await state.skillBundle(source, refresh3);
+        picked.clear();
+        for (const it of listing.items) if (it.status === "new" || it.status === "update") picked.add(it.name);
+        draw2();
+        const todo = listing.items.filter((i) => i.status !== "current").length;
+        if (!todo) tell("\uBAA8\uB4E0 \uAE30\uBCF8 \uC2A4\uD0AC\uC774 \uC774 \uBC84\uC804\uACFC \uAC19\uC2B5\uB2C8\uB2E4.", "ok");
+      } catch (e) {
+        listing = null;
+        clear(list2);
+        tell(msg5(e), "err");
+      } finally {
+        reload.disabled = false;
+      }
+    };
+    sourceSel.addEventListener("change", () => {
+      source = sourceSel.value;
+      void load();
+    });
+    reload.addEventListener("click", () => void load(true));
+    allBtn.addEventListener("click", () => {
+      for (const it of listing?.items ?? []) if (it.status === "new" || it.status === "update") picked.add(it.name);
+      draw2();
+    });
+    let confirmRisky = false;
+    applyBtn3.addEventListener("click", async () => {
+      if (!listing || !picked.size) return;
+      const chosen = listing.items.filter((i) => picked.has(i.name));
+      if (chosen.some((i) => i.status === "modified") && !confirmRisky) {
+        confirmRisky = true;
+        applyBtn3.textContent = "\uD55C \uBC88 \uB354 \uB204\uB974\uBA74 \uC9C1\uC811 \uACE0\uCE5C \uB0B4\uC6A9\uC744 \uB36E\uC5B4\uC501\uB2C8\uB2E4";
+        setTimeout(() => {
+          confirmRisky = false;
+          syncApply();
+        }, 4e3);
+        return;
+      }
+      confirmRisky = false;
+      applyBtn3.disabled = true;
+      applyBtn3.textContent = "\uC5C5\uB370\uC774\uD2B8 \uC911\u2026";
+      try {
+        const r = await state.applySkillBundle(
+          listing.source,
+          listing.tag,
+          chosen.map((i) => ({ name: i.name, hash: i.hash }))
+        );
+        const text3 = `${r.tag} \uC2A4\uD0AC ${r.applied.length}\uAC1C\uB97C \uBC1B\uC558\uC2B5\uB2C8\uB2E4 (\uAC31\uC2E0 ${r.updated} \xB7 \uCD94\uAC00 ${r.created}). \uB2E4\uC74C \uC5D0\uC774\uC804\uD2B8 \uC2E4\uD589\uBD80\uD130 \uC801\uC6A9\uB429\uB2C8\uB2E4.`;
+        await refreshCard();
+        sayCard(text3, "ok");
+        await load();
+        tell(text3, "ok");
+      } catch (e) {
+        tell("\uC5C5\uB370\uC774\uD2B8\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg5(e), "err");
+        syncApply();
+      }
+    });
+    modal("\uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8", el("div", {}, [
+      el("p", { class: "hint", text: "\uAE30\uBCF8 \uC2A4\uD0AC\uC744 \uC911\uC559 \uC800\uC7A5\uC18C \uB9B4\uB9AC\uC2A4\uC758 \uBC84\uC804\uACFC \uBE44\uAD50\uD569\uB2C8\uB2E4. \uACE0\uB978 \uC2A4\uD0AC\uB9CC \uBC1B\uACE0, \uCF1C\uAE30/\uB044\uAE30\xB7\uC0C1\uC2DC \uC801\uC6A9\xB7\uC21C\uC11C\uC640 \uC9C1\uC811 \uCD94\uAC00\uD55C \uC2A4\uD0AC\uC740 \uADF8\uB300\uB85C \uB461\uB2C8\uB2E4. \uC11C\uBC84 \uD504\uB85C\uADF8\uB7A8\uC740 \uBC14\uB00C\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4." }),
+      el("div", { class: "row" }, [sourceSel, reload, allBtn]),
+      head,
+      note2,
+      list2,
+      el("div", { class: "row", style: { marginTop: "10px" } }, [applyBtn3])
+    ]), { wide: true });
+    void load();
+  }
+  async function openEditor2(id, refresh3, say, caps) {
+    let skill = null;
+    if (id) {
+      try {
+        skill = await state.skill(id);
+      } catch (e) {
+        say(msg5(e), "err");
+        return;
+      }
+    }
+    const name = el("input", { placeholder: "\uC2A4\uD0AC \uC774\uB984", value: skill?.name ?? "" });
+    const description = el("textarea", {
+      value: skill?.description ?? "",
+      placeholder: '\uC5B8\uC81C \uC4F0\uB294 \uC2A4\uD0AC\uC778\uC9C0 \uD55C\uB450 \uBB38\uC7A5. \uC608: "\uD55C \uC778\uBB3C\uC758 \uB9D0\uD22C\uB97C \uCC57 \uC804\uCCB4\uC5D0\uC11C \uB9DE\uCD9C \uB54C. \uB9D0\uD22C \uD1B5\uC77C\xB7\uBC18\uB9D0\uB85C \uBC14\uAFD4 \uAC19\uC740 \uC694\uCCAD."',
+      style: { minHeight: "56px" }
+    });
+    const descCount = el("div", { class: "hint" });
+    const always = el("input", { type: "checkbox", checked: !!skill?.always });
+    const body = el("textarea", {
+      value: skill?.body ?? "",
+      placeholder: "\uC774 \uC791\uC5C5\uC744 \uD560 \uB54C \uC5B4\uB5A4 \uC21C\uC11C\uB85C \uD574\uC57C \uD558\uB294\uC9C0. \uC5D0\uC774\uC804\uD2B8\uAC00 load_skill \uB85C \uBD88\uB7EC \uC77D\uC2B5\uB2C8\uB2E4.",
+      style: { minHeight: "220px" }
+    });
+    const bodyCount = el("div", { class: "hint" });
+    const out = el("div", { class: "outbox" });
+    const sync = () => {
+      descCount.textContent = `${description.value.length} / ${caps.maxDesc}\uC790 \u2014 \uC774 \uC904\uC774 \uB9E4 \uC694\uCCAD\uC5D0 \uC2E4\uB9AC\uACE0, \uC5D0\uC774\uC804\uD2B8\uAC00 \uC2A4\uD0AC\uC744 \uACE0\uB974\uB294 \uADFC\uAC70\uC785\uB2C8\uB2E4`;
+      bodyCount.textContent = `${body.value.length.toLocaleString()} / ${caps.maxBody.toLocaleString()}\uC790` + (always.checked ? " \u2014 \u201C\uD56D\uC0C1 \uC801\uC6A9\u201D\uC774\uB77C \uB9E4 \uC694\uCCAD\uC5D0 \uC2E4\uB9BD\uB2C8\uB2E4" : " \u2014 \uBD88\uB7EC\uC62C \uB54C\uB9CC \uC804\uB2EC\uB429\uB2C8\uB2E4");
+    };
+    description.addEventListener("input", sync);
+    body.addEventListener("input", sync);
+    always.addEventListener("change", sync);
+    sync();
+    const save = el("button", { class: "primary", text: "\uC800\uC7A5" });
+    const cancel = el("button", { class: "ghost", text: "\uCDE8\uC18C" });
+    const form = el("div", {}, [
+      el("label", { class: "field" }, [el("span", { text: "\uC774\uB984" }), name]),
+      el("label", { class: "field" }, [el("span", { text: "\uC124\uBA85 \u2014 \uC5B8\uC81C \uC4F0\uB294\uC9C0 (\uD2B8\uB9AC\uAC70)" }), description, descCount]),
+      el("label", { class: "checkrow" }, [always, el("span", { text: "\uD56D\uC0C1 \uC801\uC6A9 \u2014 \uBCF8\uBB38\uC744 \uB9E4 \uC694\uCCAD\uC5D0 \uD568\uAED8 \uBCF4\uB0C5\uB2C8\uB2E4 (\uBAA8\uB4E0 \uB300\uD654\uC5D0 \uC801\uC6A9\uB420 \uADDC\uCE59\uC5D0\uB9CC)" })]),
+      el("label", { class: "field" }, [el("span", { text: "\uBCF8\uBB38 \u2014 \uC808\uCC28" }), body, bodyCount])
+    ]);
+    if (skill) {
+      form.appendChild(buildFiles(skill, say));
+      const history = el("button", { class: "ghost", text: "\uBCC0\uACBD \uAE30\uB85D / \uB418\uB3CC\uB9AC\uAE30" });
+      const versions = el("div");
+      history.addEventListener("click", async () => {
+        try {
+          const data = await transport.get(
+            "/skills/revisions",
+            { id: skill.id }
+          );
+          clear(versions);
+          for (const rev of data.revisions) {
+            const restore = el("button", { class: "ghost", text: "\uC774 \uBC84\uC804\uC73C\uB85C \uB418\uB3CC\uB9AC\uAE30" });
+            restore.addEventListener("click", async () => {
+              restore.disabled = true;
+              try {
+                await transport.post("/skills/restore", { id: skill.id, revision: rev.revision });
+                close();
+                await refresh3();
+                say("\uC774\uC804 \uBC84\uC804\uC73C\uB85C \uB418\uB3CC\uB838\uC2B5\uB2C8\uB2E4.", "ok");
+              } catch (e) {
+                out.textContent = msg5(e);
+                restore.disabled = false;
+              }
+            });
+            versions.appendChild(el("details", {}, [
+              el("summary", { text: new Date(rev.updatedAt * 1e3).toLocaleString() + " \xB7 " + (rev.meta?.learned_evidence || "\uC774\uC804 \uBCF8\uBB38") }),
+              el("pre", { text: rev.body, style: { whiteSpace: "pre-wrap" } }),
+              restore
+            ]));
+          }
+          if (!data.revisions.length) versions.textContent = "\uC544\uC9C1 \uBCC0\uACBD \uAE30\uB85D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.";
+        } catch (e) {
+          out.textContent = msg5(e);
+        }
+      });
+      form.appendChild(el("div", {}, [history, versions]));
+    }
+    form.appendChild(out);
+    form.appendChild(el("div", { class: "row" }, [save, cancel]));
+    const close = modal(skill ? `\uC2A4\uD0AC \uC218\uC815 \xB7 skills/${skill.id}` : "\uC0C8 \uC2A4\uD0AC", form, { wide: true });
+    cancel.addEventListener("click", close);
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      try {
+        await state.saveSkill({
+          id: skill?.id,
+          name: name.value,
+          description: description.value,
+          body: body.value,
+          always: always.checked
+        });
+        close();
+        await refresh3();
+        say("\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4.", "ok");
+      } catch (e) {
+        clear(out);
+        out.appendChild(el("div", { class: "notice err", text: msg5(e) }));
+      } finally {
+        save.disabled = false;
+      }
+    });
+  }
+  function buildFiles(skill, say) {
+    const list2 = el("div", { class: "skillfiles" });
+    const out = el("div", { class: "outbox" });
+    let files = skill.files ?? [];
+    const draw2 = () => {
+      clear(list2);
+      if (!files.length) {
+        list2.appendChild(el("div", { class: "hint", text: "\uD30C\uC77C\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uC790\uB8CC(.md)\uB098 \uC2A4\uD06C\uB9BD\uD2B8(.py)\uB97C \uB123\uC73C\uBA74 \uBCF8\uBB38\uC5D0\uC11C \uAC00\uB9AC\uD0AC \uC218 \uC788\uC2B5\uB2C8\uB2E4." }));
+        return;
+      }
+      for (const f of files) {
+        const del = el("button", { class: "ghost tiny" });
+        armed(del, "\xD7", "\uC9C0\uC6B8\uAE4C\uC694?", async () => {
+          try {
+            await state.deleteSkillFile(skill.id, f.path);
+            files = files.filter((x) => x.path !== f.path);
+            draw2();
+          } catch (e) {
+            clear(out);
+            out.appendChild(el("div", { class: "notice err", text: msg5(e) }));
+          }
+        });
+        list2.appendChild(el("div", { class: "pickrow" }, [
+          el("span", { class: "mono grow", text: `skills/${skill.id}/${f.path}` }),
+          el("span", { class: "hint", text: fmtSize2(f.size) }),
+          del
         ]));
       }
     };
-    void draw2();
-    return void 0;
+    draw2();
+    const picker = el("input", { type: "file", style: { display: "none" } });
+    const sub = el("select");
+    sub.appendChild(el("option", { value: "references", text: "references/ (\uC790\uB8CC)" }));
+    sub.appendChild(el("option", { value: "scripts", text: "scripts/ (\uC2A4\uD06C\uB9BD\uD2B8)" }));
+    sub.appendChild(el("option", { value: "", text: "\uD3F4\uB354 \uBC14\uB85C \uC544\uB798" }));
+    picker.addEventListener("change", async () => {
+      const file = picker.files?.[0];
+      if (!file) return;
+      try {
+        const folder = [...sub.querySelectorAll("option")].find((o) => o.selected)?.value ?? "references";
+        const r = await state.putSkillFile(skill.id, (folder ? folder + "/" : "") + file.name, file);
+        files = [...files.filter((x) => x.path !== r.path), { path: r.path, size: r.size, textual: true }].sort((a, b) => a.path.localeCompare(b.path));
+        draw2();
+        say(`${r.path} \uC744(\uB97C) \uB123\uC5C8\uC2B5\uB2C8\uB2E4. \uBCF8\uBB38\uC5D0\uC11C skills/${skill.id}/${r.path} \uB85C \uAC00\uB9AC\uCF1C \uC8FC\uC138\uC694.`, "ok");
+      } catch (e) {
+        clear(out);
+        out.appendChild(el("div", { class: "notice err", text: msg5(e) }));
+      } finally {
+        picker.value = "";
+      }
+    });
+    const addBtn = el("button", { class: "ghost tiny", text: "\uD30C\uC77C \uB123\uAE30" });
+    addBtn.addEventListener("click", () => picker.click());
+    return el("div", { class: "field" }, [
+      el("span", { text: "\uD3F4\uB354\uC758 \uD30C\uC77C" }),
+      list2,
+      el("div", { class: "row", style: { marginTop: "6px" } }, [sub, addBtn, picker]),
+      out
+    ]);
+  }
+  function fmtSize2(n) {
+    if (n < 1024) return `${n}B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)}KB`;
+    return `${(n / 1024 / 1024).toFixed(1)}MB`;
+  }
+  function msg5(e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+
+  // src/ui/agent-notes.ts
+  init_dom();
+  init_state();
+  init_transport();
+  function buildAgentNotesCard(onMount) {
+    const list2 = el("div");
+    const status = el("div", { class: "hint" });
+    const shared = el("select", {}, [el("option", { value: "project", text: "\uD604\uC7AC \uD504\uB85C\uC81D\uD2B8" }), el("option", { value: "global", text: "\uC804\uC5ED \uACF5\uD1B5" })]);
+    setSelected(shared, state.activeCharKey ? "project" : "global");
+    const enabled = el("input", { type: "checkbox", checked: true });
+    const auto = el("input", { type: "checkbox", checked: true });
+    const windowSize = el("input", { type: "number", min: 8e3, step: 1e3, value: "220000" });
+    const settings = el("button", { class: "ghost", text: "\uC124\uC815 \uC800\uC7A5" });
+    const refresh3 = async () => {
+      try {
+        const cfg = await transport.get("/config");
+        const agent = cfg.config?.agent ?? {};
+        enabled.checked = agent.memoryEnabled !== false;
+        auto.checked = agent.autoCompact !== false;
+        windowSize.value = String(agent.contextWindowTokens ?? 22e4);
+        await reload();
+      } catch (e) {
+        status.textContent = String(e);
+      }
+    };
+    const scope = () => ({ charKey: state.activeCharKey, shared: selectedValue(shared) === "global" });
+    const edit = (note2) => {
+      const boundScope = scope();
+      const title = el("input", { value: note2?.title ?? "", placeholder: "\uAE30\uC5B5\uD560 \uC0AC\uD56D\uC758 \uC81C\uBAA9" });
+      const body = el("textarea", { value: note2?.body ?? "", placeholder: "\uC120\uD638\xB7\uADDC\uCE59\xB7\uACB0\uC815\xB7\uB0A8\uC740 \uC791\uC5C5", style: { minHeight: "140px" } });
+      const evidence = el("textarea", { value: note2?.evidence ?? "\uC0AC\uC6A9\uC790\uAC00 \uC9C1\uC811 \uC791\uC131", placeholder: "\uD655\uC778 \uADFC\uAC70" });
+      const save = el("button", { class: "primary", text: "\uC800\uC7A5" });
+      const error = el("div", { class: "hint" });
+      const close = modal("AI \uBA54\uBAA8", el("div", {}, [title, body, evidence, save, error]));
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        try {
+          await transport.post("/agent/notes/save", { ...boundScope, id: note2?.id, revision: note2?.revision, title: title.value, body: body.value, evidence: evidence.value });
+          close();
+          await reload();
+        } catch (e) {
+          error.textContent = String(e);
+          save.disabled = false;
+        }
+      });
+    };
+    const reload = async () => {
+      try {
+        const query = scope();
+        const response = await transport.get("/agent/notes", { charKey: query.charKey, shared: String(query.shared) });
+        clear(list2);
+        for (const note2 of response.notes) {
+          const change = el("button", { class: "ghost tiny", text: "\uC218\uC815" });
+          change.addEventListener("click", () => edit(note2));
+          const remove = el("button", { class: "ghost tiny", text: "\uC0AD\uC81C" });
+          remove.addEventListener("click", async () => {
+            remove.disabled = true;
+            try {
+              await transport.post("/agent/notes/delete", { ...query, id: note2.id, revision: note2.revision });
+              await reload();
+            } catch (e) {
+              status.textContent = String(e);
+              remove.disabled = false;
+            }
+          });
+          list2.appendChild(el("details", {}, [
+            el("summary", { text: note2.title }),
+            el("pre", { text: note2.body, style: { whiteSpace: "pre-wrap" } }),
+            el("div", { class: "hint", text: `\uADFC\uAC70: ${note2.evidence}` }),
+            el("div", { class: "row" }, [change, remove])
+          ]));
+        }
+        status.textContent = `${response.notes.length}\uAC1C \uBA54\uBAA8 \xB7 ` + (enabled.checked ? "AI\uAC00 \uD655\uC778\uB41C \uC8FC\uC694 \uC0AC\uD56D\uC744 \uAE30\uB85D\uD558\uACE0 \uB2E4\uC74C \uB300\uD654\uC5D0 \uBD88\uB7EC\uC635\uB2C8\uB2E4." : "AI \uBA54\uBAA8\uB9AC\uAC00 \uAEBC\uC838 \uC788\uC5B4 \uC790\uB3D9 \uC800\uC7A5\xB7\uD68C\uC0C1\uC744 \uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.");
+      } catch (e) {
+        status.textContent = String(e);
+      }
+    };
+    settings.addEventListener("click", async () => {
+      try {
+        const tokens = Number(windowSize.value);
+        if (!Number.isInteger(tokens) || tokens < 8e3) throw new Error("\uC790\uB3D9 \uC694\uC57D \uAE30\uC900\uC740 8000 \uC774\uC0C1 \uC815\uC218\uB85C \uC785\uB825\uD558\uC138\uC694.");
+        await transport.post("/config", { config: { agent: { memoryEnabled: enabled.checked, autoCompact: auto.checked, contextWindowTokens: tokens } } });
+        status.textContent = "\uC124\uC815\uC744 \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4.";
+        settings.dispatchEvent(new Event("contextsettingschange", { bubbles: true }));
+      } catch (e) {
+        status.textContent = String(e);
+      }
+    });
+    shared.addEventListener("change", () => void reload());
+    const add = el("button", { class: "ghost", text: "\uBA54\uBAA8 \uCD94\uAC00" });
+    add.addEventListener("click", () => edit());
+    const reloadBtn = el("button", { class: "ghost", text: "\uC0C8\uB85C\uACE0\uCE68" });
+    reloadBtn.addEventListener("click", () => void refresh3());
+    const history = el("button", { class: "ghost", text: "\uCD5C\uADFC \uC555\uCD95 \uAE30\uB85D" });
+    history.addEventListener("click", async () => {
+      try {
+        const data = await transport.get("/agent/context");
+        modal("\uCEE8\uD14D\uC2A4\uD2B8 \uC555\uCD95 \uAE30\uB85D", el("div", {}, data.events.length ? data.events.map((e) => el("p", {
+          text: `${new Date(e.at * 1e3).toLocaleString()} \xB7 ${e.beforeTokens != null && e.afterTokens != null ? `${e.beforeTokens.toLocaleString()} \u2192 ${e.afterTokens.toLocaleString()}\uD1A0\uD070 (\uCD94\uC815)` : `${e.beforeChars.toLocaleString()} \u2192 ${e.afterChars.toLocaleString()}\uC790 (\uC774\uC804 \uAE30\uB85D)`} (${e.method})`
+        })) : [el("p", { text: "\uC544\uC9C1 \uC555\uCD95 \uAE30\uB85D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." })]));
+      } catch (e) {
+        status.textContent = String(e);
+      }
+    });
+    const learning = el("button", { class: "ghost", text: "\uCD5C\uADFC \uD559\uC2B5 \uAC80\uD1A0" });
+    learning.addEventListener("click", async () => {
+      try {
+        const data = await transport.get("/agent/learning", {
+          charKey: selectedValue(shared) === "global" ? "" : state.activeCharKey
+        });
+        modal("\uBA54\uBAA8 \xB7 Skill Self-Improvement \uAC80\uD1A0", el("div", {}, data.reviews.length ? data.reviews.map((r) => el("p", { text: `${new Date(r.at * 1e3).toLocaleString()} \xB7 ${r.summary}` })) : [el("p", { text: "\uC544\uC9C1 \uD559\uC2B5 \uAC80\uD1A0 \uAE30\uB85D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uC2E4\uD589 \uBAA8\uB4DC\uC5D0\uC11C \uC5EC\uB7EC \uB3C4\uAD6C\uB97C \uC0AC\uC6A9\uD55C \uC791\uC5C5\uC744 \uB9C8\uCE58\uBA74 \uC800\uC7A5 \uACB0\uACFC \uB610\uB294 \uC0DD\uB7B5 \uC0AC\uC720\uAC00 \uAE30\uB85D\uB429\uB2C8\uB2E4." })]));
+      } catch (e) {
+        status.textContent = String(e);
+      }
+    });
+    onMount(refresh3);
+    void refresh3();
+    return el("div", { class: "card" }, [
+      el("h3", { text: "AI \uBA54\uBAA8\uB9AC \xB7 \uC790\uB3D9 \uCEE8\uD14D\uC2A4\uD2B8 \uC555\uCD95" }),
+      el("label", {}, [enabled, el("span", { text: " AI \uBA54\uBAA8\uB9AC \uC0AC\uC6A9" })]),
+      el("label", {}, [auto, el("span", { text: " \uC694\uCCAD\uB9C8\uB2E4 \uCEE8\uD14D\uC2A4\uD2B8\uB97C \uD655\uC778\uD558\uACE0 \uC790\uB3D9 \uC555\uCD95" })]),
+      el("label", { class: "field" }, [el("span", { text: "\uC790\uB3D9 \uC694\uC57D \uAE30\uC900 (\uD1A0\uD070)" }), windowSize]),
+      el("p", { class: "hint", text: "\uBAA8\uB378\uC758 \uD55C\uB3C4\uAC00 \uC544\uB2C8\uB77C \uC694\uCCAD \uD558\uB098\uC758 \uBE44\uC6A9 \uC0C1\uD55C\uC785\uB2C8\uB2E4. \uC694\uCCAD\uB9C8\uB2E4 \uAE30\uB85D \uC804\uCCB4\uB97C \uBCF4\uB0B4\uBBC0\uB85C, 1M \uBAA8\uB378\uC774\uC5B4\uB3C4 22\uB9CC \uC815\uB3C4\uB97C \uAD8C\uC7A5\uD569\uB2C8\uB2E4(\uBAA8\uB378 \uD55C\uB3C4\uBCF4\uB2E4 \uD06C\uAC8C \uC7A1\uC73C\uBA74 \uC548 \uB429\uB2C8\uB2E4). \uB300\uD654\uAC00 \uC774 \uAC12\uC758 90%\uC5D0\uC11C \uC9C0\uCE68\xB7\uB3C4\uAD6C \uC815\uC758\xB7\uCD9C\uB825 \uC608\uC57D\uC744 \uBE80 \uB9CC\uD07C\uC744 \uB118\uC73C\uBA74 \uC790\uB3D9 \uC694\uC57D\uD569\uB2C8\uB2E4. \uC774 \uAC12\uC5D0\uC11C \uC9C0\uCE68\xB7\uB3C4\uAD6C\uC640 \uD504\uB9AC\uC14B\uC758 \uCD5C\uB300 \uCD9C\uB825 \uD1A0\uD070\uC744 \uC804\uBD80 \uBE80 \uD55C\uB3C4\uB97C \uC694\uC57D \uD6C4\uC5D0\uB3C4 \uB118\uC73C\uBA74 \uC9C4\uD589\uC744 \uBA48\uCDA5\uB2C8\uB2E4. \uBCC4\uB3C4\uC758 \uAE00\uC790 \uC218 \uC81C\uD55C\uC740 \uC5C6\uC2B5\uB2C8\uB2E4. \uD1A0\uD070 \uC218\uB294 \uCD94\uC815\uCE58\uC785\uB2C8\uB2E4. \uC0AC\uC6A9\uC790 \uC9C0\uC2DC\uC640 \uBBF8\uC644\uB8CC \uC791\uC5C5\uC744 \uBCF4\uC874\uD558\uBA70, \uC694\uC57D\uC5D0\uB294 \uC124\uC815\uD55C \uBAA8\uB378\uC744 \uC0AC\uC6A9\uD569\uB2C8\uB2E4." }),
+      el("div", { class: "row" }, [settings, history, learning]),
+      el("div", { class: "row" }, [shared, add, reloadBtn]),
+      list2,
+      status
+    ]);
+  }
+
+  // src/ui/agent.ts
+  init_dom();
+  init_state();
+
+  // src/ui/markdown.ts
+  init_dom();
+  function renderMarkdown(text3, opts = {}) {
+    const frag = document.createDocumentFragment();
+    const lines = text3.replace(/\r\n?/g, "\n").split("\n");
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      const fence = line.match(/^\s*```(\w*)\s*$/);
+      if (fence) {
+        const lang = fence[1];
+        const body = [];
+        i++;
+        while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) body.push(lines[i++]);
+        i++;
+        const pre = el("pre", { class: "md-code" }, [el("code", { text: body.join("\n") })]);
+        if (lang) pre.dataset.lang = lang;
+        frag.appendChild(pre);
+        continue;
+      }
+      if (/^\s*([-*_])\1{2,}\s*$/.test(line)) {
+        frag.appendChild(el("hr", { class: "md-hr" }));
+        i++;
+        continue;
+      }
+      const heading = line.match(/^(#{1,4})\s+(.*)$/);
+      if (heading) {
+        const level = Math.min(4, heading[1].length);
+        const h = el("div", { class: "md-h md-h" + level });
+        h.appendChild(inline(heading[2], opts));
+        frag.appendChild(h);
+        i++;
+        continue;
+      }
+      if (/^\s*>\s?/.test(line)) {
+        const body = [];
+        while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+          body.push(lines[i].replace(/^\s*>\s?/, ""));
+          i++;
+        }
+        const q = el("div", { class: "md-quote" });
+        q.appendChild(renderMarkdown(body.join("\n"), opts));
+        frag.appendChild(q);
+        continue;
+      }
+      if (line.includes("|") && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+        const header = splitRow(line);
+        const aligns = splitRow(lines[i + 1]).map((c) => {
+          const t = c.trim();
+          return t.startsWith(":") && t.endsWith(":") ? "mid" : t.endsWith(":") ? "num" : "";
+        });
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].includes("|") && lines[i].trim()) {
+          rows.push(splitRow(lines[i]));
+          i++;
+        }
+        const cellClass = (j) => aligns[j] || "";
+        const thead = el("thead", {}, [el("tr", {}, header.map((h, j) => {
+          const th = el("th", { class: cellClass(j) });
+          th.appendChild(inline(h.trim(), opts));
+          return th;
+        }))]);
+        const tbody = el("tbody", {}, rows.map((r) => el("tr", {}, header.map((_, j) => {
+          const td = el("td", { class: cellClass(j) });
+          td.appendChild(inline((r[j] ?? "").trim(), opts));
+          return td;
+        }))));
+        frag.appendChild(el("div", { class: "md-tablewrap" }, [el("table", { class: "md-table" }, [thead, tbody])]));
+        continue;
+      }
+      const bullet = line.match(/^\s*([-*+]|\d+\.)\s+/);
+      if (bullet) {
+        const ordered = /\d/.test(bullet[1]);
+        const list2 = el(ordered ? "ol" : "ul", { class: "md-list" });
+        const start = i;
+        while (i < lines.length) {
+          const m = lines[i].match(/^\s*(?:[-*+]|\d+\.)\s+(.*)$/);
+          if (!m) break;
+          const li = el("li");
+          li.appendChild(inline(m[1], opts));
+          list2.appendChild(li);
+          i++;
+        }
+        if (i === start) list2.appendChild(el("li", { text: lines[i++] }));
+        frag.appendChild(list2);
+        continue;
+      }
+      if (!line.trim()) {
+        i++;
+        continue;
+      }
+      const para = [];
+      while (i < lines.length && lines[i].trim() && !isBlockStart(lines[i]) && !(lines[i].includes("|") && isTableSeparator(lines[i + 1] ?? ""))) {
+        para.push(lines[i]);
+        i++;
+      }
+      if (!para.length) para.push(lines[i++]);
+      const p = el("div", { class: "md-p" });
+      p.appendChild(inline(para.join("\n"), opts));
+      frag.appendChild(p);
+    }
+    return frag;
+  }
+  function isTableSeparator(line) {
+    const cells2 = splitRow(line);
+    return cells2.length > 0 && cells2.every((c) => /^\s*:?-{1,}:?\s*$/.test(c)) && /-{2,}/.test(line);
+  }
+  function splitRow(line) {
+    let s2 = line.trim();
+    if (s2.startsWith("|")) s2 = s2.slice(1);
+    if (s2.endsWith("|") && !s2.endsWith("\\|")) s2 = s2.slice(0, -1);
+    return s2.split(/(?<!\\)\|/).map((c) => c.replace(/\\\|/g, "|"));
+  }
+  function isBlockStart(line) {
+    return /^\s*```/.test(line) || /^#{1,4}\s/.test(line) || /^\s*>/.test(line) || /^\s*(?:[-*+]|\d+\.)\s/.test(line) || /^\s*([-*_])\1{2,}\s*$/.test(line);
+  }
+  var INLINE_RE = /(\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_|`[^`\n]+`|!\[[^\]\n]*\]\([^)\s]+\)|\[[^\]\n]+\]\([^)\s]+\))/g;
+  function inline(text3, opts) {
+    const frag = document.createDocumentFragment();
+    let last = 0;
+    let m;
+    INLINE_RE.lastIndex = 0;
+    while ((m = INLINE_RE.exec(text3)) !== null) {
+      if (m.index > last) frag.appendChild(document.createTextNode(text3.slice(last, m.index)));
+      frag.appendChild(token(m[0], opts));
+      last = INLINE_RE.lastIndex;
+    }
+    if (last < text3.length) frag.appendChild(document.createTextNode(text3.slice(last)));
+    return frag;
+  }
+  function token(tok, opts) {
+    if (tok.startsWith("![")) {
+      const m = tok.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+      if (m) {
+        return opts.image ? opts.image(m[2], m[1]) : document.createTextNode(`[\uC774\uBBF8\uC9C0: ${m[1] || m[2]}]`);
+      }
+    }
+    if (tok.startsWith("**") || tok.startsWith("__")) {
+      return el("strong", { text: tok.slice(2, -2) });
+    }
+    if (tok.startsWith("`")) {
+      return el("code", { class: "md-inline-code", text: tok.slice(1, -1) });
+    }
+    if (tok.startsWith("[")) {
+      const m = tok.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+      if (m) {
+        const href = /^https?:\/\//i.test(m[2]) ? m[2] : "";
+        return href ? el("a", { href, target: "_blank", rel: "noopener noreferrer", text: m[1] }) : document.createTextNode(m[1]);
+      }
+    }
+    return el("em", { text: tok.slice(1, -1) });
+  }
+
+  // src/ui/agent.ts
+  init_blobimg();
+
+  // src/ui/artifact.ts
+  init_dom();
+  init_state();
+  init_blobimg();
+  var current2 = null;
+  var closeCurrent = null;
+  async function fill(body, spec3) {
+    clear(body);
+    if (spec3.node) {
+      body.appendChild(spec3.node);
+      return;
+    }
+    body.appendChild(el("div", { class: "hint", text: "\uC5EC\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
+    const kind = spec3.kind ?? (/\.(png|jpe?g|gif|webp|avif|bmp)$/i.test(spec3.path) ? "image" : /\.(md|markdown)$/i.test(spec3.path) ? "markdown" : "text");
+    try {
+      if (kind === "image") {
+        clear(body);
+        body.appendChild(workspaceImage(spec3.path, spec3.title, { thumb: false, lazy: false, unload: false }));
+        return;
+      }
+      const r = await state.readFile(spec3.path);
+      clear(body);
+      if (r.truncated) body.appendChild(el("div", { class: "hint", text: "\uC55E\uBD80\uBD84\uB9CC \uD45C\uC2DC\uD569\uB2C8\uB2E4 \u2014 \uC804\uCCB4\uB294 \uD30C\uC77C \uD0ED\uC5D0\uC11C." }));
+      if (kind === "markdown") {
+        body.appendChild(renderMarkdown(r.content, { image: (p, a) => workspaceImage(p, a) }));
+      } else {
+        body.appendChild(el("pre", { class: "mono filepreview", text: r.content || r.note || "(\uBE44\uC5B4 \uC788\uC2B5\uB2C8\uB2E4)" }));
+      }
+    } catch (e) {
+      clear(body);
+      body.appendChild(el("div", { class: "notice err", text: e instanceof Error ? e.message : String(e) }));
+    }
+  }
+  function showArtifact(spec3, _opts = {}) {
+    closeArtifact();
+    current2 = spec3;
+    const body = el("div", { class: "artifactbody" });
+    const head = el("div", { class: "artifacthead row" });
+    if (spec3.kind === "image") {
+      const zoom = el("button", { class: "ghost tiny", text: "\uC6D0\uBCF8 \uD06C\uAE30\uB85C \uD655\uB300" });
+      zoom.addEventListener("click", () => {
+        const expanded2 = body.classList.toggle("original-size");
+        zoom.textContent = expanded2 ? "\uD654\uBA74\uC5D0 \uB9DE\uCD94\uAE30" : "\uC6D0\uBCF8 \uD06C\uAE30\uB85C \uD655\uB300";
+      });
+      head.appendChild(zoom);
+      if (spec3.images && spec3.images.length > 1) {
+        const index = spec3.images.indexOf(spec3.path);
+        for (const [delta, text3] of [[-1, "\u25C0"], [1, "\u25B6"]]) {
+          const walk2 = el("button", { class: "ghost tiny", text: text3 });
+          walk2.addEventListener("click", () => {
+            const path = spec3.images[(index + delta + spec3.images.length) % spec3.images.length];
+            showArtifact({ ...spec3, path, title: path.split("/").pop() || path });
+          });
+          head.appendChild(walk2);
+        }
+      }
+    }
+    if (spec3.path && !spec3.node) {
+      const openFile = el("button", { class: "ghost tiny", text: "\uD30C\uC77C \uD0ED\uC5D0\uC11C \uC5F4\uAE30" });
+      openFile.addEventListener("click", () => {
+        closeArtifact();
+        state.requestOpenFile(spec3.path);
+      });
+      head.append(el("span", { class: "hint grow", text: spec3.path }), openFile);
+    }
+    const closeBtn = el("button", { class: "ghost tiny", text: "\uB2EB\uAE30 (Esc)" });
+    closeBtn.addEventListener("click", () => closeArtifact());
+    if (!head.childElementCount) head.appendChild(el("span", { class: "grow" }));
+    head.appendChild(closeBtn);
+    const view2 = el("div", { class: "artifactview" }, [head, body]);
+    closeCurrent = modal(spec3.title || spec3.path, view2, { wide: true, cls: "artifactmodal", onClose: () => {
+      current2 = null;
+      closeCurrent = null;
+    } });
+    void fill(body, spec3);
+  }
+  function closeArtifact() {
+    const c = closeCurrent;
+    closeCurrent = null;
+    current2 = null;
+    c?.();
+  }
+  function remountArtifact() {
+  }
+
+  // src/ui/agent.ts
+  init_transport();
+
+  // src/ui/tree.ts
+  init_dom();
+  var DRAG_PATHS = "text/x-hina-paths";
+  var DRAG_ASSETS = "text/x-hina-assets";
+  function treeRow(n, depth, spec3) {
+    const isOpen = spec3.expanded.has(n.path);
+    const caret = el("button", { class: "caret", text: n.kids.length ? isOpen ? "\u25BE" : "\u25B8" : "" });
+    const branch = el("button", {
+      class: "treebranch" + (spec3.selected.has(n.path) ? " on" : "") + (n.cls ? " " + n.cls : ""),
+      title: n.title ?? n.path
+    }, [
+      el("span", { text: n.glyph ?? (isOpen && n.kids.length ? "\u{1F4C2}" : "\u{1F4C1}") }),
+      el("span", { class: "grow", text: n.name, style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }),
+      n.dot ? el("span", { class: "newdot", title: "\uC544\uC9C1 \uC548 \uBCF8 \uC0C8 \uD30C\uC77C\uC774 \uC788\uC2B5\uB2C8\uB2E4" }) : null,
+      n.count == null ? null : el("span", { class: "n", text: String(n.count) })
+    ]);
+    branch.addEventListener("click", (e) => spec3.onOpen(n, e));
+    if (n.draggable && spec3.dragPaths) installDrag(branch, () => spec3.dragPaths(n));
+    if (spec3.onContext) {
+      branch.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        spec3.onContext(n, e);
+      });
+    }
+    caret.addEventListener("click", (e) => {
+      e.stopPropagation();
+      spec3.onToggle(n);
+    });
+    if (n.droppable && (spec3.onDropFiles || spec3.onDropMove)) {
+      installDrop(branch, {
+        into: () => n.path,
+        onFiles: spec3.onDropFiles,
+        onMove: spec3.onDropMove
+      });
+    }
+    const kids = el(
+      "div",
+      { class: "treekids", style: { display: isOpen ? "" : "none" } },
+      n.kids.map((k) => treeRow(k, depth + 1, spec3))
+    );
+    return el("div", {}, [el("div", { class: "treerow" }, [caret, branch]), kids]);
+  }
+  function installDrop(target, spec3) {
+    const accepts = (dt) => {
+      if (!dt) return false;
+      const types = Array.from(dt.types);
+      return !!spec3.onFiles && types.includes("Files") || !!spec3.onMove && types.includes(DRAG_PATHS) || !!spec3.onAssets && types.includes(DRAG_ASSETS);
+    };
+    for (const kind of ["dragover", "dragenter"]) {
+      target.addEventListener(kind, (e) => {
+        const dt = e.dataTransfer;
+        if (!accepts(dt)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (dt) dt.dropEffect = spec3.effect ?? "move";
+        target.classList.add("dropping");
+      });
+    }
+    target.addEventListener("dragleave", (e) => {
+      if (!target.contains(e.relatedTarget)) target.classList.remove("dropping");
+    });
+    target.addEventListener("drop", async (e) => {
+      const dt = e.dataTransfer;
+      target.classList.remove("dropping");
+      if (!dt) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const assets = dt.getData(DRAG_ASSETS);
+      if (assets && spec3.onAssets) {
+        try {
+          const names = JSON.parse(assets);
+          if (Array.isArray(names) && names.length) spec3.onAssets(names.map(String));
+        } catch {
+        }
+        return;
+      }
+      const moved = dt.getData(DRAG_PATHS);
+      if (moved && spec3.onMove) {
+        try {
+          const sources = JSON.parse(moved);
+          if (Array.isArray(sources) && sources.length) spec3.onMove(spec3.into(), sources.map(String));
+        } catch {
+        }
+        return;
+      }
+      if (!spec3.onFiles) return;
+      const into = spec3.into();
+      try {
+        const files = await collectDrop(dt);
+        if (files.length) spec3.onFiles(into, files);
+      } catch (error) {
+        if (spec3.onError) spec3.onError(error);
+        else target.dispatchEvent(new CustomEvent("file-drop-error", { bubbles: true, detail: error }));
+      }
+    });
+  }
+  function installDrag(target, paths) {
+    target.draggable = true;
+    target.addEventListener("dragstart", (e) => {
+      const dt = e.dataTransfer;
+      if (!dt) return;
+      dt.setData(DRAG_PATHS, JSON.stringify(paths()));
+      dt.effectAllowed = "copyMove";
+    });
+  }
+  async function collectDrop(dt) {
+    const out = [];
+    const direct = Array.from(dt.files ?? []);
+    const items5 = Array.from(dt.items ?? []);
+    const captured = items5.filter((it) => it.kind === "file").map((it) => {
+      let entry = null;
+      try {
+        entry = it.webkitGetAsEntry?.() ?? null;
+      } catch {
+      }
+      return { entry, file: it.getAsFile() };
+    });
+    if (!captured.length) return direct.map((file) => ({ file, rel: "" }));
+    const walk2 = async (entry, rel) => {
+      if (entry.isFile) {
+        const file = await new Promise((res, rej) => entry.file(res, rej));
+        out.push({ file, rel });
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        const sub = rel ? rel + "/" + entry.name : entry.name;
+        for (; ; ) {
+          const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+          if (!batch.length) break;
+          for (const child of batch) await walk2(child, sub);
+        }
+      }
+    };
+    for (const { entry, file } of captured) {
+      if (entry?.isDirectory) await walk2(entry, "");
+      else if (file) out.push({ file, rel: "" });
+      else if (entry) await walk2(entry, "");
+    }
+    return out;
+  }
+  var guardInstalled = false;
+  function installDropGuard(doc) {
+    if (guardInstalled) return;
+    guardInstalled = true;
+    doc.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "none";
+    });
+    doc.addEventListener("drop", (e) => e.preventDefault());
   }
 
   // src/ui/leaveguard.ts
@@ -6894,7 +9497,7 @@ name: ${nm}
     card_script: "\uC2A4\uD06C\uB9BD\uD2B8",
     memory: "\uC7A5\uAE30\uAE30\uC5B5"
   };
-  function text(v) {
+  function text2(v) {
     if (v === null || v === void 0) return "";
     if (typeof v === "string") return v;
     return JSON.stringify(v, null, 2);
@@ -6908,8 +9511,8 @@ name: ${nm}
   }
   function conflictBox(item, onDone) {
     const out = el("div", { class: "outbox" });
-    const mine = text(item.mine);
-    const theirs = text(item.theirs);
+    const mine = text2(item.mine);
+    const theirs = text2(item.theirs);
     const decide = async (choice) => {
       clear(out);
       out.appendChild(el("div", { class: "hint", text: "\uC815\uB9AC\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
@@ -7000,6 +9603,196 @@ name: ${nm}
     ]), { wide: true });
   }
 
+  // src/ui/pendingpop.ts
+  init_dom();
+  init_state();
+  var btns = /* @__PURE__ */ new WeakMap();
+  function syncPendingChip(anchor, count) {
+    let b = btns.get(anchor);
+    if (!b) {
+      b = el("button", { class: "ghost tiny pendingchip", title: "\uB300\uAE30 \uC911\uC778 \uC81C\uC548\uC744 \uBCF4\uACE0 \uC2B9\uC778\uD558\uAC70\uB098 \uAC70\uC808\uD569\uB2C8\uB2E4" });
+      b.addEventListener("click", () => openPendingPopover(b));
+      anchor.after(b);
+      btns.set(anchor, b);
+    }
+    b.textContent = `\uC81C\uC548 ${count} \uB300\uAE30`;
+    b.style.display = count > 0 ? "" : "none";
+  }
+  function msg6(e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+  var HOST_OPENS_CHAT = /* @__PURE__ */ new Set(["host_writeback", "host_save_copy"]);
+  async function decideAnywhere(a, approve) {
+    if (approve && a.byHost && HOST_OPENS_CHAT.has(a.kind) && a.chatKey && a.chatKey !== state.activeChatKey) {
+      await state.loadTurns(a.chatKey);
+    }
+    return await state.decideAction(a.id, approve, a.chatKey || "");
+  }
+  function opLabel(s2) {
+    const where = s2.seq !== null && s2.seq !== void 0 ? `#${s2.seq}` : "";
+    const what = s2.op === "delete" ? "\uC0AD\uC81C" : s2.op === "insert" ? "\uC0BD\uC785" : "\uC218\uC815";
+    return `\uD134 ${where} ${what}`.replace(/\s+/g, " ").trim();
+  }
+  var decidedListeners = [];
+  function addOnDecided(fn) {
+    decidedListeners.push(fn);
+  }
+  function onDecided() {
+    for (const fn of decidedListeners) fn();
+  }
+  var autoToggle = null;
+  function setAutoToggle(t) {
+    autoToggle = t;
+  }
+  function openPendingPopover(anchor) {
+    const body = el("div", { class: "applypop pendingpop" });
+    const close = popover(anchor, body, { maxWidth: 486 });
+    const head = el("div", { class: "row", style: { marginBottom: "6px" } });
+    const note2 = el("div");
+    const list2 = el("div", {});
+    body.append(head, note2, list2);
+    const say = (text3, kind = "") => {
+      note2.appendChild(el("div", { class: kind === "err" ? "notice err" : "hint", text: text3 }));
+    };
+    const draw2 = async () => {
+      clear(head);
+      clear(list2);
+      list2.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
+      let items5 = [];
+      let staged = [];
+      try {
+        [items5, staged] = await Promise.all([
+          state.actionsForBot(),
+          state.agentChatKey ? state.stagedEdits() : Promise.resolve([])
+        ]);
+      } catch (e) {
+        clear(list2);
+        list2.appendChild(el("div", { class: "notice err", text: msg6(e) }));
+        return;
+      }
+      clear(list2);
+      const total = items5.length + staged.length;
+      head.appendChild(el("span", {
+        class: "sectiontitle grow",
+        style: { marginBottom: "0" },
+        text: `\uC2B9\uC778 \uB300\uAE30 ${total}\uAC74`
+      }));
+      if (!total) {
+        list2.appendChild(el("div", { class: "hint", text: "\uC2B9\uC778\uC744 \uAE30\uB2E4\uB9AC\uB294 \uC81C\uC548\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." }));
+        return;
+      }
+      const allYes = el("button", { class: "primary tiny", text: `\uC804\uCCB4 \uC2B9\uC778 (${total})` });
+      const allNo = el("button", { class: "ghost tiny", text: "\uC804\uCCB4 \uAC70\uC808" });
+      const runAll = async (approve) => {
+        allYes.disabled = allNo.disabled = true;
+        clear(note2);
+        let done = 0;
+        try {
+          for (const a of items5) {
+            await decideAnywhere(a, approve);
+            done += 1;
+          }
+          if (staged.length) {
+            await state.approveStaged(approve);
+            done += staged.length;
+          }
+          say(`${done}\uAC74\uC744 ${approve ? "\uC2B9\uC778" : "\uAC70\uC808"}\uD588\uC2B5\uB2C8\uB2E4.`);
+        } catch (e) {
+          say(`${done}\uAC74 \uCC98\uB9AC \uD6C4 \uBA48\uCDC4\uC2B5\uB2C8\uB2E4: ${msg6(e)}`, "err");
+        }
+        onDecided();
+        await draw2();
+      };
+      allYes.addEventListener("click", () => void runAll(true));
+      allNo.addEventListener("click", () => void runAll(false));
+      head.append(allYes, allNo);
+      if (autoToggle && state.agentChatKey && !autoToggle.isOn()) {
+        const auto = el("button", {
+          class: "ghost tiny",
+          text: "Auto \uBAA8\uB4DC \uCF1C\uAE30",
+          title: "\uC774 AI \uB300\uD654\uC758 \uC81C\uC548\uC744 \uC55E\uC73C\uB85C \uC790\uB3D9\uC73C\uB85C \uC2B9\uC778\uD558\uACE0, \uD134\uC774 \uB05D\uB098\uBA74 RisuAI \uC5D0 \uBC18\uC601\uD569\uB2C8\uB2E4 (\uC774\uBBF8\uC9C0 \uC0DD\uC131 \uC81C\uC678). \uC9C0\uAE08 \uB300\uAE30 \uC911\uC778 \uC774 \uB300\uD654\uC758 \uC81C\uC548\uB3C4 \uC2B9\uC778\uD569\uB2C8\uB2E4."
+        });
+        auto.addEventListener("click", () => {
+          auto.disabled = true;
+          autoToggle?.toggle();
+          say("Auto \uBAA8\uB4DC\uB97C \uCF30\uC2B5\uB2C8\uB2E4 (\uC774 \uB300\uD654\uB9CC). \uB300\uAE30 \uC911\uC778 \uC81C\uC548\uC744 \uC2B9\uC778\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026");
+          setTimeout(() => {
+            onDecided();
+            void draw2();
+          }, 1500);
+        });
+        head.append(auto);
+      }
+      for (const a of items5) {
+        const yes = el("button", { class: "primary tiny", text: a.byHost ? "\uC2B9\uC778\xB7\uC2E4\uD589" : "\uC2B9\uC778" });
+        const no = el("button", { class: "ghost tiny", text: "\uAC70\uC808" });
+        const busy = el("span", { class: "hint" });
+        const other = !!a.chatKey && a.chatKey !== state.activeChatKey;
+        const lines = Array.isArray(a.args?.lines) ? a.args.lines.map(String).slice(0, 6) : [];
+        const row = el("div", { class: "stagedrow" }, [
+          a.kind === "studio_batch" ? el("span", { class: "badge warn", text: "\uC0DD\uC131" }) : a.byHost ? el("span", { class: "badge err", text: "RisuAI" }) : el("span", { class: "badge", text: "\uC791\uC5C5\uBCF8" }),
+          el("div", { class: "grow" }, [
+            el("div", { text: a.summary }),
+            ...lines.map((t) => el("div", { class: "hint", text: t })),
+            el("div", { class: "hint", text: (a.chatName ? `\uCC57: ${a.chatName}` : "\uC774 \uBD07") + (other && a.byHost && HOST_OPENS_CHAT.has(a.kind) ? " \xB7 \uC2B9\uC778\uD558\uBA74 \uADF8 \uCC57\uC744 \uC5FD\uB2C8\uB2E4" : "") })
+          ]),
+          busy,
+          yes,
+          no
+        ]);
+        const decide = async (approve) => {
+          yes.disabled = no.disabled = true;
+          busy.textContent = approve ? "\uC2E4\uD589 \uC911\u2026" : "\uAC70\uC808 \uC911\u2026";
+          try {
+            await decideAnywhere(a, approve);
+          } catch (e) {
+            busy.textContent = "";
+            list2.insertBefore(el("div", { class: "notice err", text: msg6(e) }), row);
+            yes.disabled = no.disabled = false;
+            return;
+          }
+          onDecided();
+          await draw2();
+        };
+        yes.addEventListener("click", () => void decide(true));
+        no.addEventListener("click", () => void decide(false));
+        list2.appendChild(row);
+      }
+      if (staged.length) {
+        const yes = el("button", { class: "primary tiny", text: `\uD134 \uC218\uC815 ${staged.length}\uAC74 \uC2B9\uC778` });
+        const no = el("button", { class: "ghost tiny", text: "\uAC70\uC808" });
+        const decideStaged = async (approve) => {
+          yes.disabled = no.disabled = true;
+          try {
+            await state.approveStaged(approve);
+          } catch (e) {
+            list2.appendChild(el("div", { class: "notice err", text: msg6(e) }));
+            yes.disabled = no.disabled = false;
+            return;
+          }
+          onDecided();
+          await draw2();
+        };
+        yes.addEventListener("click", () => void decideStaged(true));
+        no.addEventListener("click", () => void decideStaged(false));
+        const chatName = state.workspace?.chats.find((c) => c.chatKey === state.activeChatKey)?.name || "\uC5F4\uB9B0 \uCC57";
+        const preview2 = staged.slice(0, 5).map((s2) => `${opLabel(s2)}${s2.reason ? " \u2014 " + s2.reason : ""}`);
+        list2.appendChild(el("div", { class: "stagedrow" }, [
+          el("span", { class: "badge", text: "\uD134" }),
+          el("div", { class: "grow" }, [
+            el("div", { text: `\uD134 \uC218\uC815 ${staged.length}\uAC74 (\uCC57: ${chatName})` }),
+            ...preview2.map((t) => el("div", { class: "hint", text: t })),
+            staged.length > 5 ? el("div", { class: "hint", text: `\u2026 \uC678 ${staged.length - 5}\uAC74 (\uCC57 \uC5D0\uB527\uC5D0\uC11C \uD134\uBCC4\uB85C \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4)` }) : null
+          ]),
+          yes,
+          no
+        ]));
+      }
+    };
+    void draw2();
+    return void 0;
+  }
+
   // src/ui/chatbar.ts
   var bar = null;
   var applyBtn = null;
@@ -7070,7 +9863,7 @@ name: ${nm}
         if (d.memory) bits.push(`\uC7A5\uAE30\uAE30\uC5B5 ${d.memory}\uAC74`);
         shellNotice("\uBBF8\uBC18\uC601 \uBCC0\uACBD\uC744 \uBC84\uB838\uC2B5\uB2C8\uB2E4" + (bits.length ? ` (${bits.join(" \xB7 ")})` : "") + ". \uC791\uC5C5\uBCF8\uC774 \uAE30\uC900\uC120(RisuAI \uC0C1\uD0DC)\uC73C\uB85C \uB3CC\uC544\uAC14\uC2B5\uB2C8\uB2E4.", "ok");
       } catch (e) {
-        shellNotice("\uBCC0\uACBD \uCDE8\uC18C\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg4(e), "err");
+        shellNotice("\uBCC0\uACBD \uCDE8\uC18C\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg7(e), "err");
       }
     });
     summaryEl = el("span", { class: "dim changesum", title: "\uC774 \uCC57\uC5D0\uC11C \uC544\uC9C1 RisuAI\uC5D0 \uC4F0\uC9C0 \uC54A\uC740 \uBCC0\uACBD" });
@@ -7118,19 +9911,19 @@ name: ${nm}
     if (pending3) out.push(`\uC81C\uC548 ${pending3} \uB300\uAE30`);
     return out;
   }
-  function shellNotice(text2, kind = "") {
+  function shellNotice(text3, kind = "") {
     if (!noticeMount) return;
     clear(noticeMount);
-    noticeMount.appendChild(el("div", { class: "notice " + kind, text: text2 }));
+    noticeMount.appendChild(el("div", { class: "notice " + kind, text: text3 }));
     setTimeout(() => {
       if (noticeMount) clear(noticeMount);
     }, 9e3);
   }
-  function shellPrompt(text2, actions) {
+  function shellPrompt(text3, actions) {
     if (!noticeMount) return;
     clear(noticeMount);
     const row = el("div", { class: "row", style: { marginTop: "6px", gap: "6px" } });
-    const box = el("div", { class: "notice shellprompt" }, [el("div", { text: text2 }), row]);
+    const box = el("div", { class: "notice shellprompt" }, [el("div", { text: text3 }), row]);
     for (const a of actions) {
       const b = el("button", { class: (a.primary ? "primary" : "ghost") + " tiny", text: a.label });
       b.addEventListener("click", async () => {
@@ -7145,7 +9938,7 @@ name: ${nm}
     }
     noticeMount.appendChild(box);
   }
-  function msg4(e) {
+  function msg7(e) {
     return e instanceof Error ? e.message : String(e);
   }
   async function openApply(anchor) {
@@ -7204,7 +9997,7 @@ name: ${nm}
         }
         for (const w of r.warnings) shellNotice(w);
       } catch (e) {
-        const m = msg4(e);
+        const m = msg7(e);
         out.textContent = m;
         void clientLog("error", "writeBack failed", { error: m });
         shellNotice(
@@ -7225,8 +10018,8 @@ name: ${nm}
         shellNotice(`\uBCF5\uC0AC\uBCF8 "${name}" \uC744 \uB9CC\uB4E4\uC5C8\uC2B5\uB2C8\uB2E4. \uB85C\uC5B4\uBD81\uACFC \uC7A5\uAE30\uAE30\uC5B5\uB3C4 \uD568\uAED8 \uB2F4\uACBC\uC2B5\uB2C8\uB2E4. \uC774 \uCC57\uC758 \uC218\uC815\uC740 \uC544\uC9C1 \uBC18\uC601 \uC804 \uC0C1\uD0DC\uB85C \uB0A8\uC544 \uC788\uC2B5\uB2C8\uB2E4.`, "ok");
         close();
       } catch (e) {
-        void clientLog("error", "saveCopy failed", { error: msg4(e) });
-        shellNotice("\uBCF5\uC0AC\uBCF8 \uC800\uC7A5\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg4(e), "err");
+        void clientLog("error", "saveCopy failed", { error: msg7(e) });
+        shellNotice("\uBCF5\uC0AC\uBCF8 \uC800\uC7A5\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg7(e), "err");
       } finally {
         copy.disabled = false;
       }
@@ -7272,7 +10065,7 @@ name: ${nm}
               "ok"
             );
           } catch (e) {
-            shellNotice("\uBCF5\uC6D0\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg4(e), "err");
+            shellNotice("\uBCF5\uC6D0\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg7(e), "err");
           }
         });
         const title = el("div", {}, [
@@ -7297,7 +10090,7 @@ name: ${nm}
           } catch (e) {
             row.classList.remove("deleting");
             del.disabled = false;
-            shellNotice("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg4(e), "err");
+            shellNotice("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg7(e), "err");
           }
         });
         row.append(
@@ -7317,21 +10110,21 @@ name: ${nm}
       if (users.length > 12) body.appendChild(el("div", { class: "hint", text: `\uADF8 \uC678 ${users.length - 12}\uAC1C` }));
       if (autos.length) {
         const fold2 = el("div", { class: "autofold" });
-        const toggle = el("button", { class: "ghost tiny", text: `\uC790\uB3D9 \uBC31\uC5C5 ${autos.length}\uAC1C \uBCF4\uAE30` });
-        toggle.addEventListener("click", () => {
+        const toggle2 = el("button", { class: "ghost tiny", text: `\uC790\uB3D9 \uBC31\uC5C5 ${autos.length}\uAC1C \uBCF4\uAE30` });
+        toggle2.addEventListener("click", () => {
           if (fold2.childElementCount) {
             clear(fold2);
-            toggle.textContent = `\uC790\uB3D9 \uBC31\uC5C5 ${autos.length}\uAC1C \uBCF4\uAE30`;
+            toggle2.textContent = `\uC790\uB3D9 \uBC31\uC5C5 ${autos.length}\uAC1C \uBCF4\uAE30`;
             return;
           }
-          toggle.textContent = "\uC790\uB3D9 \uBC31\uC5C5 \uC811\uAE30";
+          toggle2.textContent = "\uC790\uB3D9 \uBC31\uC5C5 \uC811\uAE30";
           fold2.appendChild(el("div", {
             class: "hint",
             text: "\uC790\uB3D9 \uBC31\uC5C5\uC740 \uBC18\uC601\xB7\uB418\uB3CC\uB9AC\uAE30 \uC9C1\uC804\uC5D0 \uB0A8\uAE34 \uB0B4\uBD80\uC6A9 \uC0AC\uBCF8\uC785\uB2C8\uB2E4. RisuAI\uC758 \uD604\uC7AC \uB0B4\uC6A9\uBCF4\uB2E4 \uACFC\uAC70\uC77C \uC218 \uC788\uC2B5\uB2C8\uB2E4."
           }));
           for (const c of autos) fold2.appendChild(verRow(c, { auto: true }));
         });
-        body.appendChild(el("div", { class: "row", style: { marginTop: "8px" } }, [toggle]));
+        body.appendChild(el("div", { class: "row", style: { marginTop: "8px" } }, [toggle2]));
         body.appendChild(fold2);
       }
       body.appendChild(snapshotCleanup(users.length, async (keep) => {
@@ -7341,7 +10134,7 @@ name: ${nm}
       }));
     } catch (e) {
       clear(body);
-      body.appendChild(el("div", { class: "hint", text: msg4(e) }));
+      body.appendChild(el("div", { class: "hint", text: msg7(e) }));
     }
   }
   function snapshotCleanup(total, run) {
@@ -7357,14 +10150,14 @@ name: ${nm}
       try {
         await run(5);
       } catch (e) {
-        shellNotice("\uC815\uB9AC\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg4(e), "err");
+        shellNotice("\uC815\uB9AC\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg7(e), "err");
       }
     });
     armed(all, "\uC804\uBD80 \uC0AD\uC81C", "\uC815\uB9D0 \uC804\uBD80?", async () => {
       try {
         await run(0);
       } catch (e) {
-        shellNotice("\uC815\uB9AC\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg4(e), "err");
+        shellNotice("\uC815\uB9AC\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg7(e), "err");
       }
     });
     return wrap;
@@ -7392,7 +10185,7 @@ name: ${nm}
         await save(label2);
         close();
       } catch (e) {
-        out.textContent = msg4(e);
+        out.textContent = msg7(e);
         ok.disabled = false;
       }
     };
@@ -7459,7 +10252,7 @@ name: ${nm}
     }
     return out;
   }
-  function msg5(e) {
+  function msg8(e) {
     return e instanceof Error ? e.message : String(e);
   }
   async function applyOne(d) {
@@ -7512,8 +10305,8 @@ name: ${nm}
         resolve(v);
       };
       const out = el("div", { class: "notice err", style: { display: "none" } });
-      const say = (text2) => {
-        out.textContent = text2;
+      const say = (text3) => {
+        out.textContent = text3;
         out.style.display = "";
       };
       const body = el("div", { class: "leaveguard" });
@@ -7536,8 +10329,8 @@ name: ${nm}
           shellNotice(`${d.label}\uC758 \uBCC0\uACBD\uC744 RisuAI\uC5D0 \uBC18\uC601\uD588\uC2B5\uB2C8\uB2E4.`, "ok");
           done(true);
         } catch (e) {
-          void clientLog("error", "leaveguard apply failed", { error: msg5(e) });
-          say(msg5(e));
+          void clientLog("error", "leaveguard apply failed", { error: msg8(e) });
+          say(msg8(e));
           apply.disabled = d.conflicts > 0;
         }
       });
@@ -7549,8 +10342,8 @@ name: ${nm}
           shellNotice(`${d.label}\uC758 \uBBF8\uBC18\uC601 \uBCC0\uACBD\uC744 \uBC84\uB838\uC2B5\uB2C8\uB2E4${what ? ` (${what})` : ""}.`, "ok");
           done(true);
         } catch (e) {
-          void clientLog("error", "leaveguard discard failed", { error: msg5(e) });
-          say(msg5(e));
+          void clientLog("error", "leaveguard discard failed", { error: msg8(e) });
+          say(msg8(e));
           discard.disabled = false;
         }
       });
@@ -7585,11 +10378,4489 @@ name: ${nm}
     });
   }
 
-  // src/ui/commitbar.ts
-  function msg6(e) {
+  // src/ui/agent.ts
+  function screenKind() {
+    const half = activeHalf();
+    if (half === "bot" && state.cardTarget) return "module";
+    return half;
+  }
+  var SCREEN_WORDS = {
+    chat: {
+      where: "\uCC57",
+      title: "\uC870\uC815\uD574\uC57C \uD560 \uD56D\uBAA9\uC744 \uC0C1\uB2F4\uD558\uC138\uC694",
+      knows: "AI \uC5D0\uC774\uC804\uD2B8\uB294 \uD604\uC7AC \uD0ED\uBFD0\uB9CC \uC544\uB2C8\uB77C \uC120\uD0DD\uB41C \uBD07 \uBC0F \uCC57\uC758 \uC804\uBC18\uC801\uC778 \uC815\uBCF4\uB97C \uBAA8\uB450 \uC54C\uACE0 \uC788\uC2B5\uB2C8\uB2E4.",
+      examples: [
+        "\uB300\uD654\uC5D0\uC11C \uD398\uB974\uC18C\uB098\uB97C \uC870\uAE08 \uB354 \uCC29\uD55C \uC0AC\uB78C\uC73C\uB85C \uC870\uC815\uD574\uC918",
+        "{{char}}\uC5D0\uAC8C \uACE0\uBC31\uD55C \uC77C\uC744 \uC5C6\uB358 \uAC78\uB85C \uD574\uC918",
+        "\uCC57 \uC774\uC0AC\uAC00\uACE0 \uC2F6\uC5B4. \uC804\uCCB4 \uD56D\uBAA9\uC744 \uCCB4\uACC4\uC801\uC73C\uB85C \uC694\uC57D\uD574\uC11C \uCC57 \uB85C\uC5B4\uBD81\uC5D0 \uB123\uACE0, 10\uD134\uB9CC \uB0A8\uACA8\uC918"
+      ]
+    },
+    bot: {
+      where: "\uBD07",
+      title: "\uBD07(\uCE74\uB4DC)\uC5D0\uC11C \uC870\uC815\uD560 \uD56D\uBAA9\uC744 \uC0C1\uB2F4\uD558\uC138\uC694",
+      knows: "AI \uC5D0\uC774\uC804\uD2B8\uB294 \uD604\uC7AC \uD0ED\uBFD0\uB9CC \uC544\uB2C8\uB77C \uC120\uD0DD\uB41C \uBD07 \uBC0F \uCC57\uC758 \uC804\uBC18\uC801\uC778 \uC815\uBCF4\uB97C \uBAA8\uB450 \uC54C\uACE0 \uC788\uC2B5\uB2C8\uB2E4.",
+      examples: [
+        "\uBD07 \uB85C\uC5B4\uBD81\uC744 \uD6D1\uC5B4\uC11C \uACB9\uCE58\uAC70\uB098 \uBE48 \uD56D\uBAA9\uC744 \uC815\uB9AC\uD558\uACE0 \uD3F4\uB354\uB85C \uBB36\uC5B4\uC918",
+        "\uD37C\uC2A4\uD2B8 \uBA54\uC2DC\uC9C0\uC640 \uB300\uCCB4 \uC778\uC0AC\uB9D0\uC758 \uB9D0\uD22C\uB97C \uC124\uBA85(desc)\uACFC \uB9DE\uCDB0\uC918",
+        "\uC5D0\uC14B \uC774\uB984 \uB05D\uC758 \uD655\uC7A5\uC790\uB97C \uB5BC\uACE0, \uAC10\uC815 \uC774\uBBF8\uC9C0 \uC774\uB984\uC744 \uAC10\uC815 \uB2E8\uC5B4\uB85C \uD1B5\uC77C\uD574\uC918"
+      ]
+    },
+    persona: {
+      where: "\uD398\uB974\uC18C\uB098",
+      title: "\uD398\uB974\uC18C\uB098\uC5D0\uC11C \uC870\uC815\uD560 \uD56D\uBAA9\uC744 \uC0C1\uB2F4\uD558\uC138\uC694",
+      knows: "AI \uC5D0\uC774\uC804\uD2B8\uB294 \uC5F4\uB824 \uC788\uB294 \uD398\uB974\uC18C\uB098\uC640 \uD568\uAED8 \uC5F0 \uBAA8\uB4C8\uC744 \uC54C\uACE0 \uC788\uC2B5\uB2C8\uB2E4. \uBD07\uC774 \uC120\uD0DD\uB418\uC5B4 \uC788\uC73C\uBA74 \uADF8 \uBD07\uB3C4 \uCC38\uACE0\uD569\uB2C8\uB2E4.",
+      examples: [
+        "\uC774 \uD398\uB974\uC18C\uB098 \uC124\uBA85\uC744 \uC678\uBAA8\xB7\uC131\uACA9\xB7\uB9D0\uD22C\xB7\uBC30\uACBD \uD56D\uBAA9\uC73C\uB85C \uB098\uB220 \uC815\uB9AC\uD574\uC918",
+        "\uC124\uBA85\uC5D0\uC11C \uD2B9\uC815 \uBD07\uC5D0\uB9CC \uB9DE\uB294 \uB0B4\uC6A9\uC744 \uBE7C\uACE0 \uC5B4\uB290 \uBD07\uC5D0\uC11C\uB098 \uC4F8 \uC218 \uC788\uAC8C \uB2E4\uB4EC\uC5B4\uC918",
+        "\uC774 \uD398\uB974\uC18C\uB098\uB97C \uBC14\uD0D5\uC73C\uB85C \uC131\uACA9\uC774 \uC815\uBC18\uB300\uC778 \uC0C8 \uD398\uB974\uC18C\uB098\uB97C \uD558\uB098 \uB9CC\uB4E4\uC5B4\uC918"
+      ]
+    },
+    module: {
+      where: "\uBAA8\uB4C8",
+      title: "\uBAA8\uB4C8\uC5D0\uC11C \uC870\uC815\uD560 \uD56D\uBAA9\uC744 \uC0C1\uB2F4\uD558\uC138\uC694",
+      knows: "AI \uC5D0\uC774\uC804\uD2B8\uB294 \uC9C0\uAE08 \uD3B8\uC9D1 \uC911\uC778 \uBAA8\uB4C8\uACFC \uD568\uAED8 \uC5F0 \uBAA8\uB4C8\uC744 \uC54C\uACE0 \uC788\uC2B5\uB2C8\uB2E4. \uBD07\uC774 \uC120\uD0DD\uB418\uC5B4 \uC788\uC73C\uBA74 \uADF8 \uBD07\uB3C4 \uCC38\uACE0\uD569\uB2C8\uB2E4.",
+      examples: [
+        "\uC774 \uBAA8\uB4C8\uC758 \uB85C\uC5B4\uBD81\uC744 \uD6D1\uC5B4\uC11C \uACB9\uCE58\uAC70\uB098 \uBE48 \uD56D\uBAA9\uC744 \uC815\uB9AC\uD558\uACE0 \uD3F4\uB354\uB85C \uBB36\uC5B4\uC918",
+        "\uBAA8\uB4C8 \uD1A0\uAE00\uC744 \uC815\uB9AC\uD558\uACE0, \uD1A0\uAE00\uC744 \uB044\uBA74 \uAD00\uB828 Regex\xB7\uB85C\uC5B4\uBD81\uB3C4 \uAEBC\uC9C0\uAC8C \uB9DE\uCDB0\uC918",
+        "\uD2B9\uC815 \uBD07 \uC774\uB984\uC5D0 \uAE30\uB300\uB294 \uBD80\uBD84\uC744 \uCC3E\uC544\uC11C \uC5B4\uB290 \uBD07\uC5D0 \uBD99\uC5EC\uB3C4 \uB3D9\uC791\uD558\uAC8C \uBC14\uAFD4\uC918"
+      ]
+    }
+  };
+  var IMG_RE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
+  var PROPOSING_TOOL = /^(propose_|stage_|studio_generate$)/;
+  function touchInput() {
+    try {
+      return smallScreen() || window.matchMedia("(pointer: coarse)").matches;
+    } catch {
+      return false;
+    }
+  }
+  var AgentPanel = class _AgentPanel {
+    constructor(hooks2) {
+      this.hooks = hooks2;
+      this.log = el("div", { class: "agentlog" });
+      this.log.addEventListener("scroll", () => {
+        this.pinned = this.log.scrollHeight - this.log.scrollTop - this.log.clientHeight < 48;
+      }, { passive: true });
+      try {
+        new ResizeObserver(() => {
+          if (this.pinned) this.log.scrollTop = this.log.scrollHeight;
+        }).observe(this.log);
+      } catch {
+      }
+      this.stagedBox = el("div", { class: "stagedbox" });
+      this.actionBox = el("div", { class: "stagedbox" });
+      this.status = el("div", { class: "hint grow" });
+      this.modeButton.addEventListener("click", () => void this.switchMode());
+      this.autoButton.addEventListener("click", () => this.toggleAuto());
+      const fresh = el("button", {
+        class: "ghost tiny",
+        title: "\uC9C0\uAE08 \uB300\uD654\uB97C \uC811\uACE0 \uC0C8 \uB300\uD654\uB97C \uC2DC\uC791\uD569\uB2C8\uB2E4",
+        text: "\uC0C8 \uB300\uD654"
+      });
+      fresh.addEventListener("click", () => void this.newConversation());
+      this.historyBtn = el("button", {
+        class: "ghost tiny",
+        title: "\uC774\uC804 \uB300\uD654 \uBAA9\uB85D",
+        text: "\uC774\uC804 \uB300\uD654"
+      });
+      this.historyBtn.addEventListener("click", () => void this.openHistory());
+      this.input = el("textarea", { class: "agentinput" });
+      this.syncPlaceholder();
+      this.input.addEventListener("keydown", (e) => {
+        const ev = e;
+        if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && !touchInput()) {
+          ev.preventDefault();
+          void this.submit();
+        }
+      });
+      this.send = el("button", { class: "primary sendbtn", title: touchInput() ? "\uBCF4\uB0B4\uAE30" : "\uBCF4\uB0B4\uAE30 (Enter)", html: PAPER_PLANE });
+      this.send.addEventListener("click", () => void this.submit());
+      this.send.addEventListener("mousedown", (e) => e.preventDefault());
+      this.send.addEventListener("touchend", (e) => {
+        e.preventDefault();
+        void this.submit();
+      }, { passive: false });
+      this.picker = el("input", { type: "file", multiple: true, style: { display: "none" } });
+      this.picker.addEventListener("change", () => {
+        void this.attachAll(Array.from(this.picker.files ?? []));
+        this.picker.value = "";
+      });
+      const clip = el("button", {
+        class: "ghost attachbtn",
+        title: "\uD30C\uC77C \uCCA8\uBD80 \u2014 \uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4\uC5D0 \uC62C\uB77C\uAC11\uB2C8\uB2E4",
+        html: ICON.clip
+      });
+      clip.addEventListener("click", () => this.picker.click());
+      this.input.addEventListener("paste", (e) => {
+        const files = Array.from(e.clipboardData?.files ?? []);
+        if (!files.length) return;
+        e.preventDefault();
+        void this.attachAll(files);
+      });
+      this.root = el("div", { class: "agentpanel" }, [
+        el("div", { class: "agenthead" }, [this.status, this.modeButton, this.autoButton, fresh, this.historyBtn]),
+        this.planBox,
+        this.log,
+        ...this.proposalTray(),
+        this.attachBar,
+        this.planLine,
+        this.copilotLine,
+        // The two buttons stack beside the box, attach above send: the box is
+        // two lines tall anyway, and a clip on the far left read as a third
+        // control competing with the text rather than an option on sending.
+        el("div", { class: "agentcompose" }, [this.input, el("div", { class: "agentbtns" }, [clip, this.send]), this.picker])
+      ]);
+      installDrop(this.root, {
+        into: () => "",
+        effect: "copy",
+        onFiles: (_p, incoming) => void this.attachAll(incoming.map((i) => i.file)),
+        onMove: (_p, sources) => this.attachPaths(sources),
+        onAssets: (names) => this.attachAssets(names)
+      });
+    }
+    root;
+    log;
+    stagedBox;
+    input;
+    send;
+    status;
+    historyBtn;
+    busy = false;
+    loaded = false;
+    destroyed = false;
+    picker;
+    /** Workspace paths uploaded for the message being composed. */
+    attached = [];
+    attachBar = el("div", { class: "attachbar", style: { display: "none" } });
+    /** "Using ChatGPT plan" by the composer while the preset runs on it (SIWC UI guidelines). */
+    planLine = el("div", { class: "chatgptplan", style: { display: "none" } }, [
+      el("span", { text: "ChatGPT \uC694\uAE08\uC81C \uC0AC\uC6A9 \uC911" }),
+      el("a", { href: "https://chatgpt.com/settings/usage", target: "_blank", rel: "noopener", text: "\uC0AC\uC6A9\uB7C9 \uAD00\uB9AC" })
+    ]);
+    /** GitHub Copilot quotas, in the same spot, while the preset runs on a Copilot key. */
+    copilotLine = el("div", { class: "chatgptplan copilotusage", style: { display: "none" } });
+    copilotAt = 0;
+    actionBox;
+    /** out/ paths already offered, so the card does not churn every refresh. */
+    planBox = el("div", { class: "agentplan" });
+    modeButton = el("button", { class: "ghost tiny", text: "\uC2E4\uD589 \uBAA8\uB4DC", title: "\uACC4\uD68D \uBAA8\uB4DC\uC5D0\uC11C\uB294 \uC870\uC0AC\uC640 \uACC4\uD68D \uC791\uC131\uB9CC \uC9C4\uD589\uD569\uB2C8\uB2E4" });
+    /** Manual 승인 <-> Auto 승인, per conversation (자동 승인 및 반영). */
+    autoButton = el("button", { class: "ghost tiny autotoggle", text: "Manual \uC2B9\uC778" });
+    planOpen = false;
+    folds = {};
+    outSeen = "";
+    outPrimed = false;
+    /** 자동 승인 및 반영 (this conversation): a pass is running / a 반영 waits for the turn to end. */
+    autoRunning = false;
+    applyAfterTurn = false;
+    /**
+     * Upload files and remember them until the next message goes out.
+     *
+     * Uploaded immediately rather than on send: the user should be able to see
+     * that it worked, and a failure should surface while they are still looking
+     * at the file rather than after they have written a paragraph about it.
+     */
+    async attachAll(files) {
+      for (const file of files) {
+        const chip = el("span", { class: "attachchip" }, [
+          el("span", { text: file.name }),
+          el("span", { class: "hint", text: "\uC62C\uB9AC\uB294 \uC911\u2026" })
+        ]);
+        this.attachBar.appendChild(chip);
+        this.attachBar.style.display = "flex";
+        try {
+          const isText = /[.](md|txt|json|jsonl|csv|py|html?|css|js|ya?ml|xml|log|sql)$/i.test(file.name);
+          let saved2;
+          if (isText) {
+            saved2 = await state.uploadFile(file.name, await file.text());
+          } else {
+            const buf = new Uint8Array(await file.arrayBuffer());
+            let bin = "";
+            for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+            saved2 = await state.uploadFile(file.name, btoa(bin), true);
+          }
+          this.attached.push(saved2.path);
+          clear(chip);
+          const drop2 = el("button", { class: "ghost tiny", text: "\xD7", title: "\uC774 \uBA54\uC2DC\uC9C0\uC5D0\uC11C \uBE7C\uAE30" });
+          drop2.addEventListener("click", () => {
+            this.attached = this.attached.filter((p) => p !== saved2.path);
+            chip.remove();
+            if (!this.attachBar.children.length) this.attachBar.style.display = "none";
+          });
+          chip.appendChild(el("span", { text: saved2.path }));
+          chip.appendChild(drop2);
+        } catch (e) {
+          clear(chip);
+          chip.classList.add("bad");
+          chip.appendChild(el("span", { text: `${file.name} \u2014 ${msg9(e)}` }));
+        }
+      }
+    }
+    /** Reference chips for workspace paths dragged in: no upload - the path
+     * already lives in the space, and the agent reads it itself. (This is the
+     * 경로 복사 workaround turned into a gesture.) */
+    attachPaths(paths) {
+      for (const path of paths) {
+        if (!path || this.attached.includes(path)) continue;
+        this.attached.push(path);
+        const chip = el("span", { class: "attachchip", title: path });
+        if (IMG_RE.test(path)) chip.appendChild(workspaceImage(path, path.split("/").pop() ?? path, { thumb: true }));
+        chip.appendChild(el("span", { text: path.split("/").pop() || path }));
+        const drop2 = el("button", { class: "ghost tiny", text: "\xD7", title: "\uC774 \uBA54\uC2DC\uC9C0\uC5D0\uC11C \uBE7C\uAE30" });
+        drop2.addEventListener("click", () => {
+          this.attached = this.attached.filter((q) => q !== path);
+          chip.remove();
+          if (!this.attachBar.children.length) this.attachBar.style.display = "none";
+        });
+        chip.appendChild(drop2);
+        this.attachBar.appendChild(chip);
+        this.attachBar.style.display = "flex";
+      }
+    }
+    /** Card assets have no workspace path: the chip carries the NAME and the
+     * composed message points the agent at list_assets / fetch_assets. */
+    attachedAssets = [];
+    attachAssets(names) {
+      for (const name of names) {
+        if (!name || this.attachedAssets.includes(name)) continue;
+        this.attachedAssets.push(name);
+        const chip = el("span", { class: "attachchip", title: "\uCE74\uB4DC \uC5D0\uC14B: " + name }, [
+          el("span", { class: "hint", text: "\uC5D0\uC14B" }),
+          el("span", { text: name })
+        ]);
+        const drop2 = el("button", { class: "ghost tiny", text: "\xD7", title: "\uC774 \uBA54\uC2DC\uC9C0\uC5D0\uC11C \uBE7C\uAE30" });
+        drop2.addEventListener("click", () => {
+          this.attachedAssets = this.attachedAssets.filter((q) => q !== name);
+          chip.remove();
+          if (!this.attachBar.children.length) this.attachBar.style.display = "none";
+        });
+        chip.appendChild(drop2);
+        this.attachBar.appendChild(chip);
+        this.attachBar.style.display = "flex";
+      }
+    }
+    clearAttachments() {
+      this.attached = [];
+      this.attachedAssets = [];
+      clear(this.attachBar);
+      this.attachBar.style.display = "none";
+    }
+    /** Load once per chat; re-entering the tab must not re-fetch the transcript. */
+    async load(force = false) {
+      if (this.loaded && !force) return;
+      this.loaded = true;
+      await this.render();
+    }
+    invalidate() {
+      this.loaded = false;
+    }
+    /** How many past messages one open parses: a phone reloads the whole
+     * page when the tab runs out of memory, so it starts small and pages in
+     * on request (§1-55). */
+    static pageSize() {
+      return smallScreen() ? 40 : 200;
+    }
+    async render(sessionId, limit = _AgentPanel.pageSize()) {
+      clear(this.log);
+      if (!state.agentChatKey && (state.editMode === "persona" || state.editMode === "module") && state.health) {
+        this.loaded = false;
+        this.log.appendChild(el("div", { class: "hint agentloading", text: "\uB300\uD654\uB97C \uC900\uBE44\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
+        void state.ensureHome().catch((e) => {
+          this.status.textContent = e instanceof Error ? e.message : String(e);
+        });
+        return;
+      }
+      if (!state.agentChatKey) {
+        this.loaded = false;
+        this.status.textContent = "";
+        this.log.appendChild(el("div", { class: "notice" }, [
+          el("div", { text: "\uC544\uC9C1 \uBD07\uC758 \uCC57\uC774 \uC120\uD0DD\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4." }),
+          el("div", { class: "hint", text: "\uCC57 \uD0ED\uC5D0\uC11C \uCC57\uC744 \uD558\uB098 \uACE0\uB974\uBA74 \uC5EC\uAE30\uC11C \uD788\uB098\uB97C \uBD80\uB97C \uC218 \uC788\uC2B5\uB2C8\uB2E4." })
+        ]));
+        this.send.disabled = true;
+        return;
+      }
+      if (!sessionId && !this.carryDecided && state.carry && state.carry.chatKey !== state.agentChatKey) {
+        const wait = el("div", { class: "hint agentloading", text: "\uB300\uD654\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" });
+        this.log.appendChild(wait);
+        const carried = await state.carriedSession(limit);
+        if (this.destroyed) return;
+        wait.remove();
+        if (carried?.session) {
+          this.renderCarried(carried);
+          return;
+        }
+      }
+      const loading = el("div", { class: "hint agentloading", text: "\uB300\uD654\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" });
+      this.log.appendChild(loading);
+      try {
+        const s2 = await state.agentSession(sessionId, limit);
+        if (this.destroyed) return;
+        loading.remove();
+        this.setPlan(s2.plan ?? { revision: 0, mode: "execute", document: "", tasks: [] });
+        if (!s2.agentReady) {
+          this.status.textContent = "";
+          this.log.appendChild(el("div", { class: "notice" }, [
+            el("div", { text: "\uC5D0\uC774\uC804\uD2B8 \uC790\uACA9\uC99D\uBA85\uC774 \uC544\uC9C1 \uC124\uC815\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4." }),
+            el("div", {
+              class: "hint",
+              text: "\uC624\uB978\uCABD \uC704 \u2699 \u2192 \uC5D0\uC774\uC804\uD2B8\uC5D0\uC11C Base URL \xB7 Model(\uD0A4\uAC00 \uD544\uC694\uD55C \uACF3\uC774\uBA74 API Key\uB3C4)\uC744 \uB123\uACE0 \uC5F0\uACB0 \uD14C\uC2A4\uD2B8\uB97C \uD574 \uC8FC\uC138\uC694."
+            })
+          ]));
+          this.send.disabled = true;
+          return;
+        }
+        this.send.disabled = false;
+        this.status.textContent = s2.session ? "" : "\uC0C8 \uB300\uD654";
+        const hidden = Math.max(0, (s2.messagesTotal ?? s2.messages.length) - s2.messages.length);
+        if (hidden > 0) {
+          const more = el("button", { class: "ghost tiny", text: `\uC774\uC804 \uBA54\uC2DC\uC9C0 ${hidden}\uAC1C \uB354 \uBCF4\uAE30` });
+          more.addEventListener("click", () => {
+            void this.render(s2.session?.sessionId, limit + _AgentPanel.pageSize() * 4);
+          });
+          this.log.appendChild(el("div", { class: "bubble note" }, [more]));
+        }
+        for (const m of s2.messages) {
+          if (m.role === "user") this.addBubble("user", String(m.content ?? ""));
+          else if (m.role === "assistant") {
+            this.addBubble("assistant", String(m.content ?? ""), m.usage ?? void 0, m.cost);
+          }
+        }
+        this.syncPlaceholder();
+        if (!s2.messages.length) this.log.appendChild(this.welcome());
+        this.setStaged(s2.staged ?? []);
+        void this.refreshActions();
+        void this.refreshOutputs();
+        this.scroll(true);
+      } catch (e) {
+        this.status.textContent = e instanceof Error ? e.message : String(e);
+      }
+    }
+    /** A conversation shown from another chat until the user says where it goes. */
+    pendingCarry = "";
+    /** "이 챗의 대화로" was chosen: this panel shows its own chat's conversation. */
+    carryDecided = false;
+    /**
+     * The last conversation, from the chat it was had in, with the question on
+     * top: continue it here, or switch to this chat's own. Sending a message
+     * counts as continuing - the user is typing into what they see.
+     */
+    renderCarried(s2) {
+      const from = state.carry?.label || "\uB2E4\uB978 \uCC57";
+      const sid = s2.session.sessionId;
+      this.pendingCarry = sid;
+      state.sessionId = "";
+      clear(this.log);
+      const keep = el("button", { class: "primary tiny", text: "\uC5EC\uAE30\uC11C \uC774\uC5B4\uAC00\uAE30" });
+      const own = el("button", { class: "ghost tiny", text: "\uC774 \uCC57\uC758 \uB300\uD654\uB85C \uC804\uD658" });
+      const banner2 = el("div", { class: "carrybanner" }, [
+        el("div", { text: `\uC774 \uB300\uD654\uB294 \u300C${from}\u300D\uC5D0\uC11C \uD558\uB358 \uB300\uD654\uC785\uB2C8\uB2E4. \uC9C0\uAE08 \u300C${state.agentPlaceLabel()}\u300D\uC5D0\uC11C \uC774\uC5B4\uAC08\uAE4C\uC694?` }),
+        el("div", { class: "hint", text: "\uC774\uC5B4\uAC00\uBA74 \uB300\uD654\uC640 \uB9E5\uB77D\uC740 \uADF8\uB300\uB85C\uC774\uACE0, \uC774\uC81C\uBD80\uD130 \uD234\uACFC \uC81C\uC548\uC740 \uC9C0\uAE08 \uBD07\xB7\uCC57\uC5D0 \uC801\uC6A9\uB429\uB2C8\uB2E4. \uADF8\uB300\uB85C \uBA54\uC2DC\uC9C0\uB97C \uBCF4\uB0B4\uB3C4 \uC774\uC5B4\uAC00\uAE30\uB85C \uCC98\uB9AC\uD569\uB2C8\uB2E4." }),
+        el("div", { class: "row" }, [keep, own])
+      ]);
+      keep.addEventListener("click", async () => {
+        keep.disabled = own.disabled = true;
+        try {
+          await this.carryHere();
+          banner2.remove();
+        } catch (e) {
+          keep.disabled = own.disabled = false;
+          this.hooks.notice("\uB300\uD654\uB97C \uC62E\uAE30\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg9(e), "err");
+        }
+      });
+      own.addEventListener("click", () => {
+        this.pendingCarry = "";
+        this.carryDecided = true;
+        void this.render();
+      });
+      this.log.appendChild(banner2);
+      for (const m of s2.messages) {
+        if (m.role === "user") this.addBubble("user", String(m.content ?? ""));
+        else if (m.role === "assistant") this.addBubble("assistant", String(m.content ?? ""), m.usage ?? void 0, m.cost);
+      }
+      this.send.disabled = s2.agentReady === false;
+      this.status.textContent = "\uB2E4\uB978 \uCC57\uC758 \uB300\uD654";
+      void this.refreshStaged();
+      this.scroll(true);
+    }
+    /**
+     * Show one conversation picked from 정보·로그 → AI 대화 목록. This chat's
+     * opens as it is; another chat's is shown with the carry question on top
+     * (여기서 이어가기 / 이 챗의 대화로 전환), the same as after a bot switch.
+     * Returns why it could not, or '' when it is on screen.
+     */
+    async openSession(sessionId, chatKey, label2) {
+      if (this.busy) return "\uD788\uB098\uAC00 \uC544\uC9C1 \uC791\uC5C5 \uC911\uC785\uB2C8\uB2E4. \uB05D\uB09C \uB4A4 \uB2E4\uC2DC \uB20C\uB7EC \uC8FC\uC138\uC694.";
+      if (!state.agentChatKey) return "\uC9C0\uAE08 \uC5F4\uB9B0 \uBD07\xB7\uCC57\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uCC57 \uD0ED\uC5D0\uC11C \uCC57\uC744 \uACE0\uB978 \uB4A4 \uB2E4\uC2DC \uB20C\uB7EC \uC8FC\uC138\uC694.";
+      this.loaded = true;
+      if (chatKey === state.agentChatKey) {
+        this.pendingCarry = "";
+        this.carryDecided = true;
+        await this.render(sessionId);
+        return "";
+      }
+      state.pointCarry(sessionId, chatKey, label2);
+      this.pendingCarry = "";
+      this.carryDecided = false;
+      await this.render();
+      return this.pendingCarry === sessionId ? "" : "\uADF8 \uB300\uD654\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4(\uBA54\uC2DC\uC9C0\uAC00 \uC5C6\uAC70\uB098 \uC9C0\uC6CC\uC9C4 \uB300\uD654).";
+    }
+    /** Move the shown conversation to this chat (session.move). */
+    async carryHere() {
+      const sid = this.pendingCarry;
+      if (!sid) return;
+      await state.moveSession(sid);
+      this.pendingCarry = "";
+      this.status.textContent = "";
+      this.note(`\u21AA \uC774 \uB300\uD654\uB97C \u300C${state.agentPlaceLabel()}\u300D\uB85C \uC62E\uACA8 \uC774\uC5B4\uAC11\uB2C8\uB2E4.`, "ok");
+      void state.workPlan().then((p) => this.setPlan(p)).catch(() => {
+      });
+    }
+    /**
+     * "Copilot (Free) · 채팅 198/200 · 프리미엄 0/0 · 12-01 초기화 · 사용량": the quotas
+     * GitHub's editors show, read after every turn (the backend caches a minute,
+     * `force` skips it after a turn). Hidden when the preset is not on Copilot.
+     */
+    async refreshCopilot(force = false) {
+      if (!state.health?.copilot) {
+        this.copilotLine.style.display = "none";
+        return;
+      }
+      if (!force && Date.now() - this.copilotAt < 3e4) return;
+      this.copilotAt = Date.now();
+      try {
+        const u = await state.copilotUsage(force);
+        if (this.destroyed) return;
+        const label2 = { chat: "\uCC44\uD305", premium_interactions: "\uD504\uB9AC\uBBF8\uC5C4", completions: "\uC644\uC131" };
+        const bits = ["chat", "premium_interactions"].filter((k) => u.quotas[k]).map((k) => {
+          const q = u.quotas[k];
+          return `${label2[k]} ${q.unlimited ? "\uBB34\uC81C\uD55C" : `${q.remaining ?? "?"}/${q.entitlement ?? "?"}`}`;
+        });
+        const plan = /free/i.test(u.plan) ? "Free" : /pro_?plus|pro\+/i.test(u.plan) ? "Pro+" : /pro/i.test(u.plan) ? "Pro" : /business/i.test(u.plan) ? "Business" : /enterprise/i.test(u.plan) ? "Enterprise" : "";
+        clear(this.copilotLine);
+        this.copilotLine.title = `GitHub Copilot ${u.plan}` + (u.resetDate ? ` \xB7 ${u.resetDate} \uCD08\uAE30\uD654` : "");
+        this.copilotLine.append(
+          el("span", { class: "cpusage", text: `Copilot${plan ? " " + plan : ""} \xB7 ${bits.join(" \xB7 ")}` }),
+          el("a", { href: u.usageUrl, target: "_blank", rel: "noopener", text: "\uAD00\uB9AC" })
+        );
+        this.copilotLine.style.display = "";
+      } catch (e) {
+        clear(this.copilotLine);
+        this.copilotLine.append(el("span", { text: "GitHub Copilot \uC0AC\uC6A9\uB7C9\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg9(e) }));
+        this.copilotLine.style.display = "";
+      }
+    }
+    /** The input's prompt names the half that is open: 봇 on a bot tab, 챗 on
+     * a chat tab (the user read "챗에서" while editing a card). Called on every
+     * mount too - load() dedupes renders, and a tab switch changes the half. */
+    syncPlaceholder() {
+      const where = SCREEN_WORDS[screenKind()].where;
+      this.input.placeholder = `${where}\uC5D0\uC11C \uC218\uC815\uC774\uB098 \uC870\uC815\uC774 \uD544\uC694\uD55C \uBD80\uBD84\uC744 \uB9D0\uC500\uD558\uC138\uC694. \uAD81\uAE08\uD55C \uC810\uC774 \uC788\uB2E4\uBA74 \uBB34\uC5C7\uC774\uB4E0 \uBB3C\uC5B4\uBCF4\uC138\uC694.`;
+      this.planLine.style.display = state.health?.chatgptPlan ? "" : "none";
+      void this.refreshCopilot();
+      const w = this.log.querySelector(".welcome");
+      if (w) w.replaceWith(this.welcome());
+    }
+    /**
+     * What an empty conversation says.
+     *
+     * A blank panel with a cursor asks "what can this do?" and answers nothing.
+     * The three examples are the three sizes of job this tool was built for -
+     * one turn, many turns, and restructuring the whole chat - so they double as
+     * a description of the tool. Clicking one fills the box rather than sending
+     * it: they are starting points to edit, not commands.
+     */
+    welcome() {
+      const words = SCREEN_WORDS[screenKind()];
+      const examples = words.examples;
+      const box = el("div", { class: "welcome" }, [
+        el("div", { class: "welcome-title", text: words.title }),
+        el("div", {
+          class: "hint",
+          text: "\uACE0\uCE60 \uACF3\uC744 \uB9D0\uC500\uD558\uC2DC\uBA74 \uC81C\uC548\uC744 \uB9CC\uB4ED\uB2C8\uB2E4. \uD3B8\uC9D1\xB7\uC5D0\uC14B \uC81C\uC548\uC744 \uC2B9\uC778\uD558\uBA74 \uC791\uC5C5\uBCF8\uC5D0 \uC800\uC7A5\uB429\uB2C8\uB2E4. RisuAI\uC5D0 \uC800\uC7A5\xB7\uB4F1\uB85D\uD558\uB824\uBA74 \uBCC4\uB3C4\uB85C \uBC18\uC601\uC744 \uB20C\uB7EC \uC8FC\uC138\uC694."
+        }),
+        el("div", {
+          class: "hint",
+          text: words.knows
+        })
+      ]);
+      for (const text3 of examples) {
+        const b = el("button", { class: "exbtn" }, [
+          el("span", { class: "exmark", text: "\u2192" }),
+          el("span", { text: text3 })
+        ]);
+        b.addEventListener("click", () => {
+          this.input.value = text3;
+          this.input.focus();
+        });
+        box.appendChild(b);
+      }
+      box.appendChild(el("div", {
+        class: "hint welcome-foot",
+        text: "\uD30C\uC77C\uC740 \uC544\uB798 \uD074\uB9BD \uBC84\uD2BC\uC774\uB098 \uBD99\uC5EC\uB123\uAE30\xB7\uB04C\uC5B4\uB193\uAE30\uB85C \uC62C\uB9AC\uC2E4 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+      }));
+      return box;
+    }
+    /**
+     * Files the agent left in out/ since the last look.
+     *
+     * Each new file gets one line in the log, where the conversation is, and
+     * that line opens the file in the files tab. There used to be a pinned card
+     * listing every output with a download button; it sat between the log and
+     * the input and grew with every file, so after a long session it took more
+     * of the panel than the conversation did. The files tab is the place that
+     * lists files; the log only has to say that one appeared.
+     */
+    async refreshOutputs() {
+      try {
+        const listing = await state.fileOutputs();
+        if (this.destroyed) return;
+        const files = listing.areas.filter((a) => a.area === "projects" || a.area === "hina").flatMap((a) => a.files).filter((f) => /^(projects|hina)\/[^/]+\/out\//.test(f.path));
+        const stamp = files.map((f) => `${f.path}:${f.size}:${f.modified}`).join("|");
+        if (!this.outPrimed) {
+          this.outPrimed = true;
+          this.outSeen = stamp;
+          return;
+        }
+        if (stamp === this.outSeen) return;
+        const before = new Set(this.outSeen.split("|").map((s2) => s2.split(":")[0]));
+        this.outSeen = stamp;
+        const fresh = files.filter((f) => !before.has(f.path));
+        if (!fresh.length) return;
+        state.touchFiles(fresh.map((f) => f.path));
+        const plain = fresh.filter((f) => !f.path.includes("/out/artifacts/") && !IMG_RE.test(f.name));
+        const pics = fresh.filter((f) => !f.path.includes("/out/artifacts/") && IMG_RE.test(f.name));
+        for (const f of plain) {
+          const line = el("button", { class: "outline", title: "\uD30C\uC77C \uD0ED\uC5D0\uC11C \uC5FD\uB2C8\uB2E4" }, [
+            el("span", { class: "glyph", text: "\u{1F4C4}" }),
+            el("span", { class: "grow", text: `${f.name} \xB7 ${fmtSize3(f.size)} \u2014 out/ \uC5D0 \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uD30C\uC77C \uD0ED\uC5D0\uC11C \uC5F4\uAE30 \u2192` })
+          ]);
+          line.addEventListener("click", () => state.requestOpenFile(f.path));
+          this.log.appendChild(line);
+        }
+        if (pics.length) {
+          const strip2 = el("div", { class: "imgstrip" });
+          for (const f of pics.slice(0, 8)) {
+            const thumb = workspaceImage(f.path, f.name, { thumb: true });
+            thumb.style.cursor = "pointer";
+            thumb.addEventListener("click", () => showArtifact({ path: f.path, title: f.name, kind: "image" }, { flipMobile: true }));
+            strip2.appendChild(thumb);
+          }
+          if (pics.length > 8) {
+            const more = el("button", { class: "ghost tiny", text: `\uC678 ${pics.length - 8}\uC7A5` });
+            more.addEventListener("click", () => state.requestOpenFile(pics[0].path));
+            strip2.appendChild(more);
+          }
+          this.log.appendChild(strip2);
+        }
+        this.scroll();
+      } catch {
+      }
+    }
+    /** Proposals that are not transcript edits - lorebook, memory, snapshots. */
+    async refreshActions() {
+      const gen2 = ++this.actionsGen;
+      try {
+        const acts = await state.actions();
+        if (gen2 === this.actionsGen) this.setActions(acts);
+      } catch {
+      }
+    }
+    /** Read counters: a queue answer older than the last one issued is dropped. */
+    actionsGen = 0;
+    stagedGen = 0;
+    setActions(items5) {
+      if (this.destroyed) return;
+      clear(this.actionBox);
+      if (!items5.length) return;
+      const decideOne = async (a, approve, quiet = false) => {
+        try {
+          const said = await state.decideAction(a.id, approve);
+          if (!quiet) this.hooks.notice(said, approve ? "ok" : "");
+          this.note(
+            (approve ? "\u2714 \uC2B9\uC778\xB7\uC2E4\uD589: " : "\u2716 \uAC70\uC808: ") + a.summary + (said ? " \u2014 " + said : ""),
+            approve ? "ok" : ""
+          );
+          return true;
+        } catch (e) {
+          if (!quiet) this.hooks.notice("\uC2E4\uD589\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg9(e), "err");
+          this.note("\u2716 \uC2E4\uD589 \uC2E4\uD328: " + a.summary + " \u2014 " + msg9(e), "err");
+          return false;
+        }
+      };
+      const rows = items5.map((a) => {
+        const yes = el("button", { class: "primary tiny", text: a.byHost ? "\uC2B9\uC778\xB7\uC2E4\uD589" : "\uC2B9\uC778" });
+        const no = el("button", { class: "ghost tiny", text: "\uAC70\uC808" });
+        const busy = el("span", { class: "hint", text: "" });
+        const decide = async (approve) => {
+          yes.disabled = true;
+          no.disabled = true;
+          busy.textContent = approve ? "\uC2E4\uD589 \uC911\u2026" : "\uAC70\uC808 \uC911\u2026";
+          const ok = await decideOne(a, approve);
+          if (ok) {
+            await this.refreshActions();
+            if (approve) await this.hooks.onApplied();
+          } else {
+            busy.textContent = "";
+            yes.disabled = false;
+            no.disabled = false;
+            await this.refreshActions();
+          }
+        };
+        yes.addEventListener("click", () => void decide(true));
+        no.addEventListener("click", () => void decide(false));
+        return el("div", { class: "stagedrow" }, [
+          // Host actions touch the live RisuAI chat rather than our working copy,
+          // which is a different kind of consequence and says so.
+          a.kind === "studio_batch" ? el("span", { class: "badge warn", text: "\uC0DD\uC131" }) : a.byHost ? el("span", { class: "badge err", text: "RisuAI" }) : el("span", { class: "badge", text: "\uC791\uC5C5\uBCF8" }),
+          el("span", { class: "grow", text: a.summary }),
+          busy,
+          yes,
+          no
+        ]);
+      });
+      const progress = el("span", { class: "hint", text: "" });
+      const allYes = el("button", { class: "primary tiny", text: `\uC804\uCCB4 \uC2B9\uC778\xB7\uC2E4\uD589 (${items5.length})` });
+      const allNo = el("button", { class: "ghost tiny", text: "\uC804\uCCB4 \uAC70\uC808" });
+      const decideAll = async (approve) => {
+        allYes.disabled = allNo.disabled = true;
+        for (const b of Array.from(this.actionBox.querySelectorAll(".stagedrow button"))) b.disabled = true;
+        let done = 0;
+        let failed = false;
+        for (const a of items5) {
+          progress.textContent = `${approve ? "\uC2E4\uD589" : "\uAC70\uC808"} \uC911 ${done + 1}/${items5.length}\u2026`;
+          const ok = await decideOne(a, approve, true);
+          if (!ok) {
+            failed = true;
+            break;
+          }
+          done += 1;
+        }
+        const said = approve ? `\uC2B9\uC778 \uC694\uCCAD ${done}\uAC74\uC744 \uC2E4\uD589\uD588\uC2B5\uB2C8\uB2E4.` + (failed ? " \uC2E4\uD328\uD55C \uD56D\uBAA9\uC5D0\uC11C \uBA48\uCDC4\uC2B5\uB2C8\uB2E4." : "") : `\uC2B9\uC778 \uC694\uCCAD ${done}\uAC74\uC744 \uAC70\uC808\uD588\uC2B5\uB2C8\uB2E4.`;
+        this.hooks.notice(said, failed ? "err" : "ok");
+        await this.refreshActions();
+        if (approve && done) await this.hooks.onApplied();
+      };
+      allYes.addEventListener("click", () => void decideAll(true));
+      allNo.addEventListener("click", () => void decideAll(false));
+      const FOLD = 6;
+      const shown = rows.slice(0, FOLD);
+      const rest = rows.slice(FOLD);
+      const restBox = el("div", { style: { display: "none" } }, rest);
+      const unfold = rest.length ? el("button", { class: "ghost tiny", text: `\uADF8 \uC678 ${rest.length}\uAC74 \uBCF4\uAE30` }) : null;
+      unfold?.addEventListener("click", () => {
+        const open4 = restBox.style.display === "none";
+        restBox.style.display = open4 ? "" : "none";
+        unfold.textContent = open4 ? "\uC811\uAE30" : `\uADF8 \uC678 ${rest.length}\uAC74 \uBCF4\uAE30`;
+      });
+      const actCard = this.foldCard("actions", `\uC2B9\uC778 \uC694\uCCAD ${items5.length}\uAC74`, [
+        el("div", { class: "hint", text: "\uC2B9\uC778\uD574\uC57C \uC2E4\uD589\uB429\uB2C8\uB2E4. \uC804\uC0AC \uC218\uC815\uC774 \uC544\uB2CC \uBCC0\uACBD\uC785\uB2C8\uB2E4." }),
+        items5.length > 1 ? el("div", { class: "row", style: { margin: "6px 0" } }, [allYes, allNo, progress]) : null,
+        ...shown,
+        restBox,
+        unfold
+      ], items5.map((a) => a.id).join(","));
+      if (actCard) this.actionBox.appendChild(actCard);
+      if (this.autoOn()) void this.autoRun();
+    }
+    // --- 자동 승인 및 반영 (Auto 승인) -------------------------------------------------------
+    //
+    // The Manual/Auto toggle in the header, beside 실행 모드: per conversation,
+    // remembered in this browser by session id; a new conversation starts Manual. While
+    // on, the conversation's proposals are approved as they arrive (turn edits
+    // included) and, once the turn has ended, every unapplied scope without a
+    // conflict is written to RisuAI - what 상단 반영 → 모두 반영 does. Image
+    // generation (studio_batch) costs Anlas and stays a manual click.
+    static AUTO_KEY = "hina.autoApproveSessions";
+    /**
+     * The Auto conversations, held in memory (module-wide, so a re-created
+     * panel keeps them) and mirrored to localStorage as a convenience. Reading
+     * the mode back from localStorage alone left the toggle stuck on Manual
+     * wherever that storage refuses writes (2026-11-16 report: the note
+     * appeared, the button never changed).
+     */
+    static autoSet = (() => {
+      try {
+        const v = JSON.parse(localStorage.getItem(_AgentPanel.AUTO_KEY) || "[]");
+        return new Set(Array.isArray(v) ? v.map(String) : []);
+      } catch {
+        return /* @__PURE__ */ new Set();
+      }
+    })();
+    /** Auto chosen before the conversation had a session id; stored once it has one. */
+    static autoNext = false;
+    autoOn() {
+      const sid = state.sessionId;
+      return sid ? _AgentPanel.autoNext || _AgentPanel.autoSet.has(sid) : _AgentPanel.autoNext;
+    }
+    setAuto(on) {
+      const sid = state.sessionId;
+      _AgentPanel.autoNext = on && !sid;
+      if (!sid) return;
+      if (on) _AgentPanel.autoSet.add(sid);
+      else _AgentPanel.autoSet.delete(sid);
+      try {
+        localStorage.setItem(_AgentPanel.AUTO_KEY, JSON.stringify([..._AgentPanel.autoSet].slice(-50)));
+      } catch {
+      }
+    }
+    /** The header toggle's face follows the conversation on screen. */
+    syncAuto() {
+      if (_AgentPanel.autoNext && state.sessionId) this.setAuto(true);
+      const on = this.autoOn();
+      this.autoButton.textContent = on ? "Auto \uBAA8\uB4DC On" : "Manual \uC2B9\uC778";
+      this.autoButton.classList.toggle("on", on);
+      this.autoButton.setAttribute("aria-pressed", on ? "true" : "false");
+      this.autoButton.title = on ? "\uC774 \uB300\uD654\uC758 AI \uC81C\uC548\uC744 \uC790\uB3D9\uC73C\uB85C \uC2B9\uC778\uD558\uACE0, \uD134\uC774 \uB05D\uB098\uBA74 RisuAI \uC5D0 \uBC18\uC601\uD569\uB2C8\uB2E4 \u2014 \uB20C\uB7EC\uC11C Manual \uB85C" : "AI \uC81C\uC548\uC744 \uD558\uB098\uC529 \uC9C1\uC811 \uC2B9\uC778\uD569\uB2C8\uB2E4 \u2014 \uB20C\uB7EC\uC11C Auto \uB85C";
+    }
+    toggleAuto() {
+      const on = !this.autoOn();
+      this.setAuto(on);
+      this.syncAuto();
+      if (on) {
+        this.note("\u26A1 Auto \uBAA8\uB4DC On (\uC774 \uB300\uD654\uB9CC): \uC55E\uC73C\uB85C AI \uC81C\uC548(\uD134 \uC218\uC815 \uD3EC\uD568)\uC744 \uBC14\uB85C \uC2B9\uC778\xB7\uC2E4\uD589\uD558\uACE0, \uD134\uC774 \uB05D\uB098\uBA74 \uBC18\uC601\uD560 \uBCC0\uACBD\uC744 RisuAI \uC5D0 \uC790\uB3D9\uC73C\uB85C \uBC18\uC601\uD569\uB2C8\uB2E4. \uB2E8, \uC774\uBBF8\uC9C0 \uC0DD\uC131(Anlas \uC18C\uBAA8)\uACFC RisuAI \uCABD\uACFC \uCDA9\uB3CC\uC774 \uC788\uB294 \uBC18\uC601\uC740 \uC9C1\uC811 \uCC98\uB9AC\uD574\uC57C \uD569\uB2C8\uB2E4. \uC9C1\uC811 \uACE0\uCCD0 \uB450\uACE0 \uC544\uC9C1 \uBC18\uC601\uD558\uC9C0 \uC54A\uC740 \uBCC0\uACBD\uB3C4 \uD568\uAED8 \uBC18\uC601\uB418\uB2C8, \uC911\uC694\uD55C \uBD07\uC740 \uBA3C\uC800 \uC2A4\uB0C5\uC0F7\uC744 \uB0A8\uACA8 \uB450\uC138\uC694. \uC0C8 \uB300\uD654\uB294 \uB2E4\uC2DC Manual \uB85C \uC2DC\uC791\uD569\uB2C8\uB2E4.", "ok");
+        void this.autoRun();
+      } else {
+        this.note("Manual \uC2B9\uC778 \uBAA8\uB4DC: \uC774\uD6C4 AI \uC81C\uC548\uC740 \uC2B9\uC778 \uCE74\uB4DC\uB098 \uC0C1\uB2E8 \uC2B9\uC778 \uBC84\uD2BC\uC5D0\uC11C \uC9C1\uC811 \uC2B9\uC778\uD558\uACE0, \uBC18\uC601\uB3C4 \uC9C1\uC811 \uD569\uB2C8\uB2E4.");
+      }
+    }
+    /** Approve what waits (except image generation), then 반영 if the turn is over. */
+    async autoRun() {
+      if (this.autoRunning || this.destroyed || !this.autoOn()) return;
+      this.autoRunning = true;
+      let approved = 0;
+      try {
+        const [acts, staged] = await Promise.all([
+          state.actions().catch(() => []),
+          state.stagedEdits().catch(() => [])
+        ]);
+        for (const a of acts) {
+          if (a.kind === "studio_batch") continue;
+          try {
+            const said = await state.decideAction(a.id, true);
+            approved += 1;
+            this.note("\u26A1 \uC790\uB3D9 \uC2B9\uC778\xB7\uC2E4\uD589: " + a.summary + (said ? " \u2014 " + said : ""), "ok");
+          } catch (e) {
+            this.note("\u2716 \uC790\uB3D9 \uC2B9\uC778 \uC2E4\uD328: " + a.summary + " \u2014 " + msg9(e), "err");
+            break;
+          }
+        }
+        if (staged.length) {
+          try {
+            const r = await state.approveStaged(true);
+            approved += r.decided;
+            this.note(`\u26A1 \uD134 \uC218\uC815 \uC81C\uC548 ${r.decided}\uAC74\uC744 \uC790\uB3D9 \uC2B9\uC778\uD574 ${r.applied}\uAC74\uC744 \uC801\uC6A9\uD588\uC2B5\uB2C8\uB2E4.`, "ok");
+          } catch (e) {
+            this.note("\u2716 \uD134 \uC218\uC815 \uC790\uB3D9 \uC2B9\uC778 \uC2E4\uD328: " + msg9(e), "err");
+          }
+        }
+        if (approved) {
+          this.applyAfterTurn = true;
+          await this.hooks.onApplied();
+        }
+      } finally {
+        this.autoRunning = false;
+      }
+      if (approved) await this.refreshStaged();
+      if (this.applyAfterTurn && !this.busy) await this.autoApply();
+    }
+    /** 반영 of every scope with unapplied work and no conflict - after the turn. */
+    async autoApply() {
+      if (this.autoRunning || this.destroyed || !this.autoOn()) return;
+      this.applyAfterTurn = false;
+      this.autoRunning = true;
+      const back = state.activeChatKey;
+      try {
+        const summary = await state.dirtySummary();
+        if (!summary) return;
+        const done = [];
+        for (const d of collect(summary)) {
+          if (d.conflicts) {
+            this.note(`\u26A0 ${d.label}: RisuAI \uCABD\uACFC \uCDA9\uB3CC ${d.conflicts}\uAC74\uC774 \uC788\uC5B4 \uC790\uB3D9 \uBC18\uC601\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uC0C1\uB2E8 \uBC18\uC601\uC5D0\uC11C \uD574\uACB0\uD574 \uC8FC\uC138\uC694.`, "err");
+            continue;
+          }
+          try {
+            await applyOne(d);
+            done.push(d.label);
+          } catch (e) {
+            this.note(`\u2716 ${d.label} \uC790\uB3D9 \uBC18\uC601 \uC2E4\uD328: ${msg9(e)}`, "err");
+            break;
+          }
+        }
+        if (done.length) this.note(`\u26A1 ${done.join(", ")} \uC744(\uB97C) RisuAI \uC5D0 \uC790\uB3D9 \uBC18\uC601\uD558\uACE0 \uC800\uC7A5\uC744 \uD655\uC778\uD588\uC2B5\uB2C8\uB2E4.`, "ok");
+      } catch (e) {
+        this.note("\u2716 \uC790\uB3D9 \uBC18\uC601 \uC2E4\uD328: " + msg9(e), "err");
+      } finally {
+        this.autoRunning = false;
+        if (back && back !== state.activeChatKey && state.workspace?.chats.some((c) => c.chatKey === back)) {
+          try {
+            await state.loadTurns(back);
+          } catch {
+          }
+        }
+        state.bump();
+      }
+    }
+    async newConversation() {
+      if (this.busy) return;
+      try {
+        await state.newAgentSession();
+        this.pendingCarry = "";
+        this.carryDecided = true;
+        state.forgetCarry();
+        await this.render(state.sessionId);
+        this.hooks.notice("\uC0C8 \uB300\uD654\uB97C \uC2DC\uC791\uD588\uC2B5\uB2C8\uB2E4.", "ok");
+      } catch (e) {
+        this.hooks.notice("\uC0C8 \uB300\uD654\uB97C \uC2DC\uC791\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg9(e), "err");
+      }
+    }
+    async openHistory() {
+      const body = el("div", {}, [el("div", { class: "hint", text: "\uBD88\uB7EC\uC624\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" })]);
+      const close = popover(this.historyBtn, body);
+      try {
+        const sessions = await state.agentSessions();
+        clear(body);
+        if (!sessions.length) {
+          body.appendChild(el("div", { class: "hint", text: "\uC774\uC804 \uB300\uD654\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4." }));
+          return;
+        }
+        for (const s2 of sessions) {
+          const row = el("div", { class: "sessrow" }, [
+            el("div", { class: "grow" }, [
+              el("div", { text: s2.title }),
+              el("div", {
+                class: "hint",
+                text: `${s2.turns}\uD134` + (s2.cost != null ? ` \xB7 $${Number(s2.cost).toFixed(4)}` : "")
+              })
+            ])
+          ]);
+          row.addEventListener("click", async () => {
+            close();
+            await this.render(s2.sessionId);
+          });
+          body.appendChild(row);
+        }
+      } catch (e) {
+        clear(body);
+        body.appendChild(el("div", { class: "hint", text: msg9(e) }));
+      }
+    }
+    /** Interval id for the elapsed clock, so a teardown can stop it. */
+    timer = null;
+    clearTimer() {
+      if (this.timer !== null) {
+        clearInterval(this.timer);
+        this.timer = null;
+      }
+    }
+    addBubble(role, text3, usage, cost) {
+      const body = el("div", { class: "bubble-body" });
+      if (role === "assistant") setMarkdown(body, text3);
+      else body.textContent = text3;
+      const node = el("div", { class: `bubble ${role}` }, [body]);
+      if (role === "assistant") node.appendChild(this.costLine(usage, cost));
+      this.log.appendChild(node);
+      this.trimLog();
+      return body;
+    }
+    /** A one-line event in the conversation (an approval ran, a run was stopped). */
+    note(text3, kind = "") {
+      this.log.appendChild(el("div", { class: "bubble note" + (kind ? " " + kind : ""), text: text3 }));
+      this.trimLog();
+      this.scroll();
+    }
+    costLine(usage, cost) {
+      const bits = [];
+      if (cost !== null && cost !== void 0) {
+        bits.push("$" + Number(cost).toFixed(4));
+      } else if (usage) {
+        bits.push("\uAC00\uACA9 \uBBF8\uC124\uC815");
+      }
+      if (usage) {
+        const i = usage.input, o = usage.output, t = usage.toolCalls;
+        if (i != null || o != null) bits.push(`${fmtTok(i)}\u2191 / ${fmtTok(o)}\u2193`);
+        if (t) bits.push(`\uD234 ${t}\uD68C`);
+      }
+      return el("div", { class: "costline", text: bits.join(" \xB7 ") });
+    }
+    /** Send `text` as if the user typed it. False when a turn is running. */
+    sendText(text3) {
+      if (this.busy) return false;
+      this.input.value = text3;
+      void this.submit();
+      return true;
+    }
+    async submit() {
+      const typed = this.input.value.trim();
+      if (!typed && !this.attached.length && !this.attachedAssets.length || this.busy || this.modeButton.disabled) return;
+      const files = this.attached.slice();
+      const assets = this.attachedAssets.slice();
+      const extras = [];
+      if (files.length) {
+        extras.push("\uCCA8\uBD80\uD55C \uD30C\uC77C/\uD3F4\uB354: " + files.join(", ") + "\n(\uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 \uACBD\uB85C\uC785\uB2C8\uB2E4. \uD30C\uC77C\uC740 read_file \uB85C \uC77D\uACE0, \uD3F4\uB354\uB294 list_files \uB85C \uC548\uC744 \uBD10 \uC8FC\uC138\uC694.)");
+      }
+      if (assets.length) {
+        extras.push("\uCCA8\uBD80\uD55C \uCE74\uB4DC \uC5D0\uC14B: " + assets.join(", ") + "\n(list_assets \uB85C \uD655\uC778\uD558\uACE0 fetch_assets \uB85C scratch/ \uC5D0 \uAEBC\uB0B4 \uBD10 \uC8FC\uC138\uC694.)");
+      }
+      const prompt = extras.length ? (typed ? typed + "\n\n" : "") + extras.join("\n\n") : typed;
+      if (this.pendingCarry) {
+        try {
+          await this.carryHere();
+          this.log.querySelector(".carrybanner")?.remove();
+        } catch (e) {
+          this.hooks.notice("\uB300\uD654\uB97C \uC62E\uAE30\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg9(e), "err");
+          return;
+        }
+      }
+      this.busy = true;
+      this.modeButton.disabled = true;
+      this.input.value = "";
+      this.clearAttachments();
+      this.send.disabled = true;
+      const empty = this.log.querySelector(".empty");
+      if (empty) empty.remove();
+      this.addBubble("user", prompt);
+      const bubble = el("div", { class: "bubble assistant" });
+      this.log.appendChild(bubble);
+      let contextNotice = null;
+      let contextCount = 0;
+      const elapsed = el("span", { class: "elapsed", text: "0m 0s" });
+      const thinkingText = el("span", { class: "thinkingtext", text: "\uC0DD\uAC01\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" });
+      const abort = new AbortController();
+      this.abortCtl = abort;
+      const stopBtn = el("button", { class: "ghost tiny stopbtn", text: "\uC911\uB2E8", title: "\uC774 \uD134\uC744 \uC911\uB2E8\uD569\uB2C8\uB2E4" });
+      stopBtn.addEventListener("click", () => {
+        void state.stopAgent();
+        abort.abort();
+        stopBtn.disabled = true;
+      });
+      const thinking = el("div", { class: "thinking" }, [
+        el("span", { class: "dots" }, [el("i"), el("i"), el("i")]),
+        thinkingText,
+        elapsed,
+        stopBtn
+      ]);
+      bubble.appendChild(thinking);
+      const startedAt = Date.now();
+      const tick2 = () => {
+        const s2 = Math.floor((Date.now() - startedAt) / 1e3);
+        elapsed.textContent = `${Math.floor(s2 / 60)}m ${s2 % 60}s`;
+      };
+      this.clearTimer();
+      this.timer = setInterval(tick2, 1e3);
+      const setThinking = (on, label2) => {
+        thinking.style.display = on ? "flex" : "none";
+        if (label2) thinkingText.textContent = label2;
+      };
+      const finish = (label2) => {
+        stopBtn.style.display = "none";
+        this.clearTimer();
+        tick2();
+        elapsed.classList.add("done");
+        thinking.style.display = "flex";
+        thinkingText.textContent = label2;
+        thinking.querySelector(".dots")?.classList.add("stopped");
+      };
+      let textNode = null;
+      let textAcc = "";
+      let tracker = null;
+      const proseSegment = () => {
+        if (!textNode) {
+          textNode = el("div", { class: "bubble-body" });
+          bubble.insertBefore(textNode, thinking);
+          textAcc = "";
+          tracker = null;
+        }
+        return textNode;
+      };
+      const traceSegment = () => {
+        if (!tracker) {
+          const strip2 = el("div", { class: "trace" });
+          bubble.insertBefore(strip2, thinking);
+          tracker = new TraceTracker(strip2);
+          textNode = null;
+        }
+        return tracker;
+      };
+      this.scroll(true);
+      const shown = /* @__PURE__ */ new Set();
+      const askPermit = (p) => {
+        const card2 = el("div", { class: "permit" });
+        const decide = async (allow2, always2) => {
+          for (const b of Array.from(card2.querySelectorAll("button"))) b.disabled = true;
+          try {
+            await state.decidePermit(p.id, allow2, always2);
+            card2.classList.add(allow2 ? "allowed" : "denied");
+            card2.appendChild(el("div", { class: "hint", text: allow2 ? always2 ? "\uD5C8\uC6A9 (\uC774\uBC88 \uD134 \uB3D9\uC548 \uACC4\uC18D \uD5C8\uC6A9)" : "\uD5C8\uC6A9" : "\uAC70\uBD80" }));
+          } catch (e) {
+            card2.appendChild(el("div", { class: "notice err", text: msg9(e) }));
+          }
+        };
+        const allow = el("button", { class: "primary tiny", text: "\uD5C8\uC6A9" });
+        const deny = el("button", { class: "ghost tiny", text: "\uAC70\uBD80" });
+        const always = el("button", { class: "ghost tiny", text: "\uC774\uBC88 \uD134 \uD56D\uC0C1 \uD5C8\uC6A9", title: "\uC774 \uD134\uC774 \uB05D\uB0A0 \uB54C\uAE4C\uC9C0 \uAC19\uC740 \uC885\uB958\uC758 \uC694\uCCAD\uC744 \uBB3B\uC9C0 \uC54A\uACE0 \uD5C8\uC6A9\uD569\uB2C8\uB2E4" });
+        allow.addEventListener("click", () => void decide(true, false));
+        deny.addEventListener("click", () => void decide(false, false));
+        always.addEventListener("click", () => void decide(true, true));
+        card2.appendChild(el("div", { class: "permit-title", text: (p.kind === "studio_batch" ? "\uC774 \uC124\uC815\uC73C\uB85C \uBC30\uCE58\uB97C \uC2E4\uD589\uD560\uAE4C\uC694?" : p.kind === "pip" ? "\uD328\uD0A4\uC9C0 \uC124\uCE58 \uD5C8\uC6A9?" : "\uC178 \uBA85\uB839 \uC2E4\uD589 \uD5C8\uC6A9?") + " " + p.summary }));
+        card2.appendChild(el("pre", { class: "mono", text: p.detail }));
+        if (p.kind === "studio_batch") {
+          allow.textContent = "\uC774 \uC124\uC815\uC73C\uB85C \uC2E4\uD589";
+          deny.textContent = "\uCDE8\uC18C";
+        }
+        card2.appendChild(el("div", { class: "row" }, p.kind === "studio_batch" ? [allow, deny] : [allow, deny, always]));
+        bubble.insertBefore(card2, thinking);
+        textNode = null;
+        tracker = null;
+        this.scroll();
+      };
+      const stopPermitPoll = pollWhileVisible(() => {
+        void (async () => {
+          try {
+            for (const p of await state.permits()) {
+              if (shown.has(p.id)) continue;
+              shown.add(p.id);
+              askPermit(p);
+            }
+          } catch {
+          }
+        })();
+      }, 1500);
+      let textTimer = null;
+      let textTarget = null;
+      const segmentText = /* @__PURE__ */ new WeakMap();
+      const flushText = () => {
+        if (textTimer !== null) {
+          clearTimeout(textTimer);
+          textTimer = null;
+        }
+        if (textTarget) {
+          setMarkdown(textTarget, segmentText.get(textTarget) ?? "");
+          this.scroll();
+        }
+      };
+      const scheduleText = (node) => {
+        if (textTarget !== node) {
+          flushText();
+          textTarget = node;
+        }
+        if (textTimer === null) textTimer = setTimeout(flushText, 120);
+      };
+      let proposingTool = false;
+      let quietTimer = null;
+      const quiet = () => {
+        if (quietTimer !== null) {
+          clearTimeout(quietTimer);
+          quietTimer = null;
+        }
+      };
+      try {
+        for await (const ev of state.agentChat(prompt, abort.signal)) {
+          if (this.destroyed) break;
+          const e = ev;
+          if (e.type === "ping") continue;
+          quiet();
+          if (e.type !== "text") flushText();
+          switch (e.type) {
+            case "plan": {
+              this.setPlan(e.plan);
+              break;
+            }
+            case "card-writeback": {
+              const status = el("div", { class: "notice", text: "\uC694\uCCAD\uD558\uC2E0 \uBCC0\uACBD\uC744 RisuAI\uC5D0 \uC800\uC7A5\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" });
+              bubble.insertBefore(status, thinking);
+              void state.requestedCardWriteback(String(e.id || ""), String(e.charKey || ""), String(e.chatKey || "")).then((detail) => {
+                status.className = "notice ok";
+                status.textContent = detail;
+              }).catch((error) => {
+                status.className = "notice err";
+                status.textContent = String(error);
+              });
+              break;
+            }
+            case "host-run": {
+              const status = el("div", { class: "notice", text: "\uC694\uCCAD\uD558\uC2E0 \uC791\uC5C5\uC744 RisuAI\uC5D0\uC11C \uC2E4\uD589\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" });
+              bubble.insertBefore(status, thinking);
+              void state.requestedHostAction(String(e.id || ""), String(e.chatKey || "")).then((detail) => {
+                status.className = "notice ok";
+                status.textContent = detail;
+              }).catch((error) => {
+                status.className = "notice err";
+                status.textContent = String(error);
+              });
+              break;
+            }
+            case "context": {
+              if (!contextNotice) {
+                contextNotice = el("div", { class: "hint context-notice" });
+                bubble.insertBefore(contextNotice, thinking);
+              }
+              if (e.method === "preserved") {
+                contextNotice.textContent = e.summaryFailed ? "\uC694\uC57D \uBBF8\uC644\uB8CC \xB7 \uAE30\uC874 \uB9E5\uB77D \uBCF4\uC874" : "\uAE30\uC874 \uB9E5\uB77D \uBCF4\uC874";
+              } else {
+                contextCount += 1;
+                const size = e.beforeTokens != null && e.afterTokens != null ? `${Number(e.beforeTokens).toLocaleString()} \u2192 ${Number(e.afterTokens).toLocaleString()}\uD1A0\uD070 (\uCD94\uC815)` : `${Number(e.beforeChars).toLocaleString()} \u2192 ${Number(e.afterChars).toLocaleString()}\uC790`;
+                contextNotice.textContent = `\uB9E5\uB77D \uC555\uCD95 ${contextCount}\uD68C \xB7 ${size}`;
+              }
+              this.scroll();
+              break;
+            }
+            case "job": {
+              state.touchFiles();
+              break;
+            }
+            case "text": {
+              const node = proseSegment();
+              textAcc += String(e.text ?? "");
+              segmentText.set(node, textAcc);
+              setThinking(false);
+              scheduleText(node);
+              quietTimer = setTimeout(() => {
+                quietTimer = null;
+                setThinking(true, "\uB2E4\uC74C \uB2E8\uACC4\uB97C \uC900\uBE44\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026");
+              }, 2500);
+              break;
+            }
+            case "wait": {
+              const n = Number(e.attempt ?? 0), of = Number(e.tries ?? 0), s2 = Number(e.seconds ?? 0);
+              setThinking(true, `\uBAA8\uB378 \uC11C\uBC84\uAC00 \uBD90\uBE55\uB2C8\uB2E4(429) \xB7 \uC57D ${s2}\uCD08 \uB4A4 \uB2E4\uC2DC \uBCF4\uB0C5\uB2C8\uB2E4 (${n}/${of})`);
+              quietTimer = setTimeout(() => {
+                quietTimer = null;
+                setThinking(true, `\uB2E4\uC2DC \uBCF4\uB0C8\uC2B5\uB2C8\uB2E4 (${n}/${of}) \xB7 \uC751\uB2F5\uC744 \uAE30\uB2E4\uB9AC\uB294 \uC911\uC785\uB2C8\uB2E4\u2026`);
+              }, Math.max(1, s2) * 1e3);
+              this.scroll();
+              break;
+            }
+            case "toolDraft": {
+              const name = String(e.name ?? "");
+              const chars = Number(e.chars ?? 0);
+              const label2 = PROPOSING_TOOL.test(name) ? "\uC81C\uC548 \uC791\uC131 \uC911" : `${TOOL_GLYPH[name]?.[1] ?? (name || "\uB3C4\uAD6C \uD638\uCD9C")} \uC900\uBE44 \uC911`;
+              setThinking(true, `${label2}\u2026 ${chars.toLocaleString()}\uC790`);
+              this.scroll();
+              break;
+            }
+            case "tool": {
+              const name = String(e.name ?? "?");
+              const detail = name === "load_skill" ? skillArg(e.args) : "";
+              if (PROPOSING_TOOL.test(name)) proposingTool = true;
+              traceSegment().push(name, detail);
+              setThinking(true, (TOOL_GLYPH[name]?.[1] ?? name) + (detail ? `: ${detail}` : "") + " \uC911\uC785\uB2C8\uB2E4\u2026");
+              this.scroll();
+              break;
+            }
+            case "toolResult": {
+              if (proposingTool) {
+                proposingTool = false;
+                void this.refreshStaged();
+              }
+              break;
+            }
+            case "artifact": {
+              const spec3 = {
+                path: String(e.path ?? ""),
+                title: String(e.title ?? ""),
+                kind: e.kind
+              };
+              if (!spec3.path) break;
+              showArtifact(spec3);
+              const chip = el("button", { class: "outline artifactchip", title: "\uC911\uC559 \uD328\uB110\uC5D0 \uB2E4\uC2DC \uC5FD\uB2C8\uB2E4" }, [
+                el("span", { class: "glyph", text: "\u{1F4CA}" }),
+                el("span", { class: "grow", text: `${spec3.title || spec3.path} \u2014 \uC911\uC559 \uD328\uB110\uC5D0 \uD45C\uC2DC\uD588\uC2B5\uB2C8\uB2E4` })
+              ]);
+              chip.addEventListener("click", () => showArtifact(spec3, { flipMobile: true }));
+              this.log.appendChild(chip);
+              this.scroll();
+              break;
+            }
+            case "images": {
+              const paths = Array.isArray(e.paths) ? e.paths.filter(Boolean) : [];
+              if (!paths.length) break;
+              evictBlob(paths);
+              state.touchFiles(paths);
+              const strip2 = el("div", { class: "imgstrip" });
+              for (const p of paths.slice(0, 8)) {
+                const name = p.slice(p.lastIndexOf("/") + 1);
+                const thumb = workspaceImage(p, name, { thumb: true });
+                thumb.style.cursor = "pointer";
+                thumb.addEventListener("click", () => showArtifact({ path: p, title: name, kind: "image" }, { flipMobile: true }));
+                strip2.appendChild(thumb);
+              }
+              const folder = String(e.folder || "") || paths[0].slice(0, paths[0].lastIndexOf("/"));
+              const inspect = el("button", {
+                class: "ghost tiny",
+                text: paths.length > 8 ? `\uC678 ${paths.length - 8}\uC7A5 \xB7 \uAC80\uC218` : "\uAC80\uC218",
+                title: "\uC5D0\uC14B \uC2A4\uD29C\uB514\uC624 \uAC80\uC218 \uD0ED\uC5D0\uC11C \uC774 \uD3F4\uB354\uB97C \uC5FD\uB2C8\uB2E4"
+              });
+              inspect.addEventListener("click", () => state.requestOpenStudio(folder, "group", paths));
+              strip2.appendChild(inspect);
+              if (e.label) strip2.appendChild(el("div", { class: "hint", text: String(e.label) }));
+              bubble.insertBefore(strip2, thinking);
+              this.scroll();
+              break;
+            }
+            case "viewed": {
+              const paths = Array.isArray(e.paths) ? e.paths.filter(Boolean) : [];
+              if (!paths.length) break;
+              const strip2 = el("div", { class: "imgstrip viewed" });
+              for (const p of paths.slice(0, 8)) {
+                const name = p.slice(p.lastIndexOf("/") + 1);
+                const thumb = workspaceImage(p, name, { thumb: true });
+                thumb.style.cursor = "pointer";
+                thumb.addEventListener("click", () => showArtifact({ path: p, title: name, kind: "image" }, { flipMobile: true }));
+                strip2.appendChild(thumb);
+              }
+              strip2.appendChild(el("div", { class: "hint", text: `\u{1F441} ${String(e.label || "\uBCF4\uAE30")}` + (paths.length > 8 ? ` \xB7 \uC678 ${paths.length - 8}\uC7A5` : "") + (e.mode ? ` \xB7 ${String(e.mode)}` : "") }));
+              bubble.insertBefore(strip2, thinking);
+              this.scroll();
+              break;
+            }
+            case "suggestions": {
+              state.touchFiles([]);
+              const folder = String(e.folder || "");
+              const chip = el("button", { class: "outline", title: "\uAC80\uC218 \uD0ED\uC5D0\uC11C \uC81C\uC548\uC744 \uD655\uC778\uD558\uACE0 \uC801\uC6A9\uD569\uB2C8\uB2E4" }, [
+                el("span", { class: "glyph", text: "\u{1F3F7}" }),
+                el("span", { class: "grow", text: `\uAC80\uC218 \uC81C\uC548 ${Number(e.count) || 0}\uAC74 (\uCC44\uD0DD ${Number(e.use) || 0} \xB7 \uBC84\uB9BC ${Number(e.delete) || 0} \xB7 \uC218\uC815 ${Number(e.inpaint) || 0}) \u2014 \uAC80\uC218 \uC5F4\uAE30 \u2192` })
+              ]);
+              chip.addEventListener("click", () => state.requestOpenStudio(folder, "all"));
+              this.log.appendChild(chip);
+              this.scroll();
+              break;
+            }
+            case "open": {
+              if (e.screen === "inspect" && e.folder) state.requestOpenStudio(String(e.folder));
+              break;
+            }
+            case "done": {
+              state.rememberCarry();
+              setThinking(true, "\uC81C\uC548\xB7\uBCC0\uACBD \uCE74\uB4DC\uB97C \uC815\uB9AC\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026");
+              await this.refreshStaged();
+              state.touchFiles();
+              finish("\uC644\uB8CC");
+              bubble.appendChild(this.costLine(
+                e.usage,
+                e.cost ?? null
+              ));
+              if (/(할까요|진행|괜찮|해도 될|원하시|할지|고를까요|어떻게)[^\n?]{0,40}\?\s*$/.test(textAcc.trim())) {
+                const yes = el("button", { class: "primary tiny", text: "\uB124, \uC9C4\uD589\uD574 \uC8FC\uC138\uC694" });
+                const no = el("button", { class: "ghost tiny", text: "\uC544\uB2C8\uC694" });
+                const row = el("div", { class: "row quickreply" }, [yes, no]);
+                yes.addEventListener("click", () => {
+                  row.remove();
+                  this.sendText("\uB124, \uADF8\uB300\uB85C \uC9C4\uD589\uD574 \uC8FC\uC138\uC694.");
+                });
+                no.addEventListener("click", () => {
+                  row.remove();
+                  this.input.value = "\uC544\uB2C8\uC694, ";
+                  this.input.focus();
+                });
+                bubble.appendChild(row);
+              }
+              const more = el("button", { class: "ghost tiny continuebtn", text: "\uACC4\uC18D \uC774\uC5B4\uC11C", title: "\uBC29\uAE08 \uD134\uC5D0\uC11C \uB05D\uB0B4\uC9C0 \uBABB\uD55C \uC791\uC5C5\uC744 \uC774\uC5B4\uAC11\uB2C8\uB2E4" });
+              more.addEventListener("click", () => {
+                more.remove();
+                this.input.value = "\uC774\uC5B4\uC11C \uC9C4\uD589\uD574 \uC8FC\uC138\uC694: \uB0B4 \uB9C8\uC9C0\uB9C9 \uBA54\uC2DC\uC9C0(\uC9C1\uC804 \uC694\uCCAD)\uC5D0\uC11C \uB05D\uB0B4\uC9C0 \uBABB\uD55C \uC791\uC5C5\uB9CC \uB9C8\uC800 \uD574 \uC8FC\uC138\uC694. \uADF8 \uC804\uC5D0 \uC774\uBBF8 \uB05D\uB09C \uC694\uCCAD\uC740 \uB2E4\uC2DC \uD558\uC9C0 \uB9C8\uC138\uC694.";
+                void this.submit();
+              });
+              bubble.appendChild(el("div", { class: "row", style: { marginTop: "4px" } }, [more]));
+              if (typeof e.total === "number") {
+                this.status.textContent = `\uC774 \uB300\uD654 \uB204\uC801 $${e.total.toFixed(4)}`;
+              }
+              break;
+            }
+            case "error":
+              finish("\uC911\uB2E8\uB428");
+              bubble.appendChild(
+                el("div", { class: "notice err", text: String(e.error ?? "\uC54C \uC218 \uC5C6\uB294 \uC624\uB958\uAC00 \uBC1C\uC0DD\uD588\uC2B5\uB2C8\uB2E4") })
+              );
+              void clientLog("error", "agent stream error", { error: e.error });
+              break;
+          }
+        }
+      } catch (e) {
+        finish("\uC911\uB2E8\uB428");
+        bubble.appendChild(el("div", { class: "notice err", text: msg9(e) }));
+        if (!abort.signal.aborted) {
+          bubble.appendChild(el("div", { class: "hint", text: "\uC5F0\uACB0\uC774 \uB04A\uACBC\uC2B5\uB2C8\uB2E4. \uBC31\uC5D4\uB4DC\uC5D0\uC11C\uB294 \uC774 \uC694\uCCAD\uC774 \uACC4\uC18D \uC9C4\uD589 \uC911\uC77C \uC218 \uC788\uC2B5\uB2C8\uB2E4 \u2014 \uB2E4\uC74C \uBA54\uC2DC\uC9C0\uB97C \uBCF4\uB0B4\uBA74 \uADF8 \uD134\uC744 \uBA48\uCD94\uACE0, \uB04A\uAE34 \uC694\uCCAD\uAE4C\uC9C0 \uB300\uD654\uC5D0 \uB0A8\uAE34 \uCC44 \uC774\uC5B4\uAC11\uB2C8\uB2E4." }));
+        }
+        void clientLog("error", "agent chat failed", { error: String(e) });
+      } finally {
+        quiet();
+        flushText();
+        stopPermitPoll();
+        this.abortCtl = null;
+        if (this.timer !== null) finish("\uC885\uB8CC");
+        this.busy = false;
+        this.modeButton.disabled = false;
+        if (this.applyAfterTurn && this.autoOn()) void this.autoApply();
+        void this.refreshCopilot(true);
+        if (!this.destroyed && state.sessionId) void state.workPlan().then((p) => this.setPlan(p)).catch(() => {
+        });
+        this.send.disabled = false;
+        this.scroll();
+      }
+    }
+    /** The turn in flight, so a teardown can stop it. */
+    abortCtl = null;
+    /** Take the panel down for good: the running turn, its clock, its DOM. */
+    destroy() {
+      this.destroyed = true;
+      try {
+        this.abortCtl?.abort();
+      } catch {
+      }
+      this.clearTimer();
+      this.root.remove();
+    }
+    /** How many entries the log keeps on screen: the panel lives as long as
+     * the page, and a long afternoon of tool cards and thumbnails is what a
+     * phone runs out of memory on (§1-55). */
+    static maxLog() {
+      return smallScreen() ? 60 : 300;
+    }
+    /** Fold the oldest entries once the log is past its cap. */
+    trimLog() {
+      const max = _AgentPanel.maxLog();
+      let extra = this.log.childElementCount - max;
+      if (extra <= 0) return;
+      let fold2 = this.log.querySelector(":scope > .foldnote");
+      let n = fold2 ? Number(fold2.dataset.n || 0) : 0;
+      while (extra-- > 0) {
+        const first = fold2 ? fold2.nextElementSibling : this.log.firstElementChild;
+        if (!first) break;
+        first.remove();
+        n += 1;
+      }
+      if (!fold2) {
+        fold2 = el("div", { class: "bubble note foldnote" });
+        this.log.insertBefore(fold2, this.log.firstChild);
+      }
+      fold2.dataset.n = String(n);
+      fold2.textContent = `\uC774\uC804 \uD56D\uBAA9 ${n}\uAC1C\uB97C \uC811\uC5C8\uC2B5\uB2C8\uB2E4 (\uBA54\uBAA8\uB9AC) \u2014 \uB300\uD654 \uBAA9\uB85D\uC5D0\uC11C \uC5F4\uBA74 \uB2E4\uC2DC \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4`;
+    }
+    /** Re-read the proposal queues (an MCP client added to them). */
+    refreshPending() {
+      void this.refreshStaged();
+    }
+    async refreshStaged() {
+      if (this.destroyed) return;
+      const sGen = ++this.stagedGen;
+      const aGen = ++this.actionsGen;
+      const [, staged, acts] = await Promise.all([
+        Promise.all([state.refreshChanges(), state.refreshBotChanges()]),
+        state.stagedEdits().catch(() => null),
+        state.actions().catch(() => null)
+      ]);
+      try {
+        if (staged && sGen === this.stagedGen) this.setStaged(staged);
+        if (acts && aGen === this.actionsGen) this.setActions(acts);
+        await this.refreshOutputs();
+      } catch {
+      }
+    }
+    setStaged(items5) {
+      if (this.destroyed) return;
+      clear(this.stagedBox);
+      this.hooks.onStagedChanged(items5);
+      if (!items5.length) return;
+      const label2 = (op) => op === "edit" ? "\uC218\uC815" : op === "delete" ? "\uC0AD\uC81C" : "\uC0BD\uC785";
+      const byOp = items5.reduce((a, i) => {
+        a[i.op] = (a[i.op] ?? 0) + 1;
+        return a;
+      }, {});
+      const summary = Object.entries(byOp).map(([op, n]) => `${label2(op)} ${n}`).join(" \xB7 ");
+      const approve = el("button", { class: "primary", text: "\uC804\uCCB4 \uC2B9\uC778\uD558\uACE0 \uC801\uC6A9" });
+      approve.addEventListener("click", async () => {
+        approve.disabled = true;
+        const was = approve.textContent;
+        approve.textContent = "\uC801\uC6A9 \uC911\u2026";
+        try {
+          const r = await state.approveStaged(true);
+          const said = `\uC81C\uC548 ${r.decided}\uAC74\uC744 \uC2B9\uC778\uD574 ${r.applied}\uAC74\uC744 \uC801\uC6A9\uD588\uC2B5\uB2C8\uB2E4.`;
+          this.hooks.notice(said, "ok");
+          this.note("\u2714 " + said, "ok");
+          await this.refreshStaged();
+          await this.hooks.onApplied();
+        } catch (e) {
+          this.hooks.notice("\uC801\uC6A9\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg9(e), "err");
+          this.note("\u2716 \uC801\uC6A9 \uC2E4\uD328: " + msg9(e), "err");
+        } finally {
+          approve.disabled = false;
+          approve.textContent = was;
+        }
+      });
+      const reject = el("button", { class: "ghost", text: "\uC804\uCCB4 \uAC70\uBD80" });
+      reject.addEventListener("click", async () => {
+        reject.disabled = true;
+        try {
+          await state.approveStaged(false);
+          this.hooks.notice("\uC81C\uC548\uC744 \uAC70\uBD80\uD588\uC2B5\uB2C8\uB2E4.", "ok");
+          await this.refreshStaged();
+        } catch (e) {
+          this.hooks.notice("\uAC70\uBD80\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg9(e), "err");
+        } finally {
+          reject.disabled = false;
+        }
+      });
+      const stagedCard = this.foldCard("staged", `\uC2B9\uC778 \uB300\uAE30 ${items5.length}\uAC74`, [
+        el("div", { class: "hint", text: summary + " \u2014 \uC67C\uCABD \uD328\uB110\uC5D0 \uBBF8\uB9AC\uBCF4\uAE30\uB85C \uD45C\uC2DC\uD588\uC2B5\uB2C8\uB2E4." }),
+        ...items5.slice(0, 8).map((i) => el("div", { class: "stagedrow" }, [
+          el("span", { class: "badge warn", text: label2(i.op) }),
+          el("span", { class: "grow hint", text: `#${i.seq ?? "?"} ${i.reason || ""}` })
+        ])),
+        items5.length > 8 ? el("div", { class: "hint", text: `\uADF8 \uC678 ${items5.length - 8}\uAC74` }) : null,
+        el("div", { class: "row", style: { marginTop: "8px" } }, [approve, reject])
+      ], items5.map((i) => i.id).join(","));
+      if (stagedCard) this.stagedBox.appendChild(stagedCard);
+      if (this.autoOn()) void this.autoRun();
+    }
+    /**
+     * The two proposal cards share one tray between the log and the input, and
+     * the tray - not the log - is what scrolls when they are long.
+     *
+     * Each card used to take up to 42% on its own and refuse to shrink, so two
+     * open cards plus the plan and the input left the log 0px tall and pushed
+     * the input below the screen: on an iPad in landscape (cards arrive open
+     * there) the conversation vanished the moment a proposal came in. The grip
+     * above the tray drags its height and a tap on it folds or opens every card.
+     */
+    proposalTray() {
+      const tray = el("div", { class: "agenttray" }, [this.stagedBox, this.actionBox]);
+      const grip = el("div", {
+        class: "traygrip",
+        role: "separator",
+        title: "\uB04C\uC5B4\uC11C \uC81C\uC548 \uC601\uC5ED \uD06C\uAE30 \uC870\uC808 \xB7 \uD0ED\uD558\uBA74 \uBAA8\uB450 \uC811\uAE30/\uD3BC\uCE58\uAE30"
+      });
+      const KEY = "hina.trayMax";
+      const apply = (px) => {
+        tray.style.maxHeight = px ? `${px}px` : "";
+      };
+      try {
+        const v = Number(localStorage.getItem(KEY));
+        if (v > 0) apply(v);
+      } catch {
+      }
+      let startY = 0;
+      let startH = 0;
+      let moved = false;
+      grip.addEventListener("pointerdown", (e) => {
+        const ev = e;
+        startY = ev.clientY;
+        startH = tray.getBoundingClientRect().height;
+        moved = false;
+        grip.setPointerCapture(ev.pointerId);
+        grip.classList.add("dragging");
+      });
+      grip.addEventListener("pointermove", (e) => {
+        const ev = e;
+        if (!grip.hasPointerCapture(ev.pointerId)) return;
+        const dy = startY - ev.clientY;
+        if (!moved && Math.abs(dy) < 6) return;
+        moved = true;
+        const max = Math.max(60, this.root.clientHeight * 0.8);
+        apply(Math.round(Math.min(max, Math.max(40, startH + dy))));
+      });
+      const end = (e) => {
+        const ev = e;
+        if (!grip.hasPointerCapture(ev.pointerId)) return;
+        grip.releasePointerCapture(ev.pointerId);
+        grip.classList.remove("dragging");
+        if (moved) {
+          try {
+            localStorage.setItem(KEY, String(parseInt(tray.style.maxHeight, 10) || 0));
+          } catch {
+          }
+          return;
+        }
+        if (ev.type === "pointercancel") return;
+        const cards = Array.from(tray.querySelectorAll("details.proposal-fold"));
+        const open4 = !cards.some((c) => c.open);
+        for (const c of cards) c.open = open4;
+      };
+      grip.addEventListener("pointerup", end);
+      grip.addEventListener("pointercancel", end);
+      grip.addEventListener("dblclick", () => {
+        apply(null);
+        try {
+          localStorage.removeItem(KEY);
+        } catch {
+        }
+      });
+      return [grip, tray];
+    }
+    /**
+     * One tray card. `sig` names what it holds (the queue's ids): ✕ hides the
+     * card until that changes (§1-100). Cards that stayed - a queue the user
+     * meant to decide later, a result they had read - took a slice of the
+     * conversation each and left it narrower and narrower; the title row's
+     * 승인 still counts what is hidden, so nothing is lost by closing one.
+     */
+    foldCard(key, title, children, sig = "") {
+      if (sig && this.dismissed[key] === sig) return null;
+      const card2 = el("details", { class: "card staged proposal-fold" });
+      card2.open = this.folds[key] ?? !smallScreen();
+      const close = el("button", { class: "ghost tiny trayclose", text: "\u2715", title: "\uC774 \uCE74\uB4DC \uB2EB\uAE30 \u2014 \uC0C1\uB2E8 \uC2B9\uC778 \uBC84\uD2BC\uC5D0\uC11C \uACC4\uC18D \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4" });
+      close.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (sig) this.dismissed[key] = sig;
+        card2.remove();
+      });
+      card2.appendChild(el("summary", {}, [el("span", { class: "grow", text: title + " \xB7 \uD3BC\uCE58\uAE30/\uC811\uAE30" }), close]));
+      card2.appendChild(el("div", { class: "proposal-body" }, children));
+      card2.addEventListener("toggle", () => {
+        this.folds[key] = card2.open;
+      });
+      return card2;
+    }
+    /** Tray cards closed with ✕, by the queue they showed. */
+    dismissed = {};
+    setPlan(plan) {
+      if (this.destroyed) return;
+      this.syncAuto();
+      this.modeButton.textContent = plan.mode === "plan" ? "\uACC4\uD68D \uBAA8\uB4DC" : "\uC2E4\uD589 \uBAA8\uB4DC";
+      clear(this.planBox);
+      if (!plan.document && !plan.tasks.length && plan.mode !== "plan") return;
+      const done = plan.tasks.filter((t) => t.status === "completed").length;
+      const current3 = plan.tasks.find((t) => t.status === "in_progress");
+      const panel2 = el("details");
+      panel2.open = this.planOpen;
+      panel2.addEventListener("toggle", () => {
+        this.planOpen = panel2.open;
+      });
+      panel2.appendChild(el("summary", { text: `\uACC4\uD68D \xB7 Todo ${done}/${plan.tasks.length}` + (current3 ? ` \xB7 ${current3.title}` : "") }));
+      const body = el("div", { class: "plan-body" });
+      body.appendChild(el("div", { class: "hint", text: plan.mode === "plan" ? "\uC870\uC0AC\uC640 \uACC4\uD68D \uC791\uC131\uB9CC \uC9C4\uD589\uD569\uB2C8\uB2E4. \uAC80\uD1A0 \uD6C4 \uC2E4\uD589 \uBAA8\uB4DC\uB85C \uC804\uD658\uD558\uC138\uC694." : "\uACC4\uD68D\uC744 \uCC38\uC870\uD574 \uD558\uB098\uC529 \uC9C4\uD589\uD569\uB2C8\uB2E4. \uAC1C\uBCC4 \uBCC0\uACBD \uC81C\uC548\uC740 \uBCC4\uB3C4 \uC2B9\uC778\uC774 \uD544\uC694\uD569\uB2C8\uB2E4." }));
+      if (plan.document) body.appendChild(renderMarkdown(plan.document));
+      const labels = { pending: "\uB300\uAE30", in_progress: "\uC9C4\uD589 \uC911", blocked: "\uCC28\uB2E8", completed: "\uC644\uB8CC" };
+      for (const task of plan.tasks) body.appendChild(el("div", { class: "plan-task" }, [
+        el("span", { class: "badge", text: labels[task.status] }),
+        el("span", { text: task.title }),
+        task.evidence ? el("div", { class: "hint", text: task.evidence }) : null
+      ]));
+      panel2.appendChild(body);
+      this.planBox.appendChild(panel2);
+    }
+    async switchMode() {
+      if (this.busy || this.modeButton.disabled) return;
+      this.modeButton.disabled = true;
+      const sendDisabled = this.send.disabled;
+      this.send.disabled = true;
+      try {
+        const latest = await state.workPlan();
+        if (this.destroyed) return;
+        this.setPlan(await state.workPlan(latest.mode === "plan" ? "execute" : "plan", latest.revision));
+      } catch (e) {
+        this.hooks.notice(msg9(e), "err");
+      } finally {
+        this.modeButton.disabled = false;
+        this.send.disabled = sendDisabled;
+      }
+    }
+    /**
+     * Follow the bottom only while the reader is there. Every stream event used
+     * to jump to the end, so scrolling up to read during a long turn was undone
+     * a moment later; `force` is for a new turn and a freshly loaded log.
+     */
+    scroll(force = false) {
+      if (force) this.pinned = true;
+      if (!this.pinned) return;
+      this.log.scrollTop = this.log.scrollHeight;
+    }
+    /** The reader is at (or near) the bottom of the log. */
+    pinned = true;
+  };
+  var TraceTracker = class {
+    constructor(mount2) {
+      this.mount = mount2;
+    }
+    lastName = "";
+    count = 0;
+    chip = null;
+    push(name, detail = "") {
+      if (name === this.lastName && this.chip && !detail) {
+        this.count += 1;
+        const x = this.chip.querySelector(".tx");
+        if (x) x.textContent = `\xD7${this.count}`;
+        else this.chip.appendChild(el("span", { class: "tx", text: `\xD7${this.count}` }));
+        return;
+      }
+      const [glyph, label2] = TOOL_GLYPH[name] ?? ["\u{1F527}", name];
+      this.chip = el("span", { class: "tchip" + (detail ? " skill" : ""), title: name + (detail ? ` ${detail}` : "") }, [
+        el("span", { text: glyph }),
+        el("span", { text: detail ? `${label2}: ${detail}` : label2 })
+      ]);
+      this.mount.appendChild(this.chip);
+      this.lastName = name;
+      this.count = 1;
+    }
+  };
+  function skillArg(args) {
+    if (!args) return "";
+    try {
+      const v = typeof args === "string" ? JSON.parse(args) : args;
+      const name = v?.name;
+      return typeof name === "string" ? name.slice(0, 40) : "";
+    } catch {
+      const m = /"name"\s*:\s*"([^"]{1,40})/.exec(String(args));
+      return m ? m[1] : "";
+    }
+  }
+  function setMarkdown(node, text3) {
+    clear(node);
+    node.appendChild(renderMarkdown(text3, { image: (p, a) => workspaceImage(p, a, { thumb: true }) }));
+  }
+  function fmtSize3(n) {
+    if (!n) return "0B";
+    if (n < 1024) return `${n}B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)}KB`;
+    return `${(n / 1024 / 1024).toFixed(1)}MB`;
+  }
+  function msg9(e) {
     return e instanceof Error ? e.message : String(e);
   }
-  var POLL_MS2 = 8e3;
+  function fmtTok(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return "?";
+    return n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n);
+  }
+
+  // src/ui/agentpane.ts
+  init_state();
+  var panel = null;
+  var panelContext = "";
+  var hooks = {
+    onStagedChanged: () => {
+    },
+    onApplied: () => {
+    },
+    notice: () => {
+    }
+  };
+  function agentPanel() {
+    syncAgentContext();
+    if (!panel) {
+      panel = new AgentPanel({
+        onStagedChanged: (s2) => hooks.onStagedChanged(s2),
+        onApplied: () => hooks.onApplied(),
+        notice: (t, k) => hooks.notice(t, k)
+      });
+      const p = panel;
+      setAutoToggle({ isOn: () => p.autoOn(), toggle: () => p.toggleAuto() });
+    }
+    return panel;
+  }
+  function bindAgent(next) {
+    hooks = { ...hooks, ...next };
+  }
+  state.onChange(() => {
+    syncAgentContext();
+    const text3 = state.promptRequest;
+    if (!text3) return;
+    state.promptRequest = null;
+    if (!agentPanel().sendText(text3)) toastBusy();
+  });
+  mcp.onPendingChanged = () => {
+    panel?.refreshPending();
+    state.bump();
+  };
+  addOnDecided(() => panel?.refreshPending());
+  function toastBusy() {
+    let wrap = document.querySelector(".toastwrap");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "toastwrap";
+      document.body.appendChild(wrap);
+    }
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.textContent = "\uD788\uB098\uAC00 \uC544\uC9C1 \uC791\uC5C5 \uC911\uC785\uB2C8\uB2E4 - \uB05D\uB098\uBA74 \uB2E4\uC2DC \uB20C\uB7EC \uC8FC\uC138\uC694.";
+    wrap.appendChild(t);
+    setTimeout(() => t.remove(), 2500);
+  }
+  function mountAgent(into) {
+    const p = agentPanel();
+    if (p.root.parentElement !== into) {
+      const log = p.root.querySelector(".agentlog");
+      const top = log?.scrollTop ?? 0;
+      const atBottom = !!log && log.scrollHeight - log.scrollTop - log.clientHeight < 4;
+      into.appendChild(p.root);
+      if (log) {
+        const restore = () => {
+          log.scrollTop = atBottom ? log.scrollHeight : top;
+        };
+        restore();
+        requestAnimationFrame(restore);
+      }
+    }
+    p.syncPlaceholder();
+    void p.load();
+  }
+  function syncAgentContext() {
+    const key = JSON.stringify([state.contextRevision, state.activeCharKey, state.agentChatKey]);
+    if (key === panelContext) return;
+    panelContext = key;
+    resetAgentPane();
+    state.sessionId = "";
+  }
+  function resetAgentPane() {
+    panel?.destroy();
+    panel = null;
+  }
+
+  // src/ui/debugpanel.ts
+  init_dom();
+  init_state();
+  init_transport();
+  init_host();
+
+  // src/ui/mem.ts
+  init_blobimg();
+  init_dom();
+  function memSnapshot() {
+    const b = blobStats();
+    const perf = performance.memory;
+    let visibility = "?";
+    try {
+      visibility = document.visibilityState;
+    } catch {
+    }
+    return {
+      blobCount: b.count,
+      blobMB: Math.round(b.bytes / 1048576 * 10) / 10,
+      blobCapMB: Math.round(b.byteCap / 1048576),
+      inflight: b.inflight,
+      deferredRevokes: b.deferredRevokes,
+      images: document.images?.length ?? 0,
+      nodes: document.getElementsByTagName("*").length,
+      agentLog: document.querySelector(".agentlog")?.childElementCount ?? 0,
+      polls: activePolls(),
+      heapMB: perf ? Math.round(perf.usedJSHeapSize / 1048576) : null,
+      visibility
+    };
+  }
+
+  // src/ui/bugreport.ts
+  init_dom();
+  init_state();
+  init_transport();
+  init_host();
+  var recent = [];
+  var KEEP = 12;
+  function recordClientError(text3) {
+    const t = String(text3 || "").replace(/\s+/g, " ").trim().slice(0, 300);
+    if (!t) return;
+    const last = recent[recent.length - 1];
+    if (last && last.text === t) {
+      last.at = Date.now();
+      return;
+    }
+    recent.push({ at: Date.now(), text: t });
+    if (recent.length > KEEP) recent.shift();
+  }
+  var BUG_ICON = svg('<path d="M8 2l1.9 1.9M16 2l-1.9 1.9"/><path d="M9 7.1V6a3 3 0 0 1 6 0v1.1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z"/><path d="M12 20v-9M6 13H2M22 13h-4M6.5 17.5 3 20M17.5 17.5 21 20M6.5 9 3 7M17.5 9 21 7"/>', 17);
+  function bugReportButton() {
+    const b = el("button", {
+      // hdrbug: the first title-row button to go on a phone (styles.ts); the
+      // red notices and ⚙ 정보 still reach the report there.
+      class: "iconbtn hdrbug",
+      html: BUG_ICON,
+      title: "\uC624\uB958 \uC81C\uBCF4 \u2014 \uC624\uB958\uAC00 \uB0AC\uAC70\uB098 \uC774\uC0C1\uD558\uBA74 \uB20C\uB7EC \uC8FC\uC138\uC694. \uC81C\uC791\uC790\uC5D0\uAC8C \uBCF4\uB0BC \uB0B4\uC6A9\uC744 \uB9CC\uB4E4\uC5B4 \uC90D\uB2C8\uB2E4"
+    });
+    b.addEventListener("click", () => openBugReport());
+    return b;
+  }
+  function watchErrorNotices(root2 = document.body) {
+    if (typeof MutationObserver === "undefined") return;
+    const attach = (n) => {
+      if (n.closest(".bugreport") || n.querySelector(".bugbtn")) return;
+      const text3 = (n.textContent || "").trim();
+      if (!text3) return;
+      recordClientError(text3);
+      const b = el("button", { class: "ghost tiny bugbtn", text: "\uC624\uB958 \uC81C\uBCF4", title: "\uC774 \uC624\uB958\uB97C \uC81C\uC791\uC790\uC5D0\uAC8C \uC54C\uB9B4 \uB0B4\uC6A9\uC744 \uB9CC\uB4ED\uB2C8\uB2E4" });
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openBugReport(text3);
+      });
+      n.appendChild(b);
+    };
+    new MutationObserver((records) => {
+      for (const r of records) {
+        r.addedNodes.forEach((node) => {
+          if (node.nodeType !== 1) return;
+          const e = node;
+          if (e.matches(".notice.err")) attach(e);
+          e.querySelectorAll(".notice.err").forEach(attach);
+        });
+      }
+    }).observe(root2, { childList: true, subtree: true });
+  }
+  function openBugReport(trigger = "") {
+    const what = el("textarea", {
+      class: "bugwhat",
+      rows: "3",
+      placeholder: "\uBB34\uC2A8 \uC791\uC5C5 \uC911\uC774\uC5C8\uB294\uC9C0 \uD55C\uB450 \uC904 (\uC120\uD0DD) \u2014 \uC608: \uB85C\uC5B4\uBD81 \uBC18\uC601\uC744 \uB204\uB974\uBA74 \uC2E4\uD328\uD569\uB2C8\uB2E4"
+    });
+    const out = el("textarea", { class: "mono bugtext", rows: "14", readonly: "readonly", spellcheck: "false" });
+    out.value = "\uB0B4\uC6A9\uC744 \uBAA8\uC73C\uB294 \uC911\uC785\uB2C8\uB2E4\u2026";
+    const status = el("div", { class: "hint" });
+    const copy = el("button", { class: "primary", text: "\uBCF5\uC0AC" });
+    copy.disabled = true;
+    let built2 = "";
+    const full2 = () => (what.value.trim() ? `\uC0C1\uD669: ${what.value.trim()}
+` : "") + built2;
+    const refresh3 = () => {
+      out.value = full2();
+    };
+    what.addEventListener("input", refresh3);
+    copy.addEventListener("click", () => {
+      const ok = copyToClipboard(full2());
+      if (!ok) {
+        out.focus();
+        out.select();
+      }
+      clear(status);
+      status.appendChild(el("div", {
+        class: "notice " + (ok ? "ok" : ""),
+        text: ok ? "\uBCF5\uC0AC\uD588\uC2B5\uB2C8\uB2E4. \uC81C\uC791\uC790\uC758 \uCEE4\uBBA4\uB2C8\uD2F0 \uAE00\uC5D0 \uB313\uAE00\uB85C \uBD99\uC5EC\uB123\uC5B4 \uC8FC\uC138\uC694." : "\uC790\uB3D9 \uBCF5\uC0AC\uAC00 \uB9C9\uD600 \uC788\uC2B5\uB2C8\uB2E4. \uC704 \uC0C1\uC790\uB97C \uAE38\uAC8C \uB20C\uB7EC(\uB610\uB294 Ctrl+A) \uC804\uCCB4 \uC120\uD0DD\uD55C \uB4A4 \uBCF5\uC0AC\uD574 \uC8FC\uC138\uC694."
+      }));
+    });
+    modal("\uC624\uB958 \uC81C\uBCF4", el("div", { class: "bugreport" }, [
+      el("div", { class: "notice" }, [
+        el("div", { text: "\uC544\uB798 \uB0B4\uC6A9\uC744 \uBCF5\uC0AC\uD574\uC11C \uC81C\uC791\uC790\uC5D0\uAC8C \uCEE4\uBBA4\uB2C8\uD2F0 \uB313\uAE00\uB85C \uBD99\uC5EC\uB123\uC5B4 \uC8FC\uC138\uC694." }),
+        el("div", { class: "hint", text: "API \uD0A4\xB7\uD1A0\uD070\uC740 \uB4E4\uC5B4 \uC788\uC9C0 \uC54A\uACE0, PC \uC0AC\uC6A9\uC790 \uC774\uB984\uACFC \uC124\uCE58 \uACBD\uB85C\uB294 \uAC00\uB824\uC9D1\uB2C8\uB2E4. \uB313\uAE00\uC740 \uACF5\uAC1C\uB418\uB2C8 \uD55C \uBC88 \uD6D1\uC5B4\uBCF4\uACE0 \uBCF4\uB0B4 \uC8FC\uC138\uC694." })
+      ]),
+      what,
+      out,
+      el("div", { class: "row", style: { marginTop: "8px" } }, [copy]),
+      status
+    ]), { wide: true, sticky: true });
+    void buildReport(trigger).then((text3) => {
+      built2 = text3;
+      refresh3();
+      copy.disabled = false;
+    });
+  }
+  async function buildReport(trigger = "") {
+    const lines = ["[Risu Hina \uC624\uB958 \uC81C\uBCF4]"];
+    const at = /* @__PURE__ */ new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    lines.push(`\uC2DC\uAC01: ${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())} ${pad(at.getHours())}:${pad(at.getMinutes())}`);
+    let diag = null;
+    try {
+      diag = await state.diagnostics(false);
+    } catch {
+      diag = null;
+    }
+    const backend = diag ? `v${String(diag["version"] ?? "?")}` : `\uC5F0\uACB0 \uC548 \uB428 (${state.connectError || "\uC751\uB2F5 \uC5C6\uC74C"})`;
+    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.16.0"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
+    const health = state.health ?? {};
+    lines.push("\uD658\uACBD: " + [
+      `RisuAI ${transport.hostPlatform || "?"}`,
+      `\uC5F0\uACB0 ${transport.routeKind || "?"}`,
+      addressLabel(transport.config.url),
+      diag ? `\uC11C\uBC84 ${String(diag["platform"] ?? "?")}/py${String(diag["python"] ?? "?")}` : "",
+      health["installKind"] ? `\uC124\uCE58 ${String(health["installKind"])}` : "",
+      window.innerWidth ? `\uD654\uBA74 ${window.innerWidth}x${window.innerHeight}` : "",
+      shortUa(navigator.userAgent)
+    ].filter(Boolean).join(" \xB7 "));
+    const agent = diag?.["agent"] ?? null;
+    if (agent) {
+      lines.push("AI: " + [
+        String(agent["model"] || "(\uBAA8\uB378 \uBBF8\uC124\uC815)"),
+        agent["baseUrlHost"] ? `@${String(agent["baseUrlHost"])}` : "",
+        agent["reasoning"] ? `\uC0AC\uACE0 ${String(agent["reasoning"])}` : "",
+        agent["maxTokens"] ? `\uCD5C\uB300\uCD9C\uB825 ${String(agent["maxTokens"])}` : "",
+        diag?.["agentReady"] ? "" : "\uC900\uBE44 \uC548 \uB428"
+      ].filter(Boolean).join(" \xB7 "));
+    }
+    const tab = document.querySelector(".tabs .tab.active .tablabel")?.textContent?.trim();
+    if (tab) lines.push(`\uBCF4\uB358 \uD0ED: ${tab}`);
+    if (trigger) lines.push("", `\uB204\uB978 \uC624\uB958: ${trigger.replace(/\s+/g, " ").trim().slice(0, 400)}`);
+    const head = trigger.replace(/\s+/g, " ").trim().slice(0, 300);
+    const others = recent.filter((r) => r.text !== head);
+    if (others.length) {
+      lines.push("", "\uD654\uBA74\uC5D0 \uB72C \uCD5C\uADFC \uC624\uB958:");
+      for (const r of others.slice(-6)) lines.push(`- ${clock(r.at)} ${r.text}`);
+    }
+    let entries = [];
+    if (diag) {
+      try {
+        const r = await state.logs(300, "info");
+        const kept = r.lines.filter((l) => !/->\s*404\b/.test(l) && (logLevel(l) !== "info" || STREAM_INFO.test(l))).slice(-15);
+        entries = kept.map(logEntry);
+      } catch {
+        lines.push("", "(\uC11C\uBC84 \uB85C\uADF8\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4)");
+      }
+    }
+    return fitReport(lines, entries);
+  }
+  function fitReport(head, entries, max = 3500) {
+    const build = (from2) => {
+      const tail2 = entries.slice(from2);
+      const out = head.slice();
+      if (tail2.length) {
+        out.push("", "\uC11C\uBC84 \uB85C\uADF8 (warn \uC774\uC0C1 + \uC2A4\uD2B8\uB9BC \uC7AC\uC811\uC18D, \uCD5C\uADFC):");
+        if (from2 > 0) out.push(`\u2026(\uC624\uB798\uB41C ${from2}\uC904 \uC0DD\uB7B5)`);
+        for (const e of tail2) out.push(...e);
+      }
+      return mask(out.join("\n"));
+    };
+    let from = 0;
+    let text3 = build(from);
+    while (text3.length > max && from < entries.length) text3 = build(++from);
+    if (text3.length > max) text3 = text3.slice(0, max) + "\n\u2026(\uAE38\uC5B4\uC11C \uC798\uB790\uC2B5\uB2C8\uB2E4)";
+    return text3;
+  }
+  var STREAM_INFO = /agent stream (reattach|outcome)|POST \/chat\/attach|agent turn cut off/;
+  function logLevel(line) {
+    return line.slice(22, 27).trim().toLowerCase();
+  }
+  function logEntry(entry) {
+    const rows = entry.split("\n").map((s2) => s2.trimEnd()).filter(Boolean);
+    const cut = (s2, n) => s2.length > n ? s2.slice(0, n) + "\u2026" : s2;
+    if (rows.length < 2) return [cut(entry, 240)];
+    const last = rows[rows.length - 1];
+    return [cut(rows[0], 240), "  \u2026 " + cut(last.trim(), 600)];
+  }
+  function mask(text3) {
+    return text3.replace(/\b[A-Za-z]:[\\/](?:[^\\/\r\n"'<>|:*?]+[\\/])*[^\\/\s"'<>|:*?]*/g, (m) => "<path>" + tail(m)).replace(/(\/(?:home|Users)\/)[^/\s"']+/g, "$1<user>").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>");
+  }
+  function tail(path) {
+    const parts = path.split(/[\\/]+/).filter(Boolean);
+    return parts.length > 1 ? "\\\u2026\\" + parts[parts.length - 1] : "";
+  }
+  function clock(t) {
+    const d = new Date(t);
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+  function addressLabel(url) {
+    if (!url) return "\uC8FC\uC18C \uC5C6\uC74C";
+    const { kind, scheme } = addressKind(url);
+    return `\uC8FC\uC18C ${kind}${scheme ? "/" + scheme : ""}`;
+  }
+  function shortUa(ua) {
+    const os = /Android [\d.]+|iPhone OS [\d_]+|iPad|Windows NT [\d.]+|Mac OS X [\d_]+|Linux/.exec(ua)?.[0] ?? "";
+    const br = /(Edg|Chrome|Firefox|Version)\/[\d]+/.exec(ua)?.[0] ?? "";
+    return [os.replace(/_/g, "."), br.replace("Version", "Safari")].filter(Boolean).join(" ");
+  }
+
+  // src/ui/debugpanel.ts
+  function buildUpdateCard() {
+    const out = el("div", { class: "outbox" });
+    const say = (text3, kind = "") => {
+      clear(out);
+      out.appendChild(el("div", { class: "notice " + kind, text: text3 }));
+    };
+    const applyBtn3 = el("button", { class: "primary", text: "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8" });
+    applyBtn3.disabled = true;
+    const checkBtn = el("button", { class: "ghost", text: "\uC5C5\uB370\uC774\uD2B8 \uD655\uC778" });
+    checkBtn.addEventListener("click", async () => {
+      checkBtn.disabled = true;
+      applyBtn3.disabled = true;
+      say("\uD655\uC778\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026");
+      try {
+        const r = await state.updateCheck();
+        clear(out);
+        if (!r.configured) {
+          out.appendChild(el("div", { class: "notice" }, [
+            el("div", { text: "\uC5C5\uB370\uC774\uD2B8 \uB808\uD3EC\uAC00 \uC124\uC815\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4." }),
+            el("div", {
+              class: "hint",
+              text: "\uBC31\uC5D4\uB4DC data/config.json \uC758 update.repo \uC5D0 GitHub \uC758 owner/repo \uB97C \uB123\uC5B4 \uC8FC\uC138\uC694."
+            })
+          ]));
+          return;
+        }
+        if (!r.ok) {
+          say(r.error || "\uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4", "err");
+          return;
+        }
+        if (!r.newer) {
+          const mismatch = r.current !== "0.16.0";
+          const ahead = r.ahead ?? (!!r.latest && r.latest !== r.current);
+          say(
+            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.16.0"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
+            mismatch || ahead ? "" : "ok"
+          );
+          return;
+        }
+        applyBtn3.disabled = !r.installable;
+        out.appendChild(el("div", { class: "notice ok" }, [
+          el("div", { text: `\uC0C8 \uBC84\uC804\uC774 \uC788\uC2B5\uB2C8\uB2E4: v${r.current} \u2192 v${r.latest}` }),
+          r.installable ? null : el("div", { class: "hint", text: r.reason || "\uC774 \uB9B4\uB9AC\uC2A4\uB294 \uC790\uB3D9 \uC124\uCE58\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4" })
+        ]));
+        if (r.notes) {
+          const notes = el("div", { class: "md notes", style: { maxHeight: "320px", overflowY: "auto", marginTop: "8px" } });
+          notes.appendChild(renderMarkdown(r.notes));
+          out.appendChild(notes);
+        }
+      } catch (e) {
+        say(msg10(e), "err");
+      } finally {
+        checkBtn.disabled = false;
+      }
+    });
+    applyBtn3.addEventListener("click", async () => {
+      applyBtn3.disabled = true;
+      checkBtn.disabled = true;
+      say("\uB0B4\uB824\uBC1B\uACE0 \uAC80\uC99D\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026 \uB05D\uB098\uBA74 \uBC31\uC5D4\uB4DC\uAC00 \uB2E4\uC2DC \uC2DC\uC791\uB429\uB2C8\uB2E4.");
+      try {
+        const r = await state.updateApply();
+        if (!r.updated) {
+          say(r.reason || "\uC124\uCE58\uD560 \uAC83\uC774 \uC5C6\uC2B5\uB2C8\uB2E4", "ok");
+          return;
+        }
+        say(`v${r.version} \uC744(\uB97C) \uC124\uCE58\uD588\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC62C\uB77C\uC624\uAE30\uB97C \uAE30\uB2E4\uB9AC\uB294 \uC911\uC785\uB2C8\uB2E4\u2026`);
+        const version = await state.waitForBackend(90);
+        say(`\uBC31\uC5D4\uB4DC\uAC00 v${version} \uC73C\uB85C \uB2E4\uC2DC \uC2DC\uC791\uD588\uC2B5\uB2C8\uB2E4.`, "ok");
+      } catch (e) {
+        say("\uC124\uCE58 \uB610\uB294 \uC7AC\uC2DC\uC791\uC744 \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg10(e) + " \u2014 \uC7A0\uC2DC \uD6C4 \uC0C8\uB85C\uACE0\uCE68\uD574\uC11C \uBC84\uC804\uC744 \uD655\uC778\uD574 \uC8FC\uC138\uC694.", "err");
+      } finally {
+        checkBtn.disabled = false;
+      }
+    });
+    return el("div", { class: "card" }, [
+      el("h2", { text: "\uC5C5\uB370\uC774\uD2B8" }),
+      el("div", { class: "hint", style: { marginBottom: "8px" } }, [
+        "\uC21C\uC11C\uAC00 \uC788\uC2B5\uB2C8\uB2E4. \u2460 RisuAI \uD50C\uB7EC\uADF8\uC778 \uD654\uBA74\uC5D0\uC11C \uD50C\uB7EC\uADF8\uC778\uC744 \uBA3C\uC800 \uC5C5\uB370\uC774\uD2B8\uD558\uACE0, \u2461 \uC5EC\uAE30\uC11C \uBC31\uC5D4\uB4DC\uB97C \uC5C5\uB370\uC774\uD2B8\uD574 \uC8FC\uC138\uC694."
+      ]),
+      el("div", { class: "row" }, [checkBtn, applyBtn3]),
+      out
+    ]);
+  }
+  function buildDebugCard() {
+    const out = el("div", { class: "outbox" });
+    const levelSel = el("select");
+    for (const [value, label2] of [
+      ["", "\uC804\uCCB4"],
+      ["info", "info \uC774\uC0C1"],
+      ["warn", "warn \uC774\uC0C1"],
+      ["error", "error\uB9CC"]
+    ]) {
+      levelSel.appendChild(el("option", { value, text: label2 }));
+    }
+    const say = (text3, kind = "") => {
+      clear(out);
+      out.appendChild(el("div", { class: "notice " + kind, text: text3 }));
+    };
+    const show = (title, text3) => {
+      clear(out);
+      const copy = el("button", { class: "ghost tiny", text: "\uBCF5\uC0AC" });
+      copy.addEventListener("click", () => {
+        const ok = copyText(text3);
+        copy.textContent = ok ? "\uBCF5\uC0AC\uD588\uC2B5\uB2C8\uB2E4" : "\uBCF5\uC0AC \uC2E4\uD328 \u2014 \uC9C1\uC811 \uC120\uD0DD\uD574 \uC8FC\uC138\uC694";
+        setTimeout(() => {
+          copy.textContent = "\uBCF5\uC0AC";
+        }, 3e3);
+      });
+      const dl = el("button", { class: "ghost tiny", text: "\uD30C\uC77C\uB85C \uC800\uC7A5" });
+      dl.addEventListener("click", () => saveText(title, text3));
+      out.appendChild(el("div", { class: "card" }, [
+        el("h2", {}, [
+          el("span", { text: `${title} \xB7 ${text3.length.toLocaleString()}\uC790` })
+        ]),
+        el("div", { class: "row", style: { marginBottom: "8px" } }, [copy, dl]),
+        el("pre", { class: "mono filepreview", text: text3 })
+      ]));
+    };
+    const reportBtn = el("button", { class: "primary", text: "\uC624\uB958 \uC81C\uBCF4" });
+    reportBtn.addEventListener("click", () => openBugReport());
+    const diagBtn = el("button", { class: "ghost", text: "\uC9C4\uB2E8 \uC815\uBCF4" });
+    diagBtn.addEventListener("click", async () => {
+      diagBtn.disabled = true;
+      try {
+        const server = await state.diagnostics();
+        const report = {
+          plugin: {
+            version: "0.16.0",
+            platform: transport.hostPlatform,
+            route: transport.routeKind,
+            tokenAttached: transport.tokenAttached,
+            backendUrl: redactUrl(transport.config.url),
+            hasToken: Boolean(transport.config.token),
+            userAgent: navigator.userAgent,
+            screen: `${window.innerWidth}x${window.innerHeight}`
+          },
+          server,
+          state: {
+            connected: Boolean(state.health),
+            connectError: state.connectError,
+            charKey: state.activeCharKey,
+            chatKey: state.activeChatKey,
+            turns: state.turns.length
+          },
+          // What the plugin holds in the browser right now (§1-55): read this
+          // on the phone that keeps reloading.
+          memory: memSnapshot()
+        };
+        show("\uC9C4\uB2E8 \uC815\uBCF4", JSON.stringify(report, null, 2));
+      } catch (e) {
+        say("\uC9C4\uB2E8 \uC815\uBCF4\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg10(e), "err");
+      } finally {
+        diagBtn.disabled = false;
+      }
+    });
+    const logBtn = el("button", { class: "ghost", text: "\uC11C\uBC84 \uB85C\uADF8" });
+    logBtn.addEventListener("click", async () => {
+      logBtn.disabled = true;
+      try {
+        const r = await state.logs(400, selectedLevel(levelSel));
+        show("\uC11C\uBC84 \uB85C\uADF8", r.lines.join("\n") || "(\uBE44\uC5B4 \uC788\uC2B5\uB2C8\uB2E4)");
+      } catch (e) {
+        say("\uB85C\uADF8\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg10(e), "err");
+      } finally {
+        logBtn.disabled = false;
+      }
+    });
+    return el("div", { class: "card" }, [
+      el("h2", { text: "\uBB38\uC81C \uC2E0\uACE0 \xB7 \uB514\uBC84\uAE45" }),
+      el("div", { class: "hint", style: { marginBottom: "8px" } }, [
+        "\uBB38\uC81C\uAC00 \uC0DD\uAE30\uBA74 [\uC624\uB958 \uC81C\uBCF4] \uB97C \uB20C\uB7EC \uB098\uC628 \uB0B4\uC6A9\uC744 \uC81C\uC791\uC790\uC758 \uCEE4\uBBA4\uB2C8\uD2F0 \uAE00\uC5D0 \uB313\uAE00\uB85C \uBD99\uC5EC\uB123\uC5B4 \uC8FC\uC138\uC694. \uC81C\uC791\uC790\uAC00 \uB354 \uC790\uC138\uD788 \uBB3C\uC5B4\uBCF4\uBA74 \uC9C4\uB2E8 \uC815\uBCF4\uC640 \uC11C\uBC84 \uB85C\uADF8 \uC804\uCCB4\uB97C \uBCF4\uB0B4 \uC8FC\uC138\uC694. API \uD0A4\uB098 \uD1A0\uD070\uC740 \uD3EC\uD568\uB418\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
+      ]),
+      el("div", { class: "row" }, [reportBtn, diagBtn, logBtn, levelSel]),
+      out
+    ]);
+  }
+  function selectedLevel(sel) {
+    const chosen = Array.from(sel.querySelectorAll("option")).find((o) => o.selected);
+    return chosen?.value ?? sel.value ?? "";
+  }
+  function redactUrl(url) {
+    try {
+      const u = new URL(url);
+      return `${u.protocol}//${u.hostname}:${u.port || "(\uAE30\uBCF8)"}`;
+    } catch {
+      return url ? "(\uD615\uC2DD \uC624\uB958)" : "(\uBBF8\uC124\uC815)";
+    }
+  }
+  function copyText(text3) {
+    return copyToClipboard(text3);
+  }
+  function saveText(title, text3) {
+    const url = URL.createObjectURL(new Blob([text3], { type: "text/plain;charset=utf-8" }));
+    const stamp = (/* @__PURE__ */ new Date()).toISOString().slice(0, 19).replace(/[:T]/g, "");
+    const a = el("a", { href: url, download: `risu-hina-${title}-${stamp}.txt` });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1e4);
+  }
+  function msg10(e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+
+  // src/ui/tab-settings.ts
+  init_transport();
+  init_host();
+
+  // src/ui/storage-cleanup.ts
+  init_dom();
+  init_host();
+  init_store();
+  init_state();
+  var PAGE = 30;
+  function pagedList(spec3) {
+    let items5 = [];
+    let filter6 = "";
+    let page = 0;
+    const on = (spec3.chips ?? []).map(() => 0);
+    const picked = /* @__PURE__ */ new Set();
+    const out = el("div", {});
+    const chipBox = el("div", {});
+    const tools = el("div", { class: "row botcleantools" });
+    const list2 = el("div", { class: "chatlist botcleanlist" });
+    const nav = el("div", {});
+    const search = el("input", { class: "searchinput", type: "search", placeholder: spec3.placeholder ?? "\uC774\uB984\uC73C\uB85C \uCC3E\uAE30" });
+    search.addEventListener("input", () => {
+      filter6 = search.value;
+      page = 0;
+      drawRows();
+    });
+    const pickAll = el("input", { type: "checkbox", title: "\uC774 \uCABD\uC5D0 \uBCF4\uC774\uB294 \uAC83 \uC804\uCCB4 \uC120\uD0DD" });
+    const pickEvery = el("button", { class: "ghost tiny" });
+    const bulk = el("button", { class: "ghost tiny danger" });
+    const passes = (t, skip = -1) => (spec3.chips ?? []).every((row, i) => i === skip || row[on[i]][2](t));
+    const shown = () => {
+      const needle = filter6.trim().toLowerCase();
+      const rows = items5.filter((t) => passes(t) && (!needle || spec3.text(t).toLowerCase().includes(needle)));
+      return spec3.sort ? rows.sort(spec3.sort) : rows;
+    };
+    const visible = () => shown().slice(page * PAGE, page * PAGE + PAGE);
+    const sync = () => {
+      const keys = new Set(items5.map(spec3.key));
+      for (const k of [...picked]) if (!keys.has(k)) picked.delete(k);
+      bulk.textContent = picked.size ? `\uC120\uD0DD\uD55C ${picked.size}\uAC1C \uC0AD\uC81C` : "\uC120\uD0DD \uC0AD\uC81C";
+      bulk.disabled = !picked.size;
+      const vis = visible();
+      pickAll.checked = vis.length > 0 && vis.every((t) => picked.has(spec3.key(t)));
+      const all = shown();
+      pickEvery.textContent = `\uC870\uAC74\uC5D0 \uB9DE\uB294 ${all.length}\uAC1C \uBAA8\uB450 \uC120\uD0DD`;
+      pickEvery.style.display = all.length > PAGE && !all.every((t) => picked.has(spec3.key(t))) ? "" : "none";
+    };
+    const drawChips = () => {
+      clear(chipBox);
+      (spec3.chips ?? []).forEach((row, i) => {
+        const box = el("div", { class: "row botcleanchips" });
+        row.forEach(([, label2, pred], j) => {
+          const n = items5.filter((t) => passes(t, i) && pred(t)).length;
+          const b = el("button", { class: "ghost tiny chip" + (on[i] === j ? " on" : ""), text: `${label2} ${n}` });
+          b.addEventListener("click", () => {
+            on[i] = j;
+            page = 0;
+            drawChips();
+            drawRows();
+          });
+          box.appendChild(b);
+        });
+        chipBox.appendChild(box);
+      });
+    };
+    const ctx = {
+      pick: (t) => {
+        const box = el("input", { type: "checkbox", title: "\uC120\uD0DD" });
+        box.checked = picked.has(spec3.key(t));
+        box.addEventListener("change", () => {
+          if (box.checked) picked.add(spec3.key(t));
+          else picked.delete(spec3.key(t));
+          sync();
+        });
+        return box;
+      },
+      del: (t, item) => {
+        const b = el("button", { class: "ghost tiny danger", title: "Hina\uC5D0\uC11C \uC9C0\uC6C1\uB2C8\uB2E4 (RisuAI\uB294 \uADF8\uB300\uB85C)" });
+        armed(b, "\uC0AD\uC81C", "\uC815\uB9D0 \uC9C0\uC6B8\uAE4C\uC694?", async () => {
+          b.disabled = true;
+          item.classList.add("deleting");
+          await removeKeys([spec3.key(t)]);
+        });
+        return b;
+      }
+    };
+    const drawRows = () => {
+      clear(list2);
+      clear(nav);
+      const rows = shown();
+      const pages2 = Math.max(1, Math.ceil(rows.length / PAGE));
+      page = Math.min(page, pages2 - 1);
+      tools.style.display = items5.length ? "" : "none";
+      list2.style.display = rows.length ? "" : "none";
+      for (const t of visible()) list2.appendChild(spec3.row(t, ctx));
+      if (!rows.length) nav.appendChild(el("div", { class: "hint", text: items5.length ? "\uC870\uAC74\uC5D0 \uB9DE\uB294 \uD56D\uBAA9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." : spec3.empty }));
+      if (pages2 > 1) {
+        const prev = el("button", { class: "ghost tiny", text: "\u2039 \uC774\uC804" });
+        const next = el("button", { class: "ghost tiny", text: "\uB2E4\uC74C \u203A" });
+        prev.disabled = page === 0;
+        next.disabled = page === pages2 - 1;
+        prev.addEventListener("click", () => {
+          page -= 1;
+          drawRows();
+        });
+        next.addEventListener("click", () => {
+          page += 1;
+          drawRows();
+        });
+        const from = page * PAGE + 1;
+        nav.appendChild(el("div", { class: "row pagenav" }, [
+          prev,
+          el("span", { class: "hint grow", style: { textAlign: "center" }, text: `${from}\u2013${Math.min(rows.length, from + PAGE - 1)} / ${rows.length}` }),
+          next
+        ]));
+      }
+      sync();
+    };
+    const notice10 = (text3, err = false) => {
+      out.replaceChildren(el("div", { class: "notice " + (err ? "err" : "ok"), text: text3 }));
+    };
+    const removeKeys = async (keys) => {
+      bulk.disabled = true;
+      try {
+        const r = await spec3.remove(keys);
+        for (const k of keys) picked.delete(k);
+        notice10(r.text, r.err);
+      } catch (e) {
+        notice10("\uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e), true);
+      }
+    };
+    pickAll.addEventListener("change", () => {
+      for (const t of visible()) {
+        if (pickAll.checked) picked.add(spec3.key(t));
+        else picked.delete(spec3.key(t));
+      }
+      drawRows();
+    });
+    pickEvery.addEventListener("click", () => {
+      for (const t of shown()) picked.add(spec3.key(t));
+      drawRows();
+    });
+    armed(bulk, "\uC120\uD0DD \uC0AD\uC81C", "\uC815\uB9D0 \uC9C0\uC6B8\uAE4C\uC694?", async () => {
+      const keys = [...picked];
+      bulk.textContent = `${keys.length}\uAC1C \uC9C0\uC6B0\uB294 \uC911\u2026`;
+      await removeKeys(keys);
+    });
+    tools.append(
+      el("label", { class: "row", title: "\uC774 \uCABD\uC5D0 \uBCF4\uC774\uB294 \uAC83 \uC804\uCCB4 \uC120\uD0DD" }, [pickAll, el("span", { class: "hint", text: "\uC774 \uCABD \uC804\uCCB4" })]),
+      pickEvery,
+      el("span", { class: "grow" }),
+      bulk
+    );
+    const root2 = el("div", {}, [
+      out,
+      el("div", { class: "landfilter", style: { marginTop: "8px" } }, [search]),
+      chipBox,
+      tools,
+      list2,
+      nav
+    ]);
+    return {
+      root: root2,
+      set: (next) => {
+        items5 = next;
+        drawChips();
+        drawRows();
+      },
+      notice: notice10
+    };
+  }
+  var BOT_LABEL = { trash: "RisuAI \uD734\uC9C0\uD1B5", missing: "RisuAI\uC5D0 \uC5C6\uC74C" };
+  function buildOrphanCard(onMount) {
+    let bots = [];
+    let chats = [];
+    let mods = [];
+    let kind = "bot";
+    const summary = el("div", { class: "hint" });
+    const out = el("div", {});
+    const kinds = el("div", { class: "row botcleanchips" });
+    const body = el("div", {});
+    const compare = el("button", { class: "primary tiny", text: "RisuAI\uC640 \uB300\uC870" });
+    compare.title = "RisuAI\uC758 \uCE90\uB9AD\uD130(\uCC57 \uD3EC\uD568)\xB7\uBAA8\uB4C8 \uBAA9\uB85D\uC744 \uC77D\uC5B4 Hina\uC758 \uC791\uC5C5\uBCF8\uACFC \uB9DE\uCDB0 \uBD05\uB2C8\uB2E4 (\uCC98\uC74C\uC5D0\uB294 RisuAI\uAC00 \uB370\uC774\uD130 \uC811\uADFC \uAD8C\uD55C\uC744 \uBB3B\uC2B5\uB2C8\uB2E4)";
+    const goneBots = () => bots.filter((b) => b.state === "trash" || b.state === "missing");
+    const botList = pagedList({
+      key: (b) => b.charKey,
+      text: (b) => b.name,
+      sort: (a, b) => a.name.localeCompare(b.name, void 0, { numeric: true }) || b.updatedAt - a.updatedAt,
+      chips: [[
+        ["all", "\uC804\uCCB4", () => true],
+        ["trash", "\uD734\uC9C0\uD1B5", (b) => b.state === "trash"],
+        ["missing", "RisuAI\uC5D0 \uC5C6\uC74C", (b) => b.state === "missing"],
+        ["namesake", "\uAC19\uC740 \uC774\uB984\uC774 RisuAI\uC5D0 \uC788\uC74C", (b) => b.liveNamesake]
+      ]],
+      row: botRow,
+      remove: async (keys) => {
+        const r = await state.forgetBots(keys);
+        const handed = r.forgotten.reduce((n, f) => n + (f.snapshotsHanded ?? 0), 0);
+        await reload();
+        return { err: !!r.failed.length, text: `\uBD07 ${r.forgotten.length}\uAC1C\uB97C Hina\uC5D0\uC11C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4.` + (r.failed.length ? ` ${r.failed.length}\uAC1C\uB294 \uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: ${r.failed[0].error}` : "") + (handed ? ` \uBD07 \uC2A4\uB0C5\uC0F7 ${handed}\uAC1C\uB294 \uAC19\uC740 \uC774\uB984\uC758 \uBD07\uC73C\uB85C \uB118\uACBC\uC2B5\uB2C8\uB2E4.` : "") + " RisuAI \uCABD\uACFC projects/ \uC758 \uD30C\uC77C\uC740 \uADF8\uB300\uB85C\uC785\uB2C8\uB2E4." };
+      },
+      empty: "RisuAI\uC5D0 \uC5C6\uB294 \uBD07\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."
+    });
+    const chatList = pagedList({
+      key: (c) => c.chatKey,
+      text: (c) => `${c.bot} ${c.name}`,
+      sort: (a, b) => a.bot.localeCompare(b.bot, void 0, { numeric: true }) || b.updatedAt - a.updatedAt,
+      chips: [[["all", "\uC804\uCCB4", () => true], ["edits", "AI \uB300\uD654\xB7\uD3B8\uC9D1\uC774 \uC788\uB294 \uCC57", (c) => c.sessions > 0 || c.staged > 0 || c.snapshots > 0]]],
+      row: chatRow,
+      remove: async (keys) => {
+        const r = await state.forgetChats(keys);
+        await reload();
+        return { err: !!r.failed.length, text: `\uCC57 ${r.forgotten.length}\uAC1C\uB97C Hina\uC5D0\uC11C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4.` + (r.failed.length ? ` ${r.failed.length}\uAC1C\uB294 \uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: ${r.failed[0].error}` : "") + " RisuAI \uCABD\uC740 \uADF8\uB300\uB85C\uC785\uB2C8\uB2E4." };
+      },
+      placeholder: "\uBD07\xB7\uCC57 \uC774\uB984\uC73C\uB85C \uCC3E\uAE30",
+      empty: "\uC9C0\uC6B4 \uCC57\uC774 \uB0A8\uC544 \uC788\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
+    });
+    const modList = pagedList({
+      key: (m) => m.key,
+      text: (m) => m.name,
+      sort: (a, b) => a.name.localeCompare(b.name, void 0, { numeric: true }),
+      row: moduleRow,
+      remove: async (keys) => {
+        const r = await state.forgetModules(keys);
+        await reload();
+        return { err: !!r.failed.length, text: `\uBAA8\uB4C8 ${r.forgotten.length}\uAC1C\uB97C Hina\uC5D0\uC11C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4.` + (r.failed.length ? ` ${r.failed.length}\uAC1C\uB294 \uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: ${r.failed[0].error}` : "") + " RisuAI \uCABD\uC740 \uADF8\uB300\uB85C\uC785\uB2C8\uB2E4." };
+      },
+      empty: "RisuAI\uC5D0 \uC5C6\uB294 \uBAA8\uB4C8\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."
+    });
+    const drawKinds = () => {
+      clear(kinds);
+      const entries = [
+        ["bot", "\uACE0\uC544 \uBD07", goneBots().length],
+        ["chat", "\uACE0\uC544 \uCC57", chats.length],
+        ["module", "\uACE0\uC544 \uBAA8\uB4C8", mods.length]
+      ];
+      for (const [id, label2, n] of entries) {
+        const b = el("button", { class: "ghost tiny chip" + (kind === id ? " on" : ""), text: `${label2} ${n}`, dataset: { orphanKind: id } });
+        b.addEventListener("click", () => {
+          kind = id;
+          drawKinds();
+          drawBody();
+        });
+        kinds.appendChild(b);
+      }
+    };
+    const drawBody = () => {
+      const [list2, hint2] = kind === "bot" ? [botList, 'RisuAI\uC5D0\uC11C \uC9C0\uC6E0\uAC70\uB098 \uD734\uC9C0\uD1B5\uC5D0 \uB123\uC740 \uBD07, \uB2E4\uC2DC \uC784\uD3EC\uD2B8\uD574 \uC0C8 \uBD07\uC774 \uB41C \uC61B \uBC84\uC804\uC758 \uC791\uC5C5\uBCF8\uC785\uB2C8\uB2E4. CharX\uB85C \uBC1B\uC544 \uB458 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uD3EC\uCF13\uB9AC\uC2A4\uC758 \uD734\uC9C0\uD1B5\xB7\uBE44\uD65C\uC131\uD654(\uBCF4\uAD00) \uBD07\uC740 \uD50C\uB7EC\uADF8\uC778\uC774 \uBCFC \uC218 \uC5C6\uC5B4 "RisuAI\uC5D0 \uC5C6\uC74C"\uC73C\uB85C \uB098\uC635\uB2C8\uB2E4. \uBD07 \uC2A4\uB0C5\uC0F7\uC740 RisuAI\uC5D0 \uC788\uB294 \uAC19\uC740 \uC774\uB984\uC758 \uBD07\uC73C\uB85C \uB118\uC5B4\uAC00\uACE0, \uC5C6\uC73C\uBA74 \uD568\uAED8 \uC9C0\uC6CC\uC9D1\uB2C8\uB2E4.'] : kind === "chat" ? [chatList, "RisuAI\uC5D0 \uC788\uB294 \uBD07\uC5D0\uC11C \uC9C0\uC6B4 \uCC57\uC758 \uC791\uC5C5\uBCF8\uC785\uB2C8\uB2E4. JSON(risuChat)\uC73C\uB85C \uBC1B\uC544 RisuAI\uC5D0 \uB2E4\uC2DC \uAC00\uC838\uC62C \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uC9C0\uC6B0\uBA74 \uADF8 \uCC57\uC758 \uD134\xB7AI \uB300\uD654\xB7\uD3B8\uC9D1 \uB300\uAE30\xB7\uCC57 \uC2A4\uB0C5\uC0F7\uC774 \uD568\uAED8 \uC9C0\uC6CC\uC9D1\uB2C8\uB2E4. \uD734\uC9C0\uD1B5\uC774\uB098 RisuAI\uC5D0 \uC5C6\uB294 \uBD07\uC758 \uCC57\uC740 \uBD07\uACFC \uD568\uAED8 \uC9C0\uC6CC\uC9C0\uBBC0\uB85C \uC5EC\uAE30 \uB098\uC624\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."] : [modList, "RisuAI\uC5D0\uC11C \uC9C0\uC6B4 \uBAA8\uB4C8\uC758 \uC791\uC5C5\uBCF8\uC785\uB2C8\uB2E4. risum\uC73C\uB85C \uBC1B\uC544 \uB458 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uC9C0\uC6B0\uBA74 \uBAA8\uB4C8 \uC2A4\uB0C5\uC0F7\uB3C4 \uD568\uAED8 \uC9C0\uC6CC\uC9D1\uB2C8\uB2E4."];
+      body.replaceChildren(el("div", { class: "hint", style: { margin: "6px 0" }, text: hint2 }), list2.root);
+    };
+    const drawSummary2 = () => {
+      const by = (s2) => bots.filter((b) => b.state === s2).length;
+      const checked = Math.max(0, ...bots.map((b) => b.checkedAt || 0));
+      const unchecked = bots.filter((b) => !b.state).length;
+      summary.textContent = `Hina\uC758 \uBD07 ${bots.length}\uAC1C \xB7 RisuAI\uC5D0 \uC788\uC74C ${by("live")} \xB7 \uD734\uC9C0\uD1B5 ${by("trash")} \xB7 \uC5C6\uC74C ${by("missing")}` + (unchecked ? ` \xB7 \uB300\uC870 \uC548 \uB428 ${unchecked}` : "") + (checked ? ` \xB7 \uB9C8\uC9C0\uB9C9 \uB300\uC870 ${fmtTime(checked * 1e3)}` : " \xB7 \uC544\uC9C1 \uB300\uC870\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4");
+    };
+    const reload = async () => {
+      try {
+        [bots, chats, mods] = await Promise.all([state.hinaBots(), state.orphanChats(), state.orphanModules()]);
+      } catch (e) {
+        summary.textContent = "\uBAA9\uB85D\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e);
+        return;
+      }
+      drawSummary2();
+      drawKinds();
+      botList.set(goneBots());
+      chatList.set(chats);
+      modList.set(mods);
+    };
+    compare.addEventListener("click", async () => {
+      compare.disabled = true;
+      compare.textContent = "RisuAI \uBAA9\uB85D \uC77D\uB294 \uC911\u2026";
+      clear(out);
+      try {
+        const r = await state.compareBots();
+        await reload();
+        const mc = r.moduleCounts && "missing" in r.moduleCounts ? ` \xB7 \uBAA8\uB4C8 ${r.moduleCounts.missing ?? 0}` : "";
+        out.replaceChildren(el("div", { class: "notice ok", text: `RisuAI \uCE90\uB9AD\uD130 ${r.risuCount}\uAC1C\uC640 \uB300\uC870\uD588\uC2B5\uB2C8\uB2E4 \u2014 \uBD07: \uD734\uC9C0\uD1B5 ${r.counts.trash ?? 0} \xB7 \uC5C6\uC74C ${r.counts.missing ?? 0} \xB7 \uCC57 ${r.chatCounts?.missing ?? 0}${mc}` }));
+      } catch (e) {
+        out.replaceChildren(el("div", { class: "notice err", text: msg11(e) }));
+      } finally {
+        compare.disabled = false;
+        compare.textContent = "RisuAI\uC640 \uB300\uC870";
+      }
+    });
+    onMount?.(reload);
+    void reload();
+    drawKinds();
+    drawBody();
+    return el("div", { class: "card" }, [
+      el("h2", { text: "Hina\uC5D0\uB9CC \uB0A8\uC740 \uBD07 \xB7 \uCC57 \xB7 \uBAA8\uB4C8" }),
+      el("div", { class: "hint", text: "Hina\uB294 \uD328\uB110\uC5D0\uC11C \uC5F0 \uBD07\xB7\uCC57\xB7\uBAA8\uB4C8\uB9C8\uB2E4 \uC791\uC5C5\uBCF8\uC744 \uB461\uB2C8\uB2E4. RisuAI\uC5D0\uC11C \uC9C0\uC6B4 \uB4A4\uC5D0\uB3C4 \uB0A8\uB294 \uADF8 \uC791\uC5C5\uBCF8\uC744 \uCC3E\uC544 \uC9C0\uC6C1\uB2C8\uB2E4 (RisuAI \uCABD\uC740 \uAC74\uB4DC\uB9AC\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4)." }),
+      el("div", { class: "row", style: { margin: "6px 0" } }, [compare]),
+      summary,
+      out,
+      kinds,
+      body
+    ]);
+  }
+  function botRow(b, ctx) {
+    const note2 = el("div", { class: "hint" });
+    const save = el("button", { class: "ghost tiny", text: "CharX\uB85C \uC800\uC7A5", title: "Hina \uC791\uC5C5\uBCF8\uC73C\uB85C .charx \uB97C \uB9CC\uB4E4\uC5B4 \uBC1B\uC2B5\uB2C8\uB2E4" });
+    if (!b.charxReady) {
+      save.disabled = true;
+      save.title = "\uC61B \uBC29\uC2DD(\uCE74\uB4DC \uC77C\uBD80\uB9CC)\uC73C\uB85C \uC62C\uB77C\uAC04 \uC791\uC5C5\uBCF8\uC774\uB77C CharX\uB97C \uB9CC\uB4E4 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4 - RisuAI\uC5D0 \uC6D0\uBCF8\uC774 \uC788\uB2E4\uBA74 \uAC70\uAE30\uC11C \uB0B4\uBCF4\uB0B4 \uC8FC\uC138\uC694";
+    }
+    save.addEventListener("click", async (ev) => {
+      ev.stopPropagation();
+      save.disabled = true;
+      save.textContent = "\uB9CC\uB4DC\uB294 \uC911\u2026";
+      try {
+        const r = await state.charxOf(b.charKey);
+        note2.textContent = `${r.path} \uC5D0 \uB9CC\uB4E4\uC5C8\uC2B5\uB2C8\uB2E4` + (r.missing?.length ? ` (Hina\uC5D0 \uC5C6\uB294 \uC5D0\uC14B ${r.missing.length}\uAC1C\uB294 \uBE60\uC84C\uC2B5\uB2C8\uB2E4)` : "");
+        await state.downloadFile(r.path);
+      } catch (e) {
+        note2.textContent = "CharX\uB97C \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e);
+      } finally {
+        save.disabled = false;
+        save.textContent = "CharX\uB85C \uC800\uC7A5";
+      }
+    });
+    const item = el("div", { class: "chatitem botcleanrow" });
+    const when2 = b.state === "trash" && b.purgeAt ? ` \xB7 RisuAI\uAC00 ${fmtTime(b.purgeAt)}\uC5D0 \uC601\uAD6C \uC0AD\uC81C` : "";
+    item.append(
+      ctx.pick(b),
+      el("span", { class: "grow" }, [
+        el("div", { text: b.name || "(\uC774\uB984 \uC5C6\uC74C)" }),
+        el("div", { class: "hint", text: `\uCC57 ${b.chats}\uAC1C \xB7 ${b.turns}\uD134 \xB7 Hina \uC218\uC815 ${fmtTime(b.updatedAt * 1e3)}${when2}` + (b.pendingActions ? ` \xB7 \uC2B9\uC778 \uB300\uAE30 ${b.pendingActions}` : "") + (b.snapshots ? ` \xB7 \uBD07 \uC2A4\uB0C5\uC0F7 ${b.snapshots}\uAC1C` + (b.snapshotHeir ? ` \u2192 \uC0AD\uC81C\uD558\uBA74 '${b.snapshotHeir}'(\uC73C)\uB85C \uB118\uC5B4\uAC10` : " (\uC0AD\uC81C\uD558\uBA74 \uD568\uAED8 \uC9C0\uC6CC\uC9D0)") : "") }),
+        note2
+      ])
+    );
+    if (b.liveNamesake) {
+      item.appendChild(el("span", {
+        class: "badge ok",
+        text: "\uAC19\uC740 \uC774\uB984\uC774 RisuAI\uC5D0 \uC788\uC74C",
+        title: "\uB2E4\uC2DC \uC784\uD3EC\uD2B8\uD55C \uC0C8 \uBC84\uC804\uC77C \uAC00\uB2A5\uC131\uC774 \uD07D\uB2C8\uB2E4 - \uC774 \uD56D\uBAA9\uC740 \uC61B \uBC84\uC804\uC758 Hina \uC791\uC5C5\uBCF8\uC785\uB2C8\uB2E4"
+      }));
+    }
+    item.append(
+      el("span", { class: "badge" + (b.state === "trash" ? " warn" : ""), text: BOT_LABEL[b.state] || b.state }),
+      save,
+      ctx.del(b, item)
+    );
+    return item;
+  }
+  function chatRow(c, ctx) {
+    const item = el("div", { class: "chatitem botcleanrow" });
+    const note2 = el("div", { class: "hint" });
+    const save = el("button", {
+      class: "ghost tiny",
+      text: "JSON\uC73C\uB85C \uC800\uC7A5",
+      title: "Hina \uC791\uC5C5\uBCF8\uC73C\uB85C risuChat JSON \uC744 \uBC1B\uC2B5\uB2C8\uB2E4 - RisuAI\uC758 \uCC57 \uAC00\uC838\uC624\uAE30\uB85C \uB2E4\uC2DC \uB123\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4"
+    });
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      try {
+        const r = await state.chatEnvelope(c.chatKey);
+        const name = `${c.bot || "chat"} - ${c.name || c.chatKey}`.replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").trim();
+        download(`${name}.json`, JSON.stringify(r.envelope), "application/json");
+        note2.textContent = "\uB0B4\uB824\uBC1B\uC558\uC2B5\uB2C8\uB2E4. RisuAI \uCC57 \uBAA9\uB85D\uC758 \uAC00\uC838\uC624\uAE30\uB85C \uB2E4\uC2DC \uB123\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4.";
+      } catch (e) {
+        note2.textContent = "JSON\uC744 \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e);
+      } finally {
+        save.disabled = false;
+      }
+    });
+    const extra = [
+      c.sessions ? `AI \uB300\uD654 ${c.sessions}` : "",
+      c.staged ? `\uC2B9\uC778 \uB300\uAE30 \uD3B8\uC9D1 ${c.staged}` : "",
+      c.snapshots ? `\uCC57 \uC2A4\uB0C5\uC0F7 ${c.snapshots}\uAC1C` : ""
+    ].filter(Boolean).join(" \xB7 ");
+    item.append(
+      ctx.pick(c),
+      el("span", { class: "grow" }, [
+        el("div", { text: `${c.bot || "(\uC774\uB984 \uC5C6\uB294 \uBD07)"} \u203A ${c.name || "(\uC774\uB984 \uC5C6\uB294 \uCC57)"}` }),
+        el("div", { class: "hint", text: `${c.turns}\uD134 \xB7 Hina \uC218\uC815 ${fmtTime(c.updatedAt * 1e3)}` + (extra ? " \xB7 " + extra : "") }),
+        note2
+      ]),
+      el("span", { class: "badge", text: "RisuAI\uC5D0\uC11C \uC9C0\uC6B4 \uCC57" }),
+      save,
+      ctx.del(c, item)
+    );
+    return item;
+  }
+  function moduleRow(m, ctx) {
+    const note2 = el("div", { class: "hint" });
+    const save = el("button", { class: "ghost tiny", text: "risum\uC73C\uB85C \uC800\uC7A5", title: "Hina \uC791\uC5C5\uBCF8\uC73C\uB85C .risum \uC744 \uB9CC\uB4E4\uC5B4 \uBC1B\uC2B5\uB2C8\uB2E4" });
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      save.textContent = "\uB9CC\uB4DC\uB294 \uC911\u2026";
+      try {
+        const r = await state.exportModule("risum", true, "", m.key);
+        note2.textContent = `${r.path} \uC5D0 \uB9CC\uB4E4\uC5C8\uC2B5\uB2C8\uB2E4` + (r.dropped ? ` (Hina\uC5D0 \uC5C6\uB294 \uC5D0\uC14B ${r.dropped}\uAC1C\uB294 \uBE60\uC84C\uC2B5\uB2C8\uB2E4)` : "");
+        await state.downloadFile(r.path);
+      } catch (e) {
+        note2.textContent = "risum\uC744 \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e);
+      } finally {
+        save.disabled = false;
+        save.textContent = "risum\uC73C\uB85C \uC800\uC7A5";
+      }
+    });
+    const item = el("div", { class: "chatitem botcleanrow" });
+    const parts = [`\uB85C\uC5B4 ${m.lore}`, `\uC815\uADDC\uC2DD ${m.regex}`, `\uD2B8\uB9AC\uAC70 ${m.trigger}`, `\uC5D0\uC14B ${m.assets}`];
+    if (m.snapshots) parts.push(`\uC2A4\uB0C5\uC0F7 ${m.snapshots}\uAC1C`);
+    item.append(
+      ctx.pick(m),
+      el("span", { class: "grow" }, [
+        el("div", { text: m.name || "(\uC774\uB984 \uC5C6\uC74C)" }),
+        el("div", { class: "hint", text: parts.join(" \xB7 ") }),
+        note2
+      ])
+    );
+    if (m.dirty) item.appendChild(el("span", { class: "badge warn", text: `\uBC18\uC601 \uC548 \uD55C \uC218\uC815 ${m.total}`, title: "Hina\uC5D0\uC11C \uACE0\uCE5C \uB4A4 RisuAI\uC5D0 \uBC18\uC601\uD558\uC9C0 \uC54A\uC740 \uB0B4\uC6A9\uC774 \uC788\uC2B5\uB2C8\uB2E4 - \uC9C0\uC6B0\uAE30 \uC804\uC5D0 risum\uC73C\uB85C \uBC1B\uC544 \uB450\uC138\uC694" }));
+    item.append(el("span", { class: "badge", text: "RisuAI\uC5D0 \uC5C6\uC74C" }), save, ctx.del(m, item));
+    return item;
+  }
+  var SNAP_TYPE = { bot: "\uBD07", module: "\uBAA8\uB4C8", chat: "\uCC57", persona: "\uD398\uB974\uC18C\uB098" };
+  function buildSnapshotCard() {
+    let rows = [];
+    const summary = el("div", { class: "hint", text: "\uBD88\uB7EC\uC624\uB294 \uC911\u2026" });
+    const key = (s2) => `${s2.type}:${s2.id}`;
+    const list2 = pagedList({
+      key,
+      text: (s2) => `${s2.owner} ${s2.sub} ${s2.label}`,
+      sort: (a, b) => b.createdAt - a.createdAt,
+      chips: [
+        [
+          ["all", "\uC804\uCCB4", () => true],
+          ["bot", "\uBD07", (s2) => s2.type === "bot"],
+          ["module", "\uBAA8\uB4C8", (s2) => s2.type === "module"],
+          ["chat", "\uCC57", (s2) => s2.type === "chat"],
+          ["persona", "\uD398\uB974\uC18C\uB098", (s2) => s2.type === "persona"]
+        ],
+        [
+          ["all", "\uBAA8\uB450", () => true],
+          ["user", "\uC9C1\uC811 \uB9CC\uB4E0 \uAC83", (s2) => !s2.auto],
+          ["auto", "\uC790\uB3D9 \uBC31\uC5C5", (s2) => s2.auto],
+          ["orphan", "\uC8FC\uC778\uC774 \uC5C6\uB294 \uAC83", (s2) => s2.orphan || s2.ownerState === "missing" || s2.ownerState === "trash"]
+        ]
+      ],
+      row: snapshotRow,
+      remove: async (keys) => {
+        const items5 = keys.map((k) => {
+          const i = k.indexOf(":");
+          return { type: k.slice(0, i), id: k.slice(i + 1) };
+        });
+        const r = await state.deleteSnapshots(items5);
+        await load();
+        return { err: !!r.missing.length, text: `\uC2A4\uB0C5\uC0F7 ${r.removed}\uAC1C\uB97C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4.` + (r.missing.length ? ` ${r.missing.length}\uAC1C\uB294 \uC774\uBBF8 \uC5C6\uC5C8\uC2B5\uB2C8\uB2E4.` : "") + " \uADF8 \uC2A4\uB0C5\uC0F7\uB9CC \uAC16\uACE0 \uC788\uB358 \uC774\uBBF8\uC9C0\uB294 \uC774\uBBF8\uC9C0 \uD0ED\uC758 \uC815\uB9AC \uB300\uC0C1\uC774 \uB429\uB2C8\uB2E4." };
+      },
+      placeholder: "\uC8FC\uC778\xB7\uC774\uB984\uC73C\uB85C \uCC3E\uAE30",
+      empty: "\uC2A4\uB0C5\uC0F7\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."
+    });
+    const load = async () => {
+      try {
+        rows = await state.storedSnapshots();
+      } catch (e) {
+        summary.textContent = "\uC2A4\uB0C5\uC0F7\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e);
+        return;
+      }
+      const total = rows.reduce((n, s2) => n + s2.bytes, 0);
+      const auto = rows.filter((s2) => s2.auto);
+      summary.textContent = `\uC2A4\uB0C5\uC0F7 ${rows.length}\uAC1C \xB7 ${fmtSize(total)} (\uC790\uB3D9 \uBC31\uC5C5 ${auto.length}\uAC1C \xB7 ${fmtSize(auto.reduce((n, s2) => n + s2.bytes, 0))})`;
+      list2.set(rows);
+    };
+    const card2 = el("div", { class: "card" }, [
+      el("h2", { text: "\uC2A4\uB0C5\uC0F7" }),
+      el("div", { class: "hint", text: "\uBD07\xB7\uBAA8\uB4C8\xB7\uCC57\xB7\uD398\uB974\uC18C\uB098\uC758 \uC2A4\uB0C5\uC0F7 \uC804\uBD80\uC785\uB2C8\uB2E4. \uC790\uB3D9 \uBC31\uC5C5\uC740 \uBC18\uC601\xB7\uBCF5\uC6D0\xB7\uC0AD\uC81C \uC9C1\uC804\uC5D0 Hina\uAC00 \uC2A4\uC2A4\uB85C \uB9CC\uB4E0 \uAC83\uC785\uB2C8\uB2E4. \uC8FC\uC778\uC774 \uC5C6\uB294 \uAC83\uC740 \uC8FC\uC778(\uBD07\xB7\uCC57\xB7\uD398\uB974\uC18C\uB098)\uC774 Hina\uB098 RisuAI\uC5D0\uC11C \uC0AC\uB77C\uC9C4 \uC2A4\uB0C5\uC0F7\uC785\uB2C8\uB2E4." }),
+      summary,
+      list2.root
+    ]);
+    return { card: card2, load };
+  }
+  function snapshotRow(s2, ctx) {
+    const item = el("div", { class: "chatitem botcleanrow" });
+    const gone = s2.orphan ? "\uC8FC\uC778 \uC5C6\uC74C" : s2.ownerState === "missing" ? "RisuAI\uC5D0 \uC5C6\uC74C" : s2.ownerState === "trash" ? "RisuAI \uD734\uC9C0\uD1B5" : "";
+    item.append(
+      ctx.pick(s2),
+      el("span", { class: "badge", text: SNAP_TYPE[s2.type] }),
+      el("span", { class: "grow" }, [
+        el("div", { text: s2.label || "(\uC774\uB984 \uC5C6\uC74C)" }),
+        el("div", { class: "hint", text: [s2.owner, s2.sub, fmtTime(s2.createdAt * 1e3), fmtSize(s2.bytes)].filter(Boolean).join(" \xB7 ") })
+      ])
+    );
+    if (s2.auto) item.appendChild(el("span", { class: "badge", text: "\uC790\uB3D9" }));
+    if (gone) item.appendChild(el("span", { class: "badge warn", text: gone }));
+    item.appendChild(ctx.del(s2, item));
+    return item;
+  }
+  function buildTempCard() {
+    let plan = "";
+    let kinds = [];
+    const picks = /* @__PURE__ */ new Map();
+    const summary = el("div", { class: "hint", text: "\uBD88\uB7EC\uC624\uB294 \uC911\u2026" });
+    const out = el("div", {});
+    const list2 = el("div", { class: "tempkinds" });
+    const rescan = el("button", { class: "ghost tiny", text: "\uB2E4\uC2DC \uD655\uC778" });
+    const go = el("button", { class: "tiny danger" });
+    const pickedBytes = () => kinds.reduce((n, k) => {
+      const p = picks.get(k.id);
+      if (p === void 0) return n;
+      if (p === null) return n + k.bytes;
+      return n + k.groups.filter((g) => p.has(g.group)).reduce((m, g) => m + g.bytes, 0);
+    }, 0);
+    const syncGo = () => {
+      const b = pickedBytes();
+      go.textContent = b ? `\uC120\uD0DD\uD55C ${fmtSize(b)} \uC9C0\uC6B0\uAE30` : "\uC120\uD0DD\uD55C \uD56D\uBAA9 \uC9C0\uC6B0\uAE30";
+      go.disabled = !b || !plan;
+    };
+    const draw2 = () => {
+      clear(list2);
+      for (const k of kinds) {
+        const p = picks.get(k.id);
+        const box = el("input", { type: "checkbox", title: "\uC774 \uC885\uB958 \uC804\uCCB4" });
+        box.checked = p === null;
+        box.indeterminate = p instanceof Set && p.size > 0;
+        box.disabled = !k.count;
+        box.addEventListener("change", () => {
+          if (box.checked) picks.set(k.id, null);
+          else picks.delete(k.id);
+          draw2();
+        });
+        const head = el("div", { class: "row tempkindhead" }, [
+          box,
+          el("span", { class: "grow" }, [el("b", { text: k.label }), el("div", { class: "hint", text: k.hint })]),
+          el("span", { class: "n", text: k.count ? `${k.count.toLocaleString()}\uAC1C \xB7 ${fmtSize(k.bytes)}` : "\uC5C6\uC74C" })
+        ]);
+        const row = el("div", { class: "tempkind" + (k.count ? "" : " dim"), dataset: { kind: k.id } }, [head]);
+        if (k.count && (k.groups.length > 1 || k.largest.length)) {
+          const det = el("details", {});
+          det.appendChild(el("summary", { class: "hint", text: (k.groups.length > 1 ? `\uBD07\uBCC4 ${k.groups.length}\uACF3` : "\uC790\uC138\uD788") + (k.newest ? ` \xB7 \uAC00\uC7A5 \uCD5C\uADFC ${fmtTime(k.newest * 1e3)}` : "") }));
+          if (k.groups.length > 1) {
+            for (const g of k.groups) {
+              const gb = el("input", { type: "checkbox" });
+              gb.checked = p === null || p instanceof Set && p.has(g.group);
+              gb.addEventListener("change", () => {
+                const cur = picks.get(k.id);
+                const set = cur === null ? new Set(k.groups.map((x) => x.group)) : cur ?? /* @__PURE__ */ new Set();
+                if (gb.checked) set.add(g.group);
+                else set.delete(g.group);
+                if (set.size === k.groups.length) picks.set(k.id, null);
+                else if (set.size) picks.set(k.id, set);
+                else picks.delete(k.id);
+                draw2();
+              });
+              det.appendChild(el("label", { class: "row tempgroup" }, [
+                gb,
+                el("span", { class: "grow", text: g.group || "(\uACF5\uC6A9)" }),
+                el("span", { class: "n", text: `${g.count.toLocaleString()}\uAC1C \xB7 ${fmtSize(g.bytes)} \xB7 ${fmtTime(g.newest * 1e3)}` })
+              ]));
+            }
+          }
+          if (k.largest.length) {
+            det.appendChild(el("div", { class: "hint", style: { marginTop: "4px" }, text: "\uD070 \uD30C\uC77C\uBD80\uD130:" }));
+            det.appendChild(el("pre", { class: "templargest", text: k.largest.join("\n") + (k.count > k.largest.length ? `
+\u2026 \uC678 ${k.count - k.largest.length}\uAC1C` : "") }));
+          }
+          row.appendChild(det);
+        }
+        list2.appendChild(row);
+      }
+      syncGo();
+    };
+    const load = async () => {
+      rescan.disabled = true;
+      summary.textContent = "\uC791\uC5C5 \uACF5\uAC04\uC744 \uC0B4\uD3B4\uBCF4\uB294 \uC911\u2026";
+      try {
+        const r = await state.tempScan();
+        plan = r.plan;
+        kinds = r.kinds;
+        for (const id of [...picks.keys()]) if (!kinds.some((k) => k.id === id && k.count)) picks.delete(id);
+        const total = kinds.reduce((n, k) => n + k.bytes, 0);
+        summary.textContent = `\uC784\uC2DC \uD30C\uC77C ${kinds.reduce((n, k) => n + k.count, 0).toLocaleString()}\uAC1C \xB7 ${fmtSize(total)}` + (r.aiRunning ? " \u2014 AI\uAC00 \uC791\uC5C5 \uC911\uC774\uB77C \uC9C0\uAE08\uC740 \uC9C0\uC6B8 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4" : "");
+        draw2();
+      } catch (e) {
+        summary.textContent = "\uC784\uC2DC \uD30C\uC77C\uC744 \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e);
+      } finally {
+        rescan.disabled = false;
+      }
+    };
+    rescan.addEventListener("click", () => {
+      clear(out);
+      void load();
+    });
+    armed(go, "\uC120\uD0DD\uD55C \uD56D\uBAA9 \uC9C0\uC6B0\uAE30", "\uC815\uB9D0 \uC9C0\uC6B8\uAE4C\uC694?", async () => {
+      const body = [];
+      for (const [kind, p] of picks) {
+        if (p === null) body.push({ kind });
+        else for (const group of p) body.push({ kind, group });
+      }
+      go.disabled = true;
+      go.textContent = "\uC9C0\uC6B0\uB294 \uC911\u2026";
+      try {
+        const r = await state.tempClean(plan, body);
+        picks.clear();
+        out.replaceChildren(el("div", { class: "notice ok", text: `${r.removed.toLocaleString()}\uAC1C \xB7 ${fmtSize(r.freed)}\uB97C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4.` + (r.skipped ? ` \uD655\uC778 \uB4A4 \uBC14\uB010 \uD30C\uC77C ${r.skipped}\uAC1C\uB294 \uAC74\uB108\uB6F0\uC5C8\uC2B5\uB2C8\uB2E4.` : "") }));
+      } catch (e) {
+        out.replaceChildren(el("div", { class: "notice err", text: "\uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e) }));
+      }
+      await load();
+    });
+    syncGo();
+    const card2 = el("div", { class: "card" }, [
+      el("h2", { text: "\uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 \uC784\uC2DC\uD30C\uC77C" }),
+      el("div", { class: "hint", text: "\uC791\uC5C5 \uACF5\uAC04\uACFC \uC2DC\uC2A4\uD15C \uD3F4\uB354\uC758 \uC784\uC2DC \uD30C\uC77C\uC744 \uC885\uB958\uBCC4\uB85C \uBCF4\uC5EC \uC90D\uB2C8\uB2E4. \uD504\uB85C\uC81D\uD2B8 \uD30C\uC77C\xB7\uACB0\uACFC\uBB3C(out)\xB7\uC2A4\uD29C\uB514\uC624 \uC774\uBBF8\uC9C0\xB7\uC2A4\uD0AC\uC740 \uC5EC\uAE30 \uB098\uC624\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uD655\uC778\uD55C \uB4A4 \uBC14\uB010 \uD30C\uC77C\uC740 \uC9C0\uC6B0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4." }),
+      el("div", { class: "row", style: { margin: "6px 0", gap: "8px" } }, [rescan, el("span", { class: "grow" }), go]),
+      summary,
+      out,
+      list2
+    ]);
+    return { card: card2, load };
+  }
+  function buildAssetStoreCard() {
+    const stats = el("div", { class: "assetusage" });
+    const out = el("div", {});
+    const gc = el("button", { class: "tiny", text: "\uC548 \uC4F0\uB294 \uC774\uBBF8\uC9C0 \uC815\uB9AC" });
+    const mb2 = (n) => `${(n / 1048576).toFixed(1)}MB`;
+    const line = (label2, n, bytes, hint2) => el("div", { class: "row" }, [
+      el("span", { class: "grow", text: label2 }),
+      el("span", { class: "n", text: `${n.toLocaleString()}\uAC1C \xB7 ${mb2(bytes)}` }),
+      el("span", { class: "hint", style: { flexBasis: "100%" }, text: hint2 })
+    ]);
+    const draw2 = (u) => {
+      stats.replaceChildren(
+        line("\uBD07\xB7\uBAA8\uB4C8\uC774 \uC4F0\uB294 \uC774\uBBF8\uC9C0", u.live.blobs, u.live.bytes, "\uC9C0\uC6B0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."),
+        line(
+          "\uC2A4\uB0C5\uC0F7\uB9CC \uAC00\uC9C4 \uC774\uBBF8\uC9C0",
+          u.snapshot.blobs,
+          u.snapshot.bytes,
+          `\uC9C0\uC6B4 \uC5D0\uC14B\uC744 \uC2A4\uB0C5\uC0F7\uC73C\uB85C \uB418\uB3CC\uB9B4 \uB54C RisuAI\uC5D0 \uB2E4\uC2DC \uB4F1\uB85D\uD558\uB824\uACE0 \uB0A8\uACA8 \uB461\uB2C8\uB2E4 (\uBD07 \uC2A4\uB0C5\uC0F7 ${u.snapshots}\uAC1C). \uC2A4\uB0C5\uC0F7 \uD0ED\uC5D0\uC11C \uADF8 \uC2A4\uB0C5\uC0F7\uC744 \uC9C0\uC6B0\uBA74 \uC815\uB9AC \uB300\uC0C1\uC774 \uB429\uB2C8\uB2E4.`
+        ),
+        line(
+          "\uC544\uBB34\uB3C4 \uC548 \uC4F0\uB294 \uC774\uBBF8\uC9C0",
+          u.orphan.blobs,
+          u.orphan.bytes,
+          `${u.gcDays}\uC77C\uC774 \uC9C0\uB09C ${u.orphan.collectable.toLocaleString()}\uAC1C(${mb2(u.orphan.collectableBytes)})\uB97C \uC815\uB9AC\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uB3D9\uAE30\uD654 \uC911\uC778 \uC774\uBBF8\uC9C0\uB97C \uC9C0\uC6B0\uC9C0 \uC54A\uC73C\uB824\uACE0 \uCD5C\uADFC \uAC83\uC740 \uAE30\uB2E4\uB9BD\uB2C8\uB2E4.`
+        )
+      );
+      gc.disabled = !u.orphan.collectable;
+    };
+    const load = async () => {
+      try {
+        draw2(await state.assetUsage());
+      } catch (e) {
+        stats.replaceChildren(el("div", { class: "hint", text: "\uC800\uC7A5\uC18C \uD604\uD669\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e) }));
+      }
+    };
+    armed(gc, "\uC548 \uC4F0\uB294 \uC774\uBBF8\uC9C0 \uC815\uB9AC", "\uC815\uB9D0 \uC9C0\uC6B8\uAE4C\uC694?", async () => {
+      gc.disabled = true;
+      clear(out);
+      try {
+        const r = await state.assetGc();
+        out.appendChild(el("div", { class: "notice ok", text: `\uC774\uBBF8\uC9C0 ${r.removed}\uAC1C \xB7 ${mb2(r.freed)}\uB97C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4.` }));
+      } catch (e) {
+        out.appendChild(el("div", { class: "notice err", text: "\uC815\uB9AC\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e) }));
+      }
+      await load();
+    });
+    stats.appendChild(el("div", { class: "hint", text: "\uBD88\uB7EC\uC624\uB294 \uC911\u2026" }));
+    gc.disabled = true;
+    const card2 = el("div", { class: "card" }, [
+      el("h2", { text: "\uC774\uBBF8\uC9C0 \uC800\uC7A5\uC18C" }),
+      el("div", { class: "hint", text: "Hina\uAC00 RisuAI\uC5D0\uC11C \uC77D\uC5B4 \uC624\uAC70\uB098 \uB9CC\uB4E0 \uC774\uBBF8\uC9C0\uC785\uB2C8\uB2E4 (\uB0B4\uC6A9\uC774 \uAC19\uC73C\uBA74 \uD55C \uBC88\uB9CC \uC800\uC7A5). RisuAI \uCABD \uD30C\uC77C\uC740 \uAC74\uB4DC\uB9AC\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4." }),
+      stats,
+      el("div", { class: "row", style: { marginTop: "6px" } }, [gc]),
+      out
+    ]);
+    return { card: card2, load };
+  }
+  var SECTION_KEY = "hina.storageSection";
+  function buildStorageCleanup(onMount) {
+    let refreshOrphans = null;
+    const orphans = buildOrphanCard((r) => {
+      refreshOrphans = r;
+    });
+    const snaps2 = buildSnapshotCard();
+    const images = buildAssetStoreCard();
+    const temp = buildTempCard();
+    const sections = [
+      ["orphans", "\uBD07 \xB7 \uCC57 \xB7 \uBAA8\uB4C8", orphans, null],
+      ["snapshots", "\uC2A4\uB0C5\uC0F7", snaps2.card, snaps2.load],
+      ["images", "\uC774\uBBF8\uC9C0", images.card, images.load],
+      ["temp", "\uC784\uC2DC\uD30C\uC77C", temp.card, temp.load]
+    ];
+    const loaded = /* @__PURE__ */ new Set();
+    const nav = el("div", { class: "row botcleanchips storenav" });
+    const panes = el("div", {});
+    let current3 = "orphans";
+    try {
+      current3 = localStorage.getItem(SECTION_KEY) || "orphans";
+    } catch {
+    }
+    if (!sections.some((s2) => s2[0] === current3)) current3 = "orphans";
+    const show = (id) => {
+      current3 = id;
+      try {
+        localStorage.setItem(SECTION_KEY, id);
+      } catch {
+      }
+      for (const [sid, label2, card2, load] of sections) {
+        card2.style.display = sid === id ? "" : "none";
+        const b = nav.querySelector(`[data-section="${sid}"]`);
+        b?.classList.toggle("on", sid === id);
+        if (b) b.textContent = label2;
+        if (sid === id && load && !loaded.has(sid)) {
+          loaded.add(sid);
+          void load();
+        }
+      }
+    };
+    for (const [sid, label2, card2] of sections) {
+      const b = el("button", { class: "ghost tiny chip", text: label2, dataset: { section: sid } });
+      b.addEventListener("click", () => show(sid));
+      nav.appendChild(b);
+      panes.appendChild(card2);
+    }
+    show(current3);
+    onMount?.(async () => {
+      if (refreshOrphans) await refreshOrphans();
+      const s2 = sections.find((x) => x[0] === current3);
+      if (s2?.[3] && loaded.has(current3) && current3 !== "temp") await s2[3]();
+    });
+    return el("div", {}, [nav, panes]);
+  }
+  function msg11(e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+
+  // src/ui/v5usage.ts
+  function duration(sec) {
+    if (sec < 90) return `${Math.round(sec)}\uCD08`;
+    if (sec < 5400) return `${Math.round(sec / 60)}\uBD84`;
+    if (sec < 172800) return `${Math.round(sec / 3600)}\uC2DC\uAC04`;
+    return `${Math.round(sec / 86400)}\uC77C`;
+  }
+  function v5UsageText(a) {
+    return `v5 \uB0A8\uC740 ${a.usagePercent ?? "?"}%`;
+  }
+  function v5UsageTitle(a) {
+    const parts = [`NovelAI v5 \uB0A8\uC740 \uC0AC\uC6A9\uB7C9 ${a.usagePercent ?? "?"}% \u2014 v5 \uC774\uBBF8\uC9C0\uB97C \uB9CC\uB4E4 \uB54C\uB9C8\uB2E4 \uC904\uC5B4\uB4ED\uB2C8\uB2E4 (\uC77C\uBC18 \uC0DD\uC131 \uC57D 6~12\uC7A5\uC5D0 1%). Anlas \uC640 \uBCC4\uAC1C\uC758 \uD55C\uB3C4\uC785\uB2C8\uB2E4.`];
+    if (typeof a.usagePurchased === "number" && a.usagePurchased > 0) parts.push(`\uCD94\uAC00 \uAD6C\uB9E4\uBD84 ${a.usagePurchased}%`);
+    if (typeof a.usageNextSeconds === "number" && a.usageNextSeconds > 0) {
+      parts.push(`\uB2E4\uC74C 1% \uD68C\uBCF5\uAE4C\uC9C0 \uC57D ${duration(a.usageNextSeconds)}`);
+    }
+    if (a.usageNegative) parts.push("\uD55C\uB3C4\uB97C \uB118\uC5C8\uC2B5\uB2C8\uB2E4");
+    return parts.join(" \xB7 ");
+  }
+  function v5UsageSpent(spent) {
+    return typeof spent === "number" && spent !== 0 ? `v5 ${spent > 0 ? "\u2212" : "+"}${Math.abs(spent)}%` : "";
+  }
+
+  // src/ui/infocards.ts
+  init_dom();
+  init_state();
+  init_transport();
+  var fmtN2 = (n) => Math.round(n).toLocaleString();
+  var pct = (r) => `${Math.round(r * 100)}%`;
+  var when = (ts) => {
+    const d = new Date(ts * 1e3);
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  var msg12 = (e) => e instanceof Error ? e.message : String(e);
+  var onShow = /* @__PURE__ */ new WeakMap();
+  function paneShown(pane) {
+    for (const c of pane.children) onShow.get(c)?.();
+  }
+  function lazy(card2, load) {
+    let done = false;
+    onShow.set(card2, () => {
+      if (!done) {
+        done = true;
+        void load();
+      }
+    });
+    return () => {
+      if (done) void load();
+    };
+  }
+  var SVG = "http://www.w3.org/2000/svg";
+  function s(tag, attrs, kids = []) {
+    const n = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+    for (const c of kids) n.appendChild(c);
+    return n;
+  }
+  function cacheChart(turns, overall) {
+    const W = 600, H = 160, L = 30, R = 8, T = 20, B = 18;
+    const pw = W - L - R, ph = H - T - B;
+    const list2 = [...turns].reverse();
+    const n = Math.max(list2.length, 1);
+    const step = pw / n;
+    const gap = step > 6 ? 2 : step > 3 ? 1 : 0;
+    const bw = Math.max(1, step - gap);
+    const y = (r) => T + ph * (1 - Math.max(0, Math.min(1, r)));
+    const root2 = s("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      class: "cachechart",
+      role: "img",
+      "aria-label": `\uD134\uBCC4 \uCE90\uC2DC\uC728 \uB9C9\uB300 \uADF8\uB798\uD504, ${list2.length}\uD134, \uC804\uCCB4 ${pct(overall)}`
+    });
+    for (const g of [0, 0.5, 1]) {
+      root2.appendChild(s("line", { x1: L, x2: W - R, y1: y(g), y2: y(g), class: g === 0 ? "cc-base" : "cc-grid" }));
+      const t = s("text", { x: L - 5, y: y(g) + 3.5, class: "cc-axis", "text-anchor": "end" });
+      t.textContent = pct(g);
+      root2.appendChild(t);
+    }
+    list2.forEach((t, i) => {
+      const x = L + i * step + gap / 2;
+      const tip = `${when(t.ts)} \xB7 ${t.model || "\uBAA8\uB378 \uBBF8\uC0C1"}
+${t.title || "\u2014"}
+\uC785\uB825 ${fmtN2(t.input)} \uC911 \uCE90\uC2DC ${fmtN2(t.cacheRead)} = ${pct(t.rate)} \xB7 \uC694\uCCAD ${t.requests}\uD68C`;
+      const col = s("g", { class: "cc-col" });
+      const title = s("title", {});
+      title.textContent = tip;
+      col.appendChild(title);
+      col.appendChild(s("rect", { x: L + i * step, y: T, width: step, height: ph, class: "cc-hit" }));
+      if (t.cacheRead > 0) {
+        const top = y(t.rate);
+        const h = Math.max(1.5, T + ph - top);
+        const r = Math.min(4, bw / 2, h);
+        col.appendChild(s("path", { class: "cc-bar", d: `M${x},${T + ph} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${T + ph} Z` }));
+      } else {
+        col.appendChild(s("rect", { x, y: T + ph - 2, width: bw, height: 2, class: "cc-zero" }));
+      }
+      root2.appendChild(col);
+    });
+    if (list2.length) {
+      root2.appendChild(s("line", { x1: L, x2: W - R, y1: y(overall), y2: y(overall), class: "cc-avg" }));
+      root2.appendChild(s("line", { x1: W - R - 78, x2: W - R - 60, y1: 8, y2: 8, class: "cc-avg" }));
+      const lab = s("text", { x: W - R, y: 11.5, class: "cc-avglab", "text-anchor": "end" });
+      lab.textContent = `\uC804\uCCB4 ${pct(overall)}`;
+      root2.appendChild(lab);
+      const first = s("text", { x: L, y: H - 4, class: "cc-axis" });
+      first.textContent = when(list2[0].ts);
+      const last = s("text", { x: W - R, y: H - 4, class: "cc-axis", "text-anchor": "end" });
+      last.textContent = when(list2[list2.length - 1].ts);
+      root2.append(first, last);
+    }
+    return root2;
+  }
+  function buildCacheCard(onMount) {
+    const body = el("div", { class: "cachelog" }, [el("div", { class: "hint", text: "\uC774 \uD0ED\uC744 \uC5F4\uBA74 \uC77D\uC2B5\uB2C8\uB2E4." })]);
+    const turnsSel = el("select", {}, ["50", "100", "200", "500"].map((v) => el("option", { value: v, text: `\uCD5C\uADFC ${v}\uD134`, ...v === "100" ? { selected: "selected" } : {} })));
+    const refresh3 = el("button", { class: "ghost tiny", text: "\uC0C8\uB85C \uC77D\uAE30" });
+    const load = async () => {
+      clear(body);
+      body.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\u2026" }));
+      let data;
+      try {
+        data = await transport.get("/agent/cache-history", { turns: turnsSel.value || "100" });
+      } catch (e) {
+        clear(body);
+        body.appendChild(el("div", { class: "hint warn", text: "\uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694\uD560 \uC218 \uC788\uC74C): " + msg12(e) }));
+        return;
+      }
+      clear(body);
+      if (!data.turns.length) {
+        body.appendChild(el("div", { class: "hint", text: "\uC544\uC9C1 \uAE30\uB85D\uB41C \uD134\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." }));
+        return;
+      }
+      body.appendChild(el("div", { class: "cachehead", text: `\uCD5C\uADFC ${data.turns.length}\uD134 \uC804\uCCB4 \uCE90\uC2DC\uC728 ${pct(data.rate)}` }));
+      body.appendChild(el("div", { class: "cachechartwrap" }, [cacheChart(data.turns, data.rate)]));
+      for (const m of data.byModel) {
+        body.appendChild(el("div", { class: "hint", text: `${m.model || "(\uBAA8\uB378 \uBBF8\uC0C1)"} \xB7 ${m.turns}\uD134 \xB7 \uCE90\uC2DC\uC728 ${pct(m.rate)} \xB7 \uCE90\uC2DC \uC801\uC911 \uD134 ${m.hitTurns}/${m.turns} \xB7 \uC785\uB825 ${fmtN2(m.input)} \uC911 \uCE90\uC2DC ${fmtN2(m.cacheRead)}` }));
+      }
+      const head = el("tr", {}, ["\uC2DC\uAC01", "\uBAA8\uB378", "AI \uB300\uD654", "\uC785\uB825", "\uCE90\uC2DC \uC77D\uAE30", "\uCE90\uC2DC\uC728", "\uC694\uCCAD"].map((h, i) => el("th", { class: i >= 3 ? "num" : "", text: h })));
+      const rows = data.turns.map((t) => el("tr", { class: t.cacheRead ? "" : "nocache" }, [
+        el("td", { text: when(t.ts) }),
+        el("td", { text: t.model }),
+        el("td", { text: t.title || "\u2014", title: t.title }),
+        el("td", { class: "num", text: fmtN2(t.input) }),
+        el("td", { class: "num", text: fmtN2(t.cacheRead) }),
+        el("td", { class: "num", text: pct(t.rate) }),
+        el("td", { class: "num", text: String(t.requests) })
+      ]));
+      body.appendChild(el("details", { class: "cachehistory" }, [
+        el("summary", { text: "\uD134\uBCC4 \uD45C \uBCF4\uAE30" }),
+        el("div", { class: "md-tablewrap" }, [
+          el("table", { class: "md-table cachetable" }, [el("thead", {}, [head]), el("tbody", {}, rows)])
+        ])
+      ]));
+    };
+    refresh3.addEventListener("click", () => void load());
+    turnsSel.addEventListener("change", () => void load());
+    const card2 = el("div", { class: "card", id: "cache-card" }, [
+      el("h2", { text: "\uCE90\uC2DC \uAE30\uB85D (\uD134\uBCC4 \uCE90\uC2DC\uC728)" }),
+      el("div", { class: "hint", style: { marginBottom: "6px" }, text: "\uB9C9\uB300 \uD558\uB098 = AI \uB300\uD654 \uD55C \uD134(\uC67C\uCABD\uC774 \uC624\uB798\uB41C \uD134), \uB192\uC774 = \uADF8 \uD134\uC758 \uC785\uB825 \uC911 \uC81C\uACF5\uC790\uAC00 \uD504\uB86C\uD504\uD2B8 \uCE90\uC2DC\uB85C \uC77D\uC5B4 \uD560\uC778\uD55C \uBE44\uC728. 0%\uAC00 \uC774\uC5B4\uC9C0\uBA74 \uADF8 \uC81C\uACF5\uC790\xB7\uBAA8\uB378\uC774 \uCE90\uC2DC\uB97C \uD558\uC9C0 \uC54A\uAC70\uB098 \uCE90\uC2DC \uD1A0\uD070\uC744 \uBCF4\uACE0\uD558\uC9C0 \uC54A\uB294 \uAC83\uC785\uB2C8\uB2E4. \uC790\uB3D9 \uC694\uC57D\uC774\uB098 \uC9C0\uCE68\xB7\uB3C4\uAD6C\uAC00 \uBC14\uB010 \uC9C1\uD6C4\uC758 \uD134\uC740 \uCE90\uC2DC\uAC00 \uAE68\uC838 \uB0AE\uAC8C \uB098\uC624\uB294 \uAC8C \uC815\uC0C1\uC785\uB2C8\uB2E4. \uB9C9\uB300\uC5D0 \uB9C8\uC6B0\uC2A4\uB97C \uC62C\uB9AC\uBA74 \uADF8 \uD134\uC774 \uBCF4\uC785\uB2C8\uB2E4." }),
+      el("div", { class: "row" }, [turnsSel, refresh3]),
+      body
+    ]);
+    const again = lazy(card2, load);
+    onMount?.(again);
+    return card2;
+  }
+  function closeSettings() {
+    if (state.activeTab === "settings") document.getElementById("open-settings")?.dispatchEvent(new Event("click", { bubbles: true }));
+  }
+  function buildSessionsCard(onMount) {
+    const search = el("input", { type: "search", placeholder: "\uCC3E\uAE30: \uB300\uD654 \uC81C\uBAA9 \xB7 \uBD07 \uC774\uB984 \xB7 \uCC57 \uC774\uB984 \xB7 \uB0B4\uAC00 \uC4F4 \uB9D0" });
+    const meta = el("div", { class: "hint" });
+    const list2 = el("div");
+    const out = el("div");
+    const PAGE3 = 50;
+    const more = el("button", { class: "ghost tiny", text: "\uB354 \uBCF4\uAE30" });
+    more.style.display = "none";
+    let seq = 0;
+    let shown = 0;
+    const rowFor = (r) => {
+      const here = r.chatKey === state.agentChatKey;
+      const place = r.bot || r.chat ? `${r.bot || "\uBD07 \uC5C6\uC74C"} \xB7 ${r.chat || "\uCC57"}` : "\uBD07 \uC5C6\uC74C(\uD398\uB974\uC18C\uB098\xB7\uBAA8\uB4C8)";
+      const row = el("div", { class: "sessrow" + (here ? " here" : ""), title: "\uC774 \uB300\uD654\uB97C AI \uD328\uB110\uC5D0 \uC5FD\uB2C8\uB2E4" }, [
+        el("div", { class: "grow" }, [
+          el("div", {}, [
+            el("span", { text: r.title }),
+            ...here ? [el("span", { class: "sesshere", text: "\uC9C0\uAE08 \uCC57" })] : []
+          ]),
+          el("div", { class: "hint", text: `${place} \xB7 ${when(r.updatedAt)} \xB7 ${r.turns}\uD134` + (r.cost != null ? ` \xB7 $${Number(r.cost).toFixed(4)}` : "") })
+        ])
+      ]);
+      const del = el("button", { class: "ghost tiny sessdel", title: "\uC774 AI \uB300\uD654\uB97C \uC9C0\uC6C1\uB2C8\uB2E4 (\uBD07\xB7\uCC57\uC5D0 \uBC18\uC601\uB41C \uB0B4\uC6A9\uACFC \uB300\uAE30 \uC911\uC778 \uC81C\uC548\uC740 \uADF8\uB300\uB85C)" });
+      del.addEventListener("click", (e) => e.stopPropagation());
+      armed(del, "\uC0AD\uC81C", "\uC815\uB9D0 \uC0AD\uC81C?", async () => {
+        del.disabled = true;
+        try {
+          if (await state.deleteAgentSession(r.sessionId)) resetAgentPane();
+          row.remove();
+          shown = Math.max(0, shown - 1);
+          meta.textContent = `\u300C${r.title}\u300D \uB300\uD654\uB97C \uC0AD\uC81C\uD588\uC2B5\uB2C8\uB2E4.`;
+        } catch (e) {
+          del.disabled = false;
+          clear(out);
+          out.appendChild(el("div", { class: "notice err", text: "\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg12(e) }));
+        }
+      });
+      row.appendChild(del);
+      row.addEventListener("click", async () => {
+        clear(out);
+        out.appendChild(el("div", { class: "hint", text: "\uC5EC\uB294 \uC911\u2026" }));
+        let why = "";
+        try {
+          why = await agentPanel().openSession(r.sessionId, r.chatKey, place);
+        } catch (e) {
+          why = msg12(e);
+        }
+        clear(out);
+        if (why) {
+          out.appendChild(el("div", { class: "notice err", text: why }));
+          return;
+        }
+        closeSettings();
+      });
+      return row;
+    };
+    const load = async (next = false) => {
+      const mine = next ? seq : ++seq;
+      if (!next) {
+        clear(out);
+        shown = 0;
+      }
+      more.disabled = true;
+      meta.textContent = next ? meta.textContent : "\uC77D\uB294 \uC911\u2026";
+      const q = search.value.trim();
+      let page;
+      try {
+        page = await state.allAgentSessions(q, PAGE3, shown);
+      } catch (e) {
+        if (mine !== seq) return;
+        more.disabled = false;
+        if (!next) {
+          meta.textContent = "";
+          clear(list2);
+          more.style.display = "none";
+        }
+        list2.appendChild(el("div", { class: "hint warn", text: "\uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694\uD560 \uC218 \uC788\uC74C): " + msg12(e) }));
+        return;
+      }
+      if (mine !== seq) return;
+      if (!next) clear(list2);
+      for (const r of page.sessions) list2.appendChild(rowFor(r));
+      shown += page.sessions.length;
+      more.disabled = false;
+      more.style.display = page.hasMore ? "" : "none";
+      more.textContent = `\uB354 \uBCF4\uAE30 (${PAGE3}\uAC1C\uC529)`;
+      meta.textContent = shown ? `${q ? `\u300C${q}\u300D ` : ""}${shown}\uAC1C${page.hasMore ? " \uD45C\uC2DC \uC911 (\uB354 \uC788\uC74C)" : ""} \xB7 \uB204\uB974\uBA74 \uC624\uB978\uCABD AI \uD328\uB110\uC5D0 \uC5F4\uB9BD\uB2C8\uB2E4.` : q ? `\u300C${q}\u300D\uC5D0 \uB9DE\uB294 \uB300\uD654\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.` : "\uC544\uC9C1 AI \uB300\uD654\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.";
+    };
+    more.addEventListener("click", () => void load(true));
+    let timer2 = null;
+    search.addEventListener("input", () => {
+      if (timer2) clearTimeout(timer2);
+      timer2 = setTimeout(() => void load(), 300);
+    });
+    const refresh3 = el("button", { class: "ghost tiny", text: "\uC0C8\uB85C \uC77D\uAE30" });
+    refresh3.addEventListener("click", () => void load());
+    const card2 = el("div", { class: "card", id: "sessions-card" }, [
+      el("h2", { text: "AI \uB300\uD654 \uBAA9\uB85D (\uBAA8\uB4E0 \uBD07\xB7\uCC57)" }),
+      el("div", { class: "hint", style: { marginBottom: "6px" }, text: "AI \uD328\uB110\uC758 \u300C\uC774\uC804 \uB300\uD654\u300D\uB294 \uC9C0\uAE08 \uC5F4\uB9B0 \uCC57\uC758 \uB300\uD654\uB9CC \uBCF4\uC5EC \uC90D\uB2C8\uB2E4. \uC5EC\uAE30\uC11C\uB294 \uBAA8\uB4E0 \uBD07\xB7\uCC57\uC758 \uB300\uD654\uB97C \uCD5C\uADFC \uC21C\uC73C\uB85C \uCC3E\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uB2E4\uB978 \uBD07\xB7\uCC57\uC758 \uB300\uD654\uB97C \uB204\uB974\uBA74 \uD328\uB110\uC5D0 \uB744\uC6B4 \uB4A4 \u300C\uC5EC\uAE30\uC11C \uC774\uC5B4\uAC00\uAE30\u300D(\uC9C0\uAE08 \uBD07\xB7\uCC57\uC73C\uB85C \uC62E\uAE40) \uB610\uB294 \u300C\uC774 \uCC57\uC758 \uB300\uD654\uB85C \uC804\uD658\u300D\uC744 \uBB3B\uC2B5\uB2C8\uB2E4. \uC77D\uAE30\uB9CC \uD558\uB824\uBA74 \uB458 \uB2E4 \uB204\uB974\uC9C0 \uC54A\uC73C\uBA74 \uB429\uB2C8\uB2E4. \uC0AD\uC81C\uB294 \uB300\uD654 \uAE30\uB85D\uB9CC \uC9C0\uC6C1\uB2C8\uB2E4. \uADF8 \uB300\uD654\uB85C \uBD07\xB7\uCC57\uC5D0 \uBC18\uC601\uD55C \uB0B4\uC6A9, \uB300\uAE30 \uC911\uC778 \uC81C\uC548, \uBE44\uC6A9 \uAE30\uB85D\uC740 \uB0A8\uC2B5\uB2C8\uB2E4." }),
+      el("div", { class: "row" }, [search, refresh3]),
+      meta,
+      out,
+      el("div", { class: "sesslist" }, [list2, more])
+    ]);
+    const again = lazy(card2, load);
+    onMount?.(again);
+    return card2;
+  }
+
+  // src/ui/tab-settings.ts
+  var aboutMount = null;
+  var refreshers = [];
+  var watchedHealth = null;
+  var watchedVersion = "";
+  function refreshSettingsCards() {
+    for (const fn of refreshers) {
+      try {
+        void fn();
+      } catch {
+      }
+    }
+  }
+  state.onChange(() => {
+    const ok = !!state.health;
+    const version = state.health?.version ?? "";
+    if (watchedHealth === null) {
+      watchedHealth = ok;
+      watchedVersion = version;
+      return;
+    }
+    if (ok && !watchedHealth || ok && version && version !== watchedVersion) refreshSettingsCards();
+    watchedHealth = ok;
+    if (version) watchedVersion = version;
+  });
+  function renderSettingsTab(mount2) {
+    if (mount2.querySelector(".pad")) {
+      refreshAbout();
+      return;
+    }
+    clear(mount2);
+    refreshers.length = 0;
+    watchedHealth = !!state.health;
+    aboutMount = el("div");
+    refreshAbout();
+    const sections = [
+      // The backend update sits with the connection, right under it: it is the
+      // first thing to press when the two sides disagree, and it was buried on
+      // the last page before.
+      ["\uC5F0\uACB0", [buildConnectionCard(), buildUpdateCard(), buildSpaceCard(), buildDiagnosticCard(), buildAssetsCard()]],
+      ["MCP \uC5F0\uACB0", [buildMcpCard((refresh3) => {
+        refreshers.push(refresh3);
+      })]],
+      ["API \uD0A4/\uC778\uC99D", [buildKeysCard()]],
+      ["\uC5D0\uC774\uC804\uD2B8", [buildPresetsCard({
+        onMount: (refresh3) => {
+          refreshers.push(refresh3);
+        },
+        onChanged: async () => {
+          await state.connect();
+          agentPanel().invalidate();
+        }
+      }), buildAdvancedCard(buildAgentNotesCard((refresh3) => refreshers.push(refresh3)))]],
+      ["\uC2A4\uD0AC", [buildSkillsCard({ onMount: (refresh3) => {
+        refreshers.push(refresh3);
+      } })]],
+      // Its own tab (§1-102, user): some people have hundreds of bots. Four
+      // sections since §1-106: 봇·챗·모듈 · 스냅샷 · 이미지 · 임시파일.
+      ["\uC800\uC7A5\uACF5\uAC04 \uC815\uB9AC", [buildStorageCleanup((refresh3) => {
+        refreshers.push(refresh3);
+      })]],
+      // §1-142: the cache history (moved from 고급 설정) and every chat's AI
+      // conversations on top - both were hard to find where they were.
+      ["\uC815\uBCF4 \xB7 \uB85C\uADF8", [
+        buildCacheCard((r) => refreshers.push(r)),
+        buildSessionsCard((r) => refreshers.push(r)),
+        buildCatalogCard(),
+        buildDebugCard(),
+        aboutMount
+      ]]
+    ];
+    const bar3 = el("div", { class: "subtabs" });
+    const body = el("div", { class: "pad" });
+    const panes = sections.map(([label2, cards], i) => {
+      const pane = el("div", { class: "subpane" + (i === 0 ? " active" : "") }, cards);
+      const btn = el("button", { class: "subtab" + (i === 0 ? " active" : ""), text: label2 });
+      btn.addEventListener("click", () => {
+        for (const [j, other] of panes.entries()) {
+          other.pane.classList.toggle("active", j === i);
+          other.btn.classList.toggle("active", j === i);
+        }
+        paneShown(pane);
+      });
+      bar3.appendChild(btn);
+      body.appendChild(pane);
+      return { pane, btn };
+    });
+    const closeBtn = el("button", { class: "ghost tiny settingsclose", text: "\u2715 \uB2EB\uAE30", title: "\uC124\uC815\uC744 \uB2EB\uACE0 \uBCF4\uB358 \uD0ED\uC73C\uB85C \uB3CC\uC544\uAC11\uB2C8\uB2E4" });
+    closeBtn.addEventListener("click", () => {
+      document.getElementById("open-settings")?.dispatchEvent(new Event("click", { bubbles: true }));
+    });
+    bar3.appendChild(el("span", { class: "spacer" }));
+    bar3.appendChild(closeBtn);
+    settingsBar = bar3;
+    mount2.appendChild(el("div", { class: "settingswrap" }, [body]));
+  }
+  var settingsBar = null;
+  function focusTokenField() {
+    const go = () => {
+      const input2 = document.getElementById("backend-token");
+      if (!input2) return false;
+      const pane = input2.closest(".subpane");
+      if (pane && !pane.classList.contains("active")) {
+        const panes = [...document.querySelectorAll(".subpane")];
+        const i = panes.indexOf(pane);
+        const btn = settingsBar?.querySelectorAll(".subtab")[i];
+        btn?.dispatchEvent(new Event("click", { bubbles: true }));
+      }
+      try {
+        input2.focus();
+        input2.scrollIntoView?.({ block: "center" });
+      } catch {
+      }
+      return true;
+    };
+    if (!go()) setTimeout(go, 0);
+  }
+  function getSettingsBar() {
+    return settingsBar;
+  }
+  function refreshAbout() {
+    if (!aboutMount) return;
+    clear(aboutMount);
+    aboutMount.appendChild(buildAboutCard());
+  }
+  function buildConnectionCard() {
+    const cfg = transport.config;
+    const url = el("input", { value: cfg.url, placeholder: "http://127.0.0.1:6020" });
+    const token2 = el("input", {
+      value: cfg.token,
+      type: "password",
+      placeholder: "data/token.txt",
+      id: "backend-token",
+      autocomplete: "off",
+      "aria-describedby": "backend-token-help"
+    });
+    const out = el("div", { class: "hint" });
+    const httpsWarn = el("div", { class: "hint schemewarn" });
+    const checkScheme = () => {
+      httpsWarn.textContent = localHttpsHint(url.value);
+    };
+    url.addEventListener("input", checkScheme);
+    checkScheme();
+    const save = el("button", { class: "primary", text: "\uC800\uC7A5\uD558\uACE0 \uC5F0\uACB0" });
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      out.textContent = "\uC5F0\uACB0\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026";
+      try {
+        await Risuai.pluginStorage.setItem("backend", { url: url.value, token: token2.value });
+        transport.configure({ url: url.value, token: token2.value });
+        const ok = await state.connect();
+        out.textContent = ok ? `\uC5F0\uACB0\uB418\uC5C8\uC2B5\uB2C8\uB2E4 \xB7 \uBC31\uC5D4\uB4DC v${state.health?.version}` : "\uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + state.connectError;
+        if (ok) refreshSettingsCards();
+      } finally {
+        save.disabled = false;
+      }
+    });
+    const showToken = el("button", { class: "ghost tiny", text: "\uD1A0\uD070 \uBCF4\uAE30", "aria-pressed": "false" });
+    showToken.addEventListener("click", () => {
+      const shown = token2.type === "password";
+      token2.type = shown ? "text" : "password";
+      showToken.textContent = shown ? "\uD1A0\uD070 \uC228\uAE30\uAE30" : "\uD1A0\uD070 \uBCF4\uAE30";
+      showToken.setAttribute("aria-pressed", String(shown));
+    });
+    const copyToken = el("button", { class: "ghost tiny", text: "\uD1A0\uD070 \uBCF5\uC0AC" });
+    copyToken.addEventListener("click", () => {
+      const v = token2.value.trim() || transport.config.token;
+      copyToken.textContent = v && copyToClipboard(v) ? "\uBCF5\uC0AC\uB428" : "\uBCF5\uC0AC\uD560 \uD1A0\uD070 \uC5C6\uC74C";
+      setTimeout(() => {
+        copyToken.textContent = "\uD1A0\uD070 \uBCF5\uC0AC";
+      }, 1500);
+    });
+    const syncTokenControls = () => {
+      const live = transport.config.token;
+      if (live && !token2.value && document.activeElement !== token2) token2.value = live;
+      const has = !!(token2.value.trim() || live);
+      showToken.style.display = has ? "" : "none";
+      copyToken.style.display = has && !!state.health ? "" : "none";
+    };
+    token2.addEventListener("input", syncTokenControls);
+    state.onChange(syncTokenControls);
+    syncTokenControls();
+    return el("div", { class: "card" }, [
+      el("h2", { text: "\uBC31\uC5D4\uB4DC \uC5F0\uACB0" }),
+      el("label", { class: "field" }, [el("span", { text: "URL" }), url]),
+      httpsWarn,
+      el("label", { class: "field" }, [
+        el("span", { text: "\uD1A0\uD070 (\uD56D\uC0C1 \uD544\uC694\uD569\uB2C8\uB2E4 \u2014 127.0.0.1 \uD3EC\uD568)" }),
+        token2
+      ]),
+      el("div", { class: "hint", id: "backend-token-help" }, [
+        "\uBC31\uC5D4\uB4DC PC \uC5D0\uC11C \uD1A0\uD070 \uD655\uC778: ",
+        el("code", { text: TOKEN_HOWTO })
+      ]),
+      el("div", { class: "row" }, [save, showToken, copyToken]),
+      out,
+      el("div", { class: "hint", style: { marginTop: "8px" } }, [
+        "127.0.0.1\uC740 PocketRisu \uC11C\uBC84 \uC785\uC7A5\uC758 \uB8E8\uD504\uBC31\uC785\uB2C8\uB2E4. \uC774 \uBE0C\uB77C\uC6B0\uC800\uAC00 \uB3C4\uB294 PC\uAC00 \uC544\uB2D9\uB2C8\uB2E4."
+      ])
+    ]);
+  }
+  function buildSpaceCard() {
+    const path = el("input", { placeholder: "(\uBE44\uC6B0\uBA74 \uAE30\uBCF8: <data>/space)" });
+    const out = el("div", { class: "hint" });
+    const save = el("button", { class: "primary tiny", text: "\uC800\uC7A5" });
+    const load = async () => {
+      try {
+        const d = await state.diagnostics(false);
+        const sp = d.space ?? {};
+        out.textContent = `\uD604\uC7AC: ${sp.path ?? state.health?.space ?? "(\uC5F0\uACB0 \uC548 \uB428)"}` + (sp.migrated ? " \xB7 \uAE30\uC874 \uD30C\uC77C \uC774\uAD00 \uC644\uB8CC" : "");
+      } catch {
+        out.textContent = state.health?.space ? `\uD604\uC7AC: ${state.health.space}` : "";
+      }
+    };
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      try {
+        await transport.post("/config", { config: { workspace: { globalPath: path.value.trim() } } });
+        out.textContent = "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uD30C\uC77C\uC740 \uC790\uB3D9\uC73C\uB85C \uC62E\uACA8\uC9C0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4 \u2014 \uACBD\uB85C\uB97C \uBC14\uAFE8\uB2E4\uBA74 \uAE30\uC874 \uD3F4\uB354\uB97C \uC9C1\uC811 \uC62E\uACA8 \uC8FC\uC138\uC694.";
+      } catch (e) {
+        out.textContent = "\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg13(e);
+      } finally {
+        save.disabled = false;
+      }
+    });
+    refreshers.push(load);
+    void load();
+    const copy = el("button", { class: "ghost tiny", text: "\uBCF5\uC0AC", title: "\uACBD\uB85C\uB97C \uD074\uB9BD\uBCF4\uB4DC\uB85C" });
+    copy.addEventListener("click", () => {
+      const v = path.value.trim() || state.health?.space || "";
+      copy.textContent = v && copyToClipboard(v) ? "\uBCF5\uC0AC\uB428" : "\uBCF5\uC0AC";
+      setTimeout(() => {
+        copy.textContent = "\uBCF5\uC0AC";
+      }, 1500);
+    });
+    return el("div", { class: "card" }, [
+      el("h2", { text: "\uD30C\uC77C \uACF5\uAC04" }),
+      el("div", { class: "hint", text: "\uBAA8\uB4E0 \uBD07\uC774 \uACF5\uC720\uD558\uB294 \uD558\uB098\uC758 \uD30C\uC77C \uACF5\uAC04\uC785\uB2C8\uB2E4: projects(\uC9C1\uC811 \uAD00\uB9AC) \xB7 studio(\uC774\uBBF8\uC9C0 \uB77C\uC774\uBE0C\uB7EC\uB9AC) \xB7 hina(AI \uC791\uC5C5)." }),
+      el("label", { class: "field" }, [el("span", { text: "\uACBD\uB85C" }), path]),
+      el("div", { class: "row" }, [save, copy]),
+      out
+    ]);
+  }
+  function buildDiagnosticCard() {
+    const out = el("div", { class: "outbox" });
+    const run = el("button", { text: "\uC5F0\uACB0 \uC9C4\uB2E8" });
+    run.addEventListener("click", async () => {
+      run.disabled = true;
+      clear(out);
+      try {
+        await transport.detectPlatform();
+        const t0 = Date.now();
+        const ok = await state.connect();
+        const ms = Date.now() - t0;
+        const h = state.health;
+        const rows = [
+          ["\uD638\uC2A4\uD2B8", transport.hostPlatform],
+          ["\uB77C\uC6B0\uD305", transport.routeKind === "direct" ? "\uC9C1\uC811 \uC5F0\uACB0 \uD655\uC778\uB428" : "\uD655\uC778 \uC548 \uB428"],
+          ["\uD1A0\uD070 \uBD80\uCC29", transport.tokenAttached ? "\uD5C8\uC6A9\uB428" : "\uBCF4\uB958 \uC911"],
+          ["\uC655\uBCF5 \uC2DC\uAC04", ms + "ms"]
+        ];
+        if (h) {
+          rows.push(["\uBC31\uC5D4\uB4DC \uBC84\uC804", h.version]);
+          rows.push(["\uBC31\uC5D4\uB4DC\uAC00 \uBCF8 \uD074\uB77C\uC774\uC5B8\uD2B8", String(h.clientIp)]);
+          rows.push(["\uB8E8\uD504\uBC31\uC73C\uB85C \uC778\uC2DD", h.loopback ? "\uC608 (\uD1A0\uD070 \uBA74\uC81C)" : "\uC544\uB2C8\uC624 (\uD1A0\uD070 \uD544\uC218)"]);
+          rows.push(["\uC5D0\uC774\uC804\uD2B8 \uC124\uC815", h.agentReady ? "\uC644\uB8CC" : "\uBBF8\uC644\uB8CC"]);
+        }
+        out.appendChild(el(
+          "div",
+          { class: ok ? "notice ok" : "notice err" },
+          [ok ? "\uBC31\uC5D4\uB4DC\uC5D0 \uC9C1\uC811 \uB2FF\uC558\uC2B5\uB2C8\uB2E4." : "\uC5F0\uACB0\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + state.connectError]
+        ));
+        out.appendChild(el("pre", {
+          class: "mono",
+          text: rows.map(([k, v]) => `${k.padEnd(22)} ${v}`).join("\n")
+        }));
+        if (!ok && transport.hostPlatform === "web" && !transport.tokenAttached) {
+          out.appendChild(el("div", { class: "notice" }, [
+            el("div", { text: "web RisuAI\uC5D0\uC11C \uC9C1\uC811 \uC5F0\uACB0\uC774 \uD655\uC778\uB418\uC9C0 \uC54A\uC544 \uD1A0\uD070\uC744 \uBCF4\uB0B4\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4." }),
+            el("div", {
+              class: "hint",
+              text: '\uB300\uAC1C\uB294 \uBC31\uC5D4\uB4DC \uC55E\uC758 \uD130\uB110\xB7VPN \uC774 \uC544\uC9C1 \uC548 \uC5F4\uB9B0 \uAC83\uC774\uACE0, \uD328\uB110\uC774 30\uCD08\uB9C8\uB2E4 \uB2E4\uC2DC \uC2DC\uB3C4\uD569\uB2C8\uB2E4. \uACC4\uC18D \uC2E4\uD328\uD558\uBA74 \uC704\uC5D0 \uC778\uC6A9\uB41C \uC751\uB2F5\uC744 \uBCF4\uC138\uC694 \u2014 HTML \uC774\uB098 \uB2E4\uB978 \uC11C\uBC84\uC758 \uB2F5\uC774\uBA74 URL \uC774 \uC798\uBABB\uB41C \uAC83\uC774\uACE0, sv.risuai.xyz \uC758 \uC624\uB958\uBA74 RisuAI \uC758 \uACE0\uAE09 \uC124\uC815 \u2192 \uBE44\uAD8C\uC7A5 \uC124\uC815 \uBCF4\uC774\uAE30 \u2192 "\uC9C1\uC811 \uC694\uCCAD \uBCF4\uB0B4\uAE30"(Use Plain Fetch)\uAC00 \uAEBC\uC838 \uC694\uCCAD\uC774 \uB9B4\uB808\uC774\uB41C \uAC83\uC785\uB2C8\uB2E4.'
+            })
+          ]));
+        }
+      } finally {
+        run.disabled = false;
+      }
+    });
+    return el("div", { class: "card" }, [
+      el("h2", { text: "\uC5F0\uACB0 \uC9C4\uB2E8" }),
+      el("div", { class: "row" }, [run]),
+      out
+    ]);
+  }
+  function buildAssetsCard() {
+    const savePath = el("input", { placeholder: "D:\\path\\to\\Risuai-NodeOnly\\save  (PocketRisu \uC758 save \uD3F4\uB354, \uBC31\uC5D4\uB4DC\uC640 \uAC19\uC740 PC\uC77C \uB54C)" });
+    const stats = el("div", { class: "hint" });
+    const out = el("div", { class: "outbox" });
+    const load = async () => {
+      try {
+        const { config } = await state.getConfig();
+        const pr = config.pocketrisu || {};
+        savePath.value = pr.savePath || "";
+      } catch {
+      }
+      try {
+        const d = await state.diagnostics(false);
+        const a = d.assets || {};
+        stats.textContent = `\uC2A4\uD1A0\uC5B4 ${a.blobs ?? "?"}\uAC1C \xB7 ${((a.bytes ?? 0) / 1048576).toFixed(1)}MB \xB7 ${a.dir ?? ""}` + (a.fastPath ? " \xB7 SQLite \uACE0\uC18D \uACBD\uB85C \uC0AC\uC6A9 \uC911" : "") + (a.serverWrite ? " \xB7 \uC11C\uBC84 \uC4F0\uAE30 \uAC00\uB2A5" : "");
+      } catch {
+        stats.textContent = "";
+      }
+    };
+    void load();
+    const save = el("button", { class: "primary", text: "\uC800\uC7A5" });
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      clear(out);
+      try {
+        await state.setConfig({ pocketrisu: { savePath: savePath.value.trim() } });
+        await load();
+        out.appendChild(el("div", { class: "notice ok", text: "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uB2E4\uC74C \uC5D0\uC14B \uB3D9\uAE30\uD654\uBD80\uD130 \uC801\uC6A9\uB429\uB2C8\uB2E4." }));
+      } catch (e) {
+        out.appendChild(el("div", { class: "notice err", text: "\uC800\uC7A5 \uC2E4\uD328: " + (e instanceof Error ? e.message : String(e)) }));
+      } finally {
+        save.disabled = false;
+      }
+    });
+    const gc = el("button", { text: "\uC2A4\uD1A0\uC5B4 \uC815\uB9AC (GC)" });
+    gc.title = "\uC5B4\uB290 \uBD07\uC758 \uBAA9\uB85D\uC5D0\uB3C4 \uC5C6\uB294 \uD30C\uC77C \uC911 7\uC77C\uC774 \uC9C0\uB09C \uAC83\uC744 \uC9C0\uC6C1\uB2C8\uB2E4";
+    gc.addEventListener("click", async () => {
+      gc.disabled = true;
+      clear(out);
+      try {
+        const r = await transport.post("/assets/gc", {});
+        await load();
+        out.appendChild(el("div", { class: "notice ok", text: `\uC815\uB9AC\uD588\uC2B5\uB2C8\uB2E4: \uD30C\uC77C ${r.removed}\uAC1C \xB7 ${(r.freed / 1048576).toFixed(1)}MB \uD655\uBCF4 \xB7 \uACE0\uC544 \uD0A4 ${r.orphanKeys}\uAC1C` }));
+      } catch (e) {
+        out.appendChild(el("div", { class: "notice err", text: "GC \uC2E4\uD328: " + (e instanceof Error ? e.message : String(e)) }));
+      } finally {
+        gc.disabled = false;
+      }
+    });
+    return el("div", { class: "card" }, [
+      el("h2", { text: "\uD3EC\uCF13\uB9AC\uC2A4 \uC9C1\uB82C\uC5F0\uACB0 (\uD3EC\uCF13\uB9AC\uC2A4 \uC0AC\uC6A9\uC2DC\uB9CC)" }),
+      el("label", { class: "field" }, [el("span", { text: "PocketRisu save \uD3F4\uB354 (\uC120\uD0DD \xB7 \uBC31\uC5D4\uB4DC\uC640 \uAC19\uC740 PC\uC77C \uB54C\uB9CC)" }), savePath]),
+      el("div", { class: "row" }, [save, gc]),
+      stats,
+      out,
+      el("div", { class: "hint", style: { marginTop: "8px" } }, [
+        "\uBE44\uC6CC \uB450\uBA74 \uD50C\uB7EC\uADF8\uC778\uC774 \uC5D0\uC14B\uC744 \uC77D\uC5B4 \uC62C\uB9BD\uB2C8\uB2E4(\uC6F9 \uACC4\uC815 \uC0AC\uC6A9\uC790\uB294 \uBC31\uC5D4\uB4DC\uAC00 \uD5C8\uBE0C\uC5D0\uC11C \uC9C1\uC811 \uBC1B\uC2B5\uB2C8\uB2E4). ",
+        "\uACBD\uB85C\uB97C \uC8FC\uBA74 \uBC31\uC5D4\uB4DC\uAC00 risuai.db \uB97C \uC77D\uAE30 \uC804\uC6A9\uC73C\uB85C \uC5F4\uC5B4 \uBE60\uC9C4 \uC5D0\uC14B\uC744 \uACE7\uBC14\uB85C \uCC44\uC6C1\uB2C8\uB2E4."
+      ])
+    ]);
+  }
+  function msg13(e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+  function buildNaiCard() {
+    const meters = el("div", { class: "row", style: { gap: "8px", marginBottom: "8px" } });
+    const input2 = el("input", { type: "password", placeholder: "NovelAI \uD37C\uC2DC\uC2A4\uD134\uD2B8 \uD1A0\uD070" });
+    const out = el("div", { class: "outbox" });
+    const save = el("button", { class: "primary tiny", text: "\uC800\uC7A5" });
+    const test = el("button", { class: "ghost tiny", text: "\uC5F0\uACB0 \uD655\uC778" });
+    let existingId = "";
+    const refresh3 = async () => {
+      clear(meters);
+      let st;
+      try {
+        st = await state.studio.status();
+      } catch (e) {
+        meters.appendChild(el("span", { class: "hint err", text: msg13(e) }));
+        return;
+      }
+      if (!st.configured) {
+        meters.appendChild(el("span", { class: "hint", text: st.note || "\uD1A0\uD070\uC774 \uC544\uC9C1 \uC5C6\uC2B5\uB2C8\uB2E4." }));
+      } else if (st.account) {
+        const a = st.account;
+        meters.append(
+          el("span", { class: "badge", title: "\uB808\uD37C\uB7F0\uC2A4 \uC778\uCF54\uB529\uACFC \uB514\uB809\uD130 \uD234\uC774 \uC4F0\uB294 \uC794\uB7C9", text: `Anlas ${a.anlas}` }),
+          // Two currencies, neither derived from the other (docs/09 §2).
+          el("span", { class: "badge" + (a.usageNegative ? " warn" : ""), title: v5UsageTitle(a), text: v5UsageText(a) }),
+          el("span", { class: "hint", text: `tier ${a.tier ?? "?"}${a.active ? "" : " \xB7 \uB9CC\uB8CC"}` })
+        );
+      } else if (st.error) {
+        meters.appendChild(el("span", { class: "hint err", text: st.error }));
+      }
+      try {
+        const { keys } = await state.apiKeys();
+        const hit = keys.find((k) => (k.provider || "").toLowerCase() === "novelai");
+        existingId = hit?.id ?? "";
+        input2.placeholder = hit?.apiKey?.set ? `\uC124\uC815\uB428 (${hit.apiKey.length}\uC790) \u2014 \uBC14\uAFC0 \uB54C\uB9CC \uC785\uB825` : "NovelAI \uD37C\uC2DC\uC2A4\uD134\uD2B8 \uD1A0\uD070";
+      } catch {
+      }
+    };
+    save.addEventListener("click", async () => {
+      const v = input2.value.trim();
+      if (!v) {
+        out.textContent = "\uD1A0\uD070\uC744 \uC785\uB825\uD574 \uC8FC\uC138\uC694.";
+        return;
+      }
+      save.disabled = true;
+      out.textContent = "";
+      try {
+        await state.saveApiKey(
+          { name: "NovelAI", provider: "novelai", apiKey: v, baseUrl: "", note: "" },
+          existingId || void 0
+        );
+        input2.value = "";
+        await refresh3();
+        out.textContent = "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4.";
+      } catch (e) {
+        out.textContent = msg13(e);
+      } finally {
+        save.disabled = false;
+      }
+    });
+    test.addEventListener("click", async () => {
+      test.disabled = true;
+      out.textContent = "\uD655\uC778 \uC911\u2026";
+      try {
+        const st = await state.studio.status();
+        out.textContent = st.configured && st.account ? `\uC5F0\uACB0\uB428 \u2014 Anlas ${st.account.anlas}, tier ${st.account.tier}` : st.error || st.note || "\uD1A0\uD070\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.";
+      } catch (e) {
+        out.textContent = msg13(e);
+      } finally {
+        test.disabled = false;
+      }
+    });
+    const root2 = el("div", { class: "card" }, [
+      el("h2", { text: "NovelAI" }),
+      el("div", { class: "hint", style: { marginBottom: "8px" }, text: "\uC5D0\uC14B \uC2A4\uD29C\uB514\uC624\uAC00 \uC774\uBBF8\uC9C0\uB97C \uC0DD\uC131\uD560 \uB54C \uC501\uB2C8\uB2E4. NovelAI \uACC4\uC815 \uC124\uC815\uC758 \uD37C\uC2DC\uC2A4\uD134\uD2B8 \uD1A0\uD070\uC744 \uB123\uC73C\uC138\uC694. \uD1A0\uD070 \uC5C6\uC774\uB3C4 \uC2A4\uD29C\uB514\uC624\uC5D0\uC11C \uC774\uBBF8\uC9C0\uB97C \uB123\uACE0, \uACE0\uB974\uACE0, \uBD07\uC5D0 \uBC18\uC601\uD558\uB294 \uAC83\uC740 \uB429\uB2C8\uB2E4." }),
+      meters,
+      el("label", { class: "field" }, [el("span", { text: "\uD37C\uC2DC\uC2A4\uD134\uD2B8 \uD1A0\uD070" }), input2]),
+      el("div", { class: "row" }, [save, test]),
+      out
+    ]);
+    return { root: root2, refresh: refresh3 };
+  }
+  function buildKeysCard() {
+    const listMount2 = el("div");
+    const out = el("div", { class: "outbox" });
+    const say = (text3, kind = "") => {
+      clear(out);
+      out.appendChild(el("div", { class: "notice " + kind, text: text3 }));
+    };
+    let keepSentinel = "__keep__";
+    const openForm = (existing) => {
+      let close = () => {
+      };
+      const box = form(existing, () => close());
+      close = modal(existing ? "API \uD0A4 \uC218\uC815" : "API \uD0A4 \uCD94\uAC00", box, { sticky: true });
+    };
+    const form = (existing, onClose) => {
+      const name = el("input", { value: existing?.name ?? "", placeholder: "\uC774\uB984 (\uD655\uC778\uC6A9, \uC608: \uB0B4 Gemini \uD0A4)" });
+      const provider = el("input", { value: existing?.provider ?? "", placeholder: "\uD504\uB85C\uBC14\uC774\uB354 (\uC608: google, openai, openrouter, vercel)", list: "hina-providers" });
+      const providerList = el("datalist", { id: "hina-providers" }, ["google", "openai", "anthropic", "openrouter", "vercel", "github-copilot", "groq", "deepseek", "xai", "mistral", "ollama"].map((p) => el("option", { value: p })));
+      const provNote = el("div", { class: "notice", style: { marginTop: "-4px", marginBottom: "10px", display: "none" } });
+      let profiles = [];
+      const syncProv = () => {
+        const want = provider.value.trim().toLowerCase();
+        const p = want ? profiles.find((x) => x.id === want || x.name.toLowerCase() === want || x.hosts.some((h) => want.includes(h))) : null;
+        const vertex = p?.id === "vertex" || ["vertex", "vertex ai", "vertexai"].includes(want);
+        copilot = p?.id === "github-copilot" || ["copilot", "github copilot", "github-copilot"].includes(want);
+        keyRow.style.display = copilot ? "none" : "";
+        ghBox.style.display = copilot ? "" : "none";
+        if (copilot && !name.value.trim()) name.value = "GitHub Copilot";
+        clear(provNote);
+        provNote.style.display = p ? "" : "none";
+        vertexRow.style.display = vertex ? "" : "none";
+        vertexPicker.style.display = vertex ? "" : "none";
+        keyLabel.textContent = vertex ? "\uC11C\uBE44\uC2A4 \uACC4\uC815 JSON" : "API \uD0A4";
+        apiKey.placeholder = existing?.apiKey?.set ? `\uC124\uC815\uB428 (${existing.apiKey.length}\uC790) \u2014 \uBC14\uAFC0 \uB54C\uB9CC \uC785\uB825` : vertex ? "JSON \uD30C\uC77C\uC744 \uC120\uD0DD\uD558\uAC70\uB098 \uB0B4\uC6A9\uC744 \uBD99\uC5EC\uB123\uC73C\uC138\uC694" : "API \uD0A4";
+        if (vertex) syncVertexUrl();
+        if (!p) return;
+        provNote.appendChild(el("div", {}, [el("b", { text: p.name })]));
+        provNote.appendChild(el("div", { class: "hint", text: p.api ? "API \uC8FC\uC18C: " + p.api : vertex ? "API \uC8FC\uC18C: JSON\uC758 \uD504\uB85C\uC81D\uD2B8 ID\uC640 \uB9AC\uC804\uC73C\uB85C \uC790\uB3D9 \uC124\uC815" : "API \uC8FC\uC18C: \uD504\uB85C\uC81D\uD2B8\uB9C8\uB2E4 \uB2E4\uB985\uB2C8\uB2E4 \u2014 \uC544\uB798 Base URL \uC9C1\uC811 \uC9C0\uC815" }));
+        provNote.appendChild(el("div", { class: "hint", text: "\uC778\uC99D: " + p.auth }));
+        if (p.modelExample) provNote.appendChild(el("div", { class: "hint", text: "\uBAA8\uB378 \uC774\uB984 \uC608: " + p.modelExample }));
+        if (p.note) provNote.appendChild(el("div", { class: "hint", text: p.note }));
+        if (p.docs) provNote.appendChild(el("a", { href: p.docs, target: "_blank", rel: "noopener", class: "hint", text: "\uBB38\uC11C \u2197" }));
+        if (!p.api) urlRow.style.display = "";
+      };
+      provider.addEventListener("input", syncProv);
+      void state.providers().then((list2) => {
+        profiles = list2;
+        clear(providerList);
+        for (const p of list2) providerList.appendChild(el("option", { value: p.id, text: p.name }));
+        syncProv();
+      }).catch(() => {
+      });
+      const apiKey = el("input", { type: "password", placeholder: existing?.apiKey?.set ? `\uC124\uC815\uB428 (${existing.apiKey.length}\uC790) \u2014 \uBC14\uAFC0 \uB54C\uB9CC \uC785\uB825` : "API \uD0A4" });
+      const keyLabel = el("span", { text: "API \uD0A4" });
+      const keyRow = el("label", { class: "field" }, [keyLabel, apiKey]);
+      let copilot = false;
+      let ghClaim = "";
+      let stopGh = null;
+      const ghLine = el("div", { class: "hint", text: existing?.provider === "github-copilot" && existing.apiKey.set ? `\uB85C\uADF8\uC778\uB428${existing.note ? " \xB7 " + existing.note : ""} \u2014 \uACC4\uC815\uC744 \uBC14\uAFB8\uB824\uBA74 \uB2E4\uC2DC \uB85C\uADF8\uC778` : "GitHub \uACC4\uC815\uC73C\uB85C \uB85C\uADF8\uC778\uD558\uBA74 \uD0A4 \uB300\uC2E0 \uC4F0\uC785\uB2C8\uB2E4." });
+      const ghOut = el("div");
+      const ghBtn = el("button", { class: "primary tiny", text: "GitHub \uB85C\uADF8\uC778 (\uAE30\uAE30 \uCF54\uB4DC)" });
+      ghBtn.addEventListener("click", async () => {
+        ghBtn.disabled = true;
+        stopGh?.();
+        clear(ghOut);
+        ghClaim = "";
+        try {
+          const r = await state.copilotLoginStart();
+          const code = el("div", { class: "mono", style: { fontSize: "1.6em", letterSpacing: "0.12em", fontWeight: "700", margin: "4px 0" }, text: r.userCode });
+          const copy = el("button", { class: "ghost tiny", text: "\uCF54\uB4DC \uBCF5\uC0AC" });
+          copy.addEventListener("click", () => {
+            copy.textContent = copyToClipboard(r.userCode) ? "\uBCF5\uC0AC\uB428" : "\uBCF5\uC0AC \uC2E4\uD328";
+          });
+          const wait = el("div", { class: "hint", text: "GitHub \uC2B9\uC778\uC744 \uAE30\uB2E4\uB9AC\uB294 \uC911\u2026" });
+          const notice10 = el("div", { class: "notice ghdevice" }, [
+            el("div", { class: "row" }, [code, copy]),
+            el("div", {}, [el("a", { href: r.verificationUri, target: "_blank", rel: "noopener", text: r.verificationUri + " \uC5F4\uAE30" })]),
+            el("div", { class: "hint", text: `\uCF54\uB4DC\uB97C \uBCF5\uC0AC\uD55C \uB4A4 \uC704 \uC8FC\uC18C(\uB2E4\uB978 \uAE30\uAE30\uC5EC\uB3C4 \uB428)\uC5D0 \uC785\uB825\uD558\uACE0 \uC2B9\uC778\uD558\uC138\uC694. ${Math.round(r.expiresIn / 60)}\uBD84 \uC548\uC5D0 \uD574\uC57C \uD569\uB2C8\uB2E4. \uC2B9\uC778\uD558\uACE0 \uC774 \uD654\uBA74\uC73C\uB85C \uB3CC\uC544\uC624\uBA74 \uC790\uB3D9\uC73C\uB85C \uC774\uC5B4\uC9D1\uB2C8\uB2E4.` }),
+            wait
+          ]);
+          ghOut.appendChild(notice10);
+          try {
+            notice10.scrollIntoView({ block: "center", behavior: "smooth" });
+          } catch {
+          }
+          const phone = window.matchMedia?.("(max-width: 760px), (pointer: coarse)").matches;
+          if (!phone) {
+            try {
+              window.open(r.verificationUri, "_blank", "noopener");
+            } catch {
+            }
+          }
+          let alive = true;
+          stopGh = () => {
+            alive = false;
+          };
+          const tick2 = async () => {
+            if (!alive || !ghOut.isConnected) return;
+            try {
+              const st = await state.copilotLoginStatus(r.state);
+              if (st.done) {
+                ghClaim = r.state;
+                clear(ghOut);
+                ghOut.appendChild(el("div", { class: "notice ok", text: `GitHub ${st.login || ""} \uB85C\uADF8\uC778 \uC644\uB8CC \u2014 Copilot \uC0AC\uC6A9 \uAC00\uB2A5 \uD655\uC778. \uC800\uC7A5\uC744 \uB204\uB974\uC138\uC694.` }));
+                ghLine.textContent = "";
+                return;
+              }
+              if (st.error) {
+                clear(ghOut);
+                ghOut.appendChild(el("div", { class: "notice err", text: st.error }));
+                return;
+              }
+            } catch {
+            }
+            setTimeout(() => void tick2(), Math.max(3, r.interval) * 1e3);
+          };
+          setTimeout(() => void tick2(), Math.max(3, r.interval) * 1e3);
+        } catch (e) {
+          ghOut.appendChild(el("div", { class: "notice err", text: e instanceof Error ? e.message : String(e) }));
+        } finally {
+          ghBtn.disabled = false;
+        }
+      });
+      const ghBox = el("div", { style: { display: "none", marginBottom: "10px" } }, [
+        el("div", { class: "field" }, [el("span", { text: "GitHub \uACC4\uC815" }), ghLine, el("div", { class: "row" }, [ghBtn])]),
+        ghOut,
+        el("div", { class: "notice warn", style: { marginTop: "6px" }, text: "GitHub Copilot \uC744 GitHub \uD3B8\uC9D1\uAE30 \uBC16\uC5D0\uC11C \uC4F0\uB294 \uAC83\uC740 GitHub \uC57D\uAD00\uC0C1 \uD68C\uC0C9\uC9C0\uB300\uC785\uB2C8\uB2E4. \uC790\uC2E0\uC758 \uCC45\uC784 \uD558\uC5D0 \uC0AC\uC6A9\uD574 \uC8FC\uC138\uC694." })
+      ]);
+      const note2 = el("input", { value: existing?.note ?? "", placeholder: "\uBA54\uBAA8 (\uC120\uD0DD)" });
+      const baseUrl = el("input", { value: existing?.baseUrl ?? "", placeholder: "Base URL (\uD504\uB85C\uBC14\uC774\uB354 \uC774\uB984\uC73C\uB85C \uBABB \uCC3E\uC744 \uB54C\uB9CC \xB7 \uC608: https://generativelanguage.googleapis.com/v1beta/openai)" });
+      const urlRow = el("label", { class: "field", style: { display: existing?.baseUrl ? "" : "none" } }, [el("span", { text: "Base URL \uC9C1\uC811 \uC9C0\uC815" }), baseUrl]);
+      const oldRegion = existing?.baseUrl?.match(/locations\/([^/]+)/)?.[1] ?? "global";
+      const region = el("input", { value: oldRegion, placeholder: "global" });
+      const vertexFile = el("input", { type: "file", accept: ".json,application/json", style: { display: "none" } });
+      const vertexPicker = el("button", { class: "ghost tiny", text: "\uC11C\uBE44\uC2A4 \uACC4\uC815 JSON \uC120\uD0DD", style: { display: "none" } });
+      const vertexRow = el("label", { class: "field", style: { display: "none" } }, [el("span", { text: "Vertex \uB9AC\uC804" }), region]);
+      const syncVertexUrl = () => {
+        try {
+          const data = JSON.parse(apiKey.value || "{}");
+          const project = String(data.project_id ?? "").trim();
+          const location = region.value.trim().toLowerCase() || "global";
+          if (!project) return;
+          const host = location === "global" ? "aiplatform.googleapis.com" : `${location}-aiplatform.googleapis.com`;
+          baseUrl.value = `https://${host}/v1/projects/${project}/locations/${location}/endpoints/openapi`;
+          urlRow.style.display = "";
+        } catch {
+        }
+      };
+      vertexPicker.addEventListener("click", () => vertexFile.click());
+      vertexFile.addEventListener("change", async () => {
+        const file = vertexFile.files?.[0];
+        if (!file) return;
+        apiKey.value = await file.text();
+        if (!name.value.trim()) name.value = "Google Vertex AI";
+        syncVertexUrl();
+      });
+      region.addEventListener("input", syncVertexUrl);
+      const urlToggle = el("button", { class: "ghost tiny", text: "Base URL \uC9C1\uC811 \uC9C0\uC815" });
+      urlToggle.addEventListener("click", () => {
+        urlRow.style.display = urlRow.style.display === "none" ? "" : "none";
+      });
+      const save = el("button", { class: "primary tiny", text: existing ? "\uC800\uC7A5" : "\uCD94\uAC00" });
+      const cancel = el("button", { class: "ghost tiny", text: "\uCDE8\uC18C" });
+      const box = el("div", { class: "keyform" }, [
+        el("label", { class: "field" }, [el("span", { text: "\uC774\uB984" }), name]),
+        el("label", { class: "field" }, [el("span", { text: "\uD504\uB85C\uBC14\uC774\uB354" }), provider, providerList]),
+        el("div", { class: "hint", style: { marginTop: "-4px", marginBottom: "10px" }, text: "\uC774\uB984\uC744 \uACE0\uB974\uBA74 \uC8FC\uC18C\uB97C \uC555\uB2C8\uB2E4. \uC8FC\uC18C\uAC00 \uB530\uB85C \uC788\uC73C\uBA74 \uC544\uB798 \uC9C1\uC811 \uC9C0\uC815." }),
+        // Copilot's login sits right under the provider: the profile note
+        // below it is long, and on a phone it pushed the code off-screen.
+        ghBox,
+        provNote,
+        keyRow,
+        vertexPicker,
+        vertexFile,
+        vertexRow,
+        el("label", { class: "field" }, [el("span", { text: "\uBA54\uBAA8" }), note2]),
+        urlRow,
+        el("div", { class: "row" }, [save, cancel, urlToggle])
+      ]);
+      cancel.addEventListener("click", () => {
+        stopGh?.();
+        onClose();
+      });
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        try {
+          await state.saveApiKey({
+            name: name.value,
+            provider: provider.value,
+            baseUrl: baseUrl.value,
+            note: note2.value,
+            region: region.value || "global",
+            apiKey: copilot ? ghClaim ? "copilot-device:" + ghClaim : existing ? keepSentinel : "" : apiKey.value ? apiKey.value : existing ? keepSentinel : ""
+          }, existing?.id);
+          stopGh?.();
+          say(existing ? "\uD0A4\uB97C \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uC774 \uD0A4\uB97C \uC4F0\uB294 \uD504\uB9AC\uC14B\uC5D0 \uBC14\uB85C \uC801\uC6A9\uB429\uB2C8\uB2E4." : "\uD0A4\uB97C \uCD94\uAC00\uD588\uC2B5\uB2C8\uB2E4. \uC5D0\uC774\uC804\uD2B8 \uD0ED\uC758 \uD504\uB9AC\uC14B\uC5D0\uC11C \uACE0\uB97C \uC218 \uC788\uC2B5\uB2C8\uB2E4.", "ok");
+          onClose();
+          await draw2();
+        } catch (e) {
+          say(e instanceof Error ? e.message : String(e), "err");
+        } finally {
+          save.disabled = false;
+        }
+      });
+      return box;
+    };
+    const draw2 = async () => {
+      clear(listMount2);
+      listMount2.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
+      try {
+        const r = await state.apiKeys();
+        keepSentinel = r.keepSentinel || keepSentinel;
+        clear(listMount2);
+        if (!r.keys.length) listMount2.appendChild(el("div", { class: "hint", text: "\uC800\uC7A5\uB41C \uD0A4\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4." }));
+        for (const k of r.keys) {
+          const edit = el("button", { class: "ghost tiny", text: "\uC218\uC815" });
+          const del = el("button", { class: "ghost tiny" });
+          const row = el("div", { class: "verrow keyrow" }, [
+            el("div", { class: "grow" }, [
+              el("div", {}, [
+                el("span", { text: k.name }),
+                k.provider ? el("span", { class: "badge", style: { marginLeft: "6px" }, text: k.provider }) : null,
+                !k.apiKey.set ? el("span", { class: "badge warn", style: { marginLeft: "6px" }, text: "\uD0A4 \uC5C6\uC74C" }) : null
+              ]),
+              el("div", { class: "hint", text: [k.baseUrl || "(URL \uC5C6\uC74C)", k.apiKey.set ? `\uD0A4 ${k.apiKey.length}\uC790` : "", k.note].filter(Boolean).join(" \xB7 ") })
+            ]),
+            edit,
+            del
+          ]);
+          edit.addEventListener("click", () => {
+            openForm(k);
+          });
+          armed(del, "\uC0AD\uC81C", "\uC815\uB9D0?", async () => {
+            try {
+              await state.deleteApiKey(k.id);
+              await draw2();
+            } catch (e) {
+              say(e instanceof Error ? e.message : String(e), "err");
+            }
+          });
+          listMount2.appendChild(row);
+        }
+      } catch (e) {
+        clear(listMount2);
+        listMount2.appendChild(el("div", { class: "notice err", text: e instanceof Error ? e.message : String(e) }));
+      }
+    };
+    const add = el("button", { class: "primary", text: "\uD0A4 \uCD94\uAC00" });
+    add.addEventListener("click", () => {
+      openForm(null);
+    });
+    refreshers.push(draw2);
+    void draw2();
+    const offered = true;
+    const nai = buildNaiCard();
+    refreshers.push(nai.refresh);
+    void nai.refresh();
+    const codex = buildCodexBox(null, true);
+    codex.root.style.display = "";
+    if (offered) {
+      refreshers.push(codex.refresh);
+      void codex.refresh();
+    }
+    return el("div", {}, [
+      el("div", { class: "card" }, [
+        el("h2", { text: "API \uD0A4" }),
+        el("div", { class: "hint", style: { marginBottom: "8px" }, text: "\uD504\uB85C\uBC14\uC774\uB354\xB7\uAC8C\uC774\uD2B8\uC6E8\uC774\uC758 \uD0A4\uB97C \uD55C \uACF3\uC5D0 \uB461\uB2C8\uB2E4. \uC5D0\uC774\uC804\uD2B8 \uD504\uB9AC\uC14B\uC740 \uC5EC\uAE30 \uD0A4\uB97C \uACE0\uB974\uAC70\uB098 \uC9C1\uC811 \uC785\uB825\uD560 \uC218 \uC788\uACE0, \uD0A4\uB97C \uBC14\uAFB8\uBA74 \uADF8 \uD0A4\uB97C \uC4F0\uB294 \uD504\uB9AC\uC14B \uC804\uBD80\uC5D0 \uBC14\uB85C \uC801\uC6A9\uB429\uB2C8\uB2E4. \uD0A4\uB294 \uBC31\uC5D4\uB4DC data/ \uC5D0\uB9CC \uC800\uC7A5\uB418\uBA70 \uD654\uBA74\uC5D0\uB294 \uAE38\uC774\uB9CC \uBCF4\uC785\uB2C8\uB2E4." }),
+        listMount2,
+        el("div", { class: "row", style: { marginTop: "8px" } }, [add]),
+        out
+      ]),
+      // NovelAI below the general keys: exactly one is ever in play, and what
+      // belongs beside it is the balance, not a key length in a list.
+      nai.root,
+      offered ? codex.root : null
+    ]);
+  }
+  function buildCatalogCard() {
+    const input2 = el("input", { placeholder: "\uD504\uB85C\uBC14\uC774\uB354\uB098 \uBAA8\uB378 \uC774\uB984 (\uC608: gemini, anthropic, deepseek)" });
+    const out = el("div", { class: "outbox" });
+    const meta = el("div", { class: "hint" });
+    let timer2 = null;
+    const run = async (refresh3 = false) => {
+      const q = input2.value.trim();
+      clear(out);
+      if (q.length < 2 && !refresh3) {
+        meta.textContent = "";
+        return;
+      }
+      out.appendChild(el("div", { class: "hint", text: "\uCC3E\uB294 \uC911\u2026" }));
+      try {
+        const r = await state.modelCatalog(q, "", refresh3);
+        clear(out);
+        meta.textContent = `models.dev \xB7 \uD504\uB85C\uBC14\uC774\uB354 ${r.totalProviders}\uAC1C` + (r.cachedAt ? ` \xB7 \uAC31\uC2E0 ${new Date(r.cachedAt * 1e3).toLocaleString()}` : "") + (r.stale ? " \xB7 \uC624\uB798\uB428" : "");
+        if (r.providers.length) {
+          out.appendChild(el("div", { class: "sectiontitle", text: `\uD504\uB85C\uBC14\uC774\uB354 ${r.providers.length}` }));
+          for (const p of r.providers.slice(0, 20)) {
+            out.appendChild(el("div", { class: "verrow" }, [
+              el("div", { class: "grow" }, [
+                el("div", { text: `${p.name} (${p.id}) \xB7 \uBAA8\uB378 ${p.models}\uAC1C` }),
+                el("div", { class: "hint mono", text: p.api || "(OpenAI \uD638\uD658 URL \uBBF8\uAE30\uC7AC)" }),
+                p.doc ? el("div", { class: "hint", text: p.doc }) : null
+              ])
+            ]));
+          }
+        }
+        if (r.models.length) {
+          out.appendChild(el("div", { class: "sectiontitle", style: { marginTop: "8px" }, text: `\uBAA8\uB378 ${r.models.length}${r.truncated ? "+" : ""}` }));
+          const rows = r.models.map((m) => `${m.provider.padEnd(14)} ${m.id.padEnd(40)} ${m.context ? Math.round(m.context / 1e3) + "k" : "-"}`.padEnd(62) + ` ${m.costIn != null ? "$" + m.costIn + "/" + m.costOut : "-"}${m.reasoning ? " \xB7 reasoning" : ""}${m.toolCall ? " \xB7 tools" : ""}`);
+          out.appendChild(el("pre", { class: "mono", style: { maxHeight: "360px" }, text: rows.join("\n") }));
+        }
+        if (!r.providers.length && !r.models.length) out.appendChild(el("div", { class: "hint", text: "\uC5C6\uC2B5\uB2C8\uB2E4." }));
+      } catch (e) {
+        clear(out);
+        out.appendChild(el("div", { class: "notice err", text: e instanceof Error ? e.message : String(e) }));
+      }
+    };
+    input2.addEventListener("input", () => {
+      if (timer2) clearTimeout(timer2);
+      timer2 = setTimeout(() => void run(), 300);
+    });
+    const refreshBtn = el("button", { class: "ghost tiny", text: "\uC9C0\uAE08 \uAC31\uC2E0" });
+    refreshBtn.addEventListener("click", () => void run(true));
+    return el("div", { class: "card" }, [
+      el("h2", { text: "\uBAA8\uB378 \uCE74\uD0C8\uB85C\uADF8" }),
+      el("div", { class: "hint", style: { marginBottom: "8px" }, text: "\uC8FC\uC694 \uD504\uB85C\uBC14\uC774\uB354\uC758 API \uC8FC\uC18C\uC640 \uBAA8\uB378 \uC774\uB984\xB7\uCEE8\uD14D\uC2A4\uD2B8\xB7\uAC00\uACA9\uC744 models.dev \uC5D0\uC11C \uCC3E\uC2B5\uB2C8\uB2E4(\uBC31\uC5D4\uB4DC\uAC00 \uD558\uB8E8 \uD55C \uBC88 \uBC1B\uC544 \uB460). \uD504\uB9AC\uC14B \uD3B8\uC9D1\uAE30\uC758 \u201C\uCE74\uD0C8\uB85C\uADF8\uC5D0\uC11C \uCC3E\uAE30\u201D\uB3C4 \uAC19\uC740 \uC790\uB8CC\uC785\uB2C8\uB2E4." }),
+      el("div", { class: "row" }, [input2, refreshBtn]),
+      meta,
+      out
+    ]);
+  }
+  function buildAboutCard() {
+    const h = state.health;
+    return el("div", { class: "card" }, [
+      el("h2", { text: "\uC815\uBCF4" }),
+      el("pre", {
+        class: "mono",
+        text: [
+          `\uD50C\uB7EC\uADF8\uC778   v${"0.16.0"}`,
+          `\uBC31\uC5D4\uB4DC     ${h ? "v" + h.version : "\uBBF8\uC5F0\uACB0"}`,
+          `\uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 ${h?.workspaces ?? "?"}\uAC1C`
+        ].join("\n")
+      })
+    ]);
+  }
+
+  // src/ui/mcp-ui.ts
+  var CLIENT_KEY2 = "mcpClient";
+  var INSTALL_POLL_MS = 2e3;
+  var USABLE = /* @__PURE__ */ new Set(["ready", "knock", "waiting", "connected", "error"]);
+  var SYMBOL = {
+    "no-backend": "\u25CB",
+    "token-needed": "\u26A0",
+    unsupported: "\u26A0",
+    "not-installed": "\u25CB",
+    reinstall: "\u26A0",
+    installing: "\u25CC",
+    "install-failed": "\u26A0",
+    "restart-needed": "\u26A0",
+    "needs-address": "\u25CB",
+    ready: "\u25CB",
+    knock: "\u25D0",
+    waiting: "\u25CC",
+    connected: "\u25CF",
+    error: "\u26A0"
+  };
+  var TONE = {
+    "token-needed": "warn",
+    unsupported: "warn",
+    reinstall: "warn",
+    "restart-needed": "warn",
+    knock: "warn",
+    "install-failed": "err",
+    error: "err",
+    connected: "ok"
+  };
+  function msg14(e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+  function mcpToast(text3, kind = "") {
+    let wrap = document.querySelector(".toastwrap");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "toastwrap";
+      document.body.appendChild(wrap);
+    }
+    const t = document.createElement("div");
+    t.className = "toast" + (kind ? " " + kind : "");
+    t.textContent = text3;
+    wrap.appendChild(t);
+    setTimeout(() => t.remove(), 4e3);
+  }
+  mcp.onNotice = mcpToast;
+  function ago(at) {
+    const s2 = Math.max(0, Math.round(Date.now() / 1e3 - at));
+    if (s2 < 60) return `${s2}\uCD08 \uC804`;
+    if (s2 < 3600) return `${Math.round(s2 / 60)}\uBD84 \uC804`;
+    if (s2 < 86400) return `${Math.round(s2 / 3600)}\uC2DC\uAC04 \uC804`;
+    return `${Math.round(s2 / 86400)}\uC77C \uC804`;
+  }
+  function phaseNow() {
+    return mcpPhase({
+      health: state.health,
+      status: mcp.lastStatus,
+      statusError: mcp.statusError,
+      bridge: mcp,
+      // A panel already switched on is past the address question.
+      savedUrl: mcp.savedUrl || (mcp.on ? mcp.url() : ""),
+      tokenNeeded: state.tokenNeeded
+    });
+  }
+  function usable2(phase) {
+    return mcp.on || USABLE.has(phase);
+  }
+  var installTimer;
+  var reconnectedFor = null;
+  async function refreshMcp() {
+    if (installTimer) {
+      clearTimeout(installTimer);
+      installTimer = void 0;
+    }
+    await mcp.loadUrl();
+    if (!state.health || state.tokenNeeded) return;
+    let st;
+    try {
+      st = await mcp.status();
+    } catch {
+      return;
+    }
+    if (st.addon.job.running) {
+      installTimer = setTimeout(() => void refreshMcp(), INSTALL_POLL_MS);
+      return;
+    }
+    const mounted2 = st.bridge.mounted;
+    if (mounted2 === mcp.available) reconnectedFor = null;
+    else if (reconnectedFor !== mounted2) {
+      reconnectedFor = mounted2;
+      await state.connect();
+    }
+  }
+  var wizardOpening = false;
+  async function openWizard(step) {
+    if (wizardOpening) return;
+    wizardOpening = true;
+    const reach = await mcp.fetchReach();
+    openMcpWizard({
+      reach,
+      step,
+      onClose: () => {
+        wizardOpening = false;
+        void refreshMcp();
+      }
+    });
+  }
+  function openConnectionSettings() {
+    if (state.activeTab !== "settings") {
+      document.getElementById("open-settings")?.dispatchEvent(new Event("click", { bubbles: true }));
+    }
+    focusTokenField();
+  }
+  function setupAction(phase) {
+    if (phase === "no-backend" || phase === "token-needed") {
+      return { label: "\uC5F0\uACB0 \uC124\uC815 \uC5F4\uAE30", run: openConnectionSettings };
+    }
+    return { label: "\uB9C8\uBC95\uC0AC \uC5F4\uAE30", run: () => void openWizard(phase === "needs-address" ? 1 : 0) };
+  }
+  async function toggle() {
+    try {
+      if (mcp.on) await mcp.deactivate();
+      else await mcp.activate();
+    } catch (e) {
+      mcpToast("MCP \uB97C \uCF1C\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg14(e), "err");
+    }
+  }
+  function button(label2, run, cls = "ghost tiny") {
+    const b = el("button", { class: cls, text: label2 });
+    b.addEventListener("click", run);
+    return b;
+  }
+  function knownClients() {
+    const s2 = mcp.lastStatus;
+    return [...s2?.clients ?? s2?.bridge.clients ?? []].sort((a, b) => b.lastSeen - a.lastSeen);
+  }
+  function clientRows() {
+    const list2 = knownClients();
+    if (list2.length) {
+      return list2.map((c) => el("div", { class: "hint", text: `${c.name || "\uC774\uB984 \uC5C6\uB294 \uD074\uB77C\uC774\uC5B8\uD2B8"} \xB7 \uB9C8\uC9C0\uB9C9 \uC811\uC18D ${ago(c.lastSeen)}` }));
+    }
+    const name = mcp.lastStatus?.bridge.clientName;
+    return [el("div", { class: "hint", text: name ? name : "\uC544\uC9C1 \uC811\uC18D\uD55C \uD074\uB77C\uC774\uC5B8\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4." })];
+  }
+  function diagnosis() {
+    const s2 = mcp.lastStatus;
+    const info2 = phaseNow();
+    const { attempt, ok, fail } = mcpAuthTimes(s2);
+    const auth = s2?.auth ?? s2?.bridge.auth;
+    const at = (t) => t ? ago(t) : "\uC5C6\uC74C";
+    return [
+      `\uC0C1\uD0DC: ${info2.label} (${info2.phase})`,
+      mcp.statusError ? `\uC0C1\uD0DC \uC870\uD68C \uC2E4\uD328: ${mcp.statusError}` : "",
+      s2 ? `\uC560\uB4DC\uC628: ${s2.addon.installed ? "v" + s2.addon.version : "\uC124\uCE58 \uC548 \uB428"} \xB7 /mcp ${s2.bridge.mounted ? "\uB9C8\uC6B4\uD2B8\uB428" : "\uB9C8\uC6B4\uD2B8 \uC548 \uB428"}` : "",
+      s2?.addon.loadError ? `\uBD88\uB7EC\uC624\uAE30 \uC624\uB958: ${s2.addon.loadError}` : "",
+      `\uD328\uB110 \uC2A4\uC704\uCE58: ${mcp.on ? "\uCF1C\uC9D0" : "\uAEBC\uC9D0"}${mcp.error ? " \xB7 " + mcp.error : ""}`,
+      `\uB9C8\uC9C0\uB9C9 \uC778\uC99D \uC131\uACF5: ${at(ok)}`,
+      `\uAEBC\uC9C4 \uB3D9\uC548\uC758 \uC811\uC18D \uC2DC\uB3C4: ${at(attempt)}`,
+      `\uB9C8\uC9C0\uB9C9 \uC778\uC99D \uC2E4\uD328: ${at(fail)}${auth?.locked ? " \xB7 \uC7A0\uC2DC \uCC28\uB2E8\uB428" : ""}`,
+      `\uD638\uCD9C ${Math.max(mcp.calls, s2?.bridge.calls ?? 0)}\uD68C` + (mcp.lastCall ? ` \xB7 \uB9C8\uC9C0\uB9C9 ${mcp.lastCall.tool} ${ago(mcp.lastCall.at)}${mcp.lastCall.ok ? "" : " (\uC2E4\uD328)"}` : "")
+    ].filter(Boolean).join("\n");
+  }
+  function buildMcpCard(onMount) {
+    const title = el("h2", { text: "MCP (Claude Code \uB4F1\uC5D0\uC11C \uBD80\uB974\uAE30)" });
+    const card2 = el("div", { class: "card" }, [title]);
+    let reach = null;
+    let token2 = "";
+    let tokenError = "";
+    let tokenShown = false;
+    let advancedOpen = false;
+    let busy = false;
+    let painted = "";
+    const installed = () => !!mcp.lastStatus?.addon.installed && !mcp.lastStatus.addon.removalPending;
+    const signature = () => {
+      const info2 = phaseNow();
+      return JSON.stringify([
+        info2,
+        mcp.on,
+        mcp.savedUrl,
+        installed(),
+        busy,
+        token2,
+        tokenError,
+        reach,
+        mcp.lastStatus?.bridge.clientName,
+        knownClients().map((c) => [c.name, Math.floor(c.lastSeen / 60)])
+      ]);
+    };
+    const paint2 = (force = false) => {
+      const next = signature();
+      const typing = document.activeElement?.tagName === "INPUT" && card2.contains(document.activeElement);
+      if (!force && (next === painted || typing)) return;
+      painted = next;
+      draw2();
+    };
+    const draw2 = () => {
+      while (card2.lastChild && card2.lastChild !== title) card2.removeChild(card2.lastChild);
+      const info2 = phaseNow();
+      const ready = usable2(info2.phase);
+      const tone = TONE[info2.phase];
+      const line = el("div", { class: tone ? `statusline ${tone}` : "statusline" }, [
+        el("div", { class: "grow" }, [
+          el("strong", { text: `${SYMBOL[info2.phase]} ${info2.label}` }),
+          info2.description ? el("div", { class: "hint", text: info2.description }) : null
+        ])
+      ]);
+      if (info2.phase === "unsupported" || info2.phase === "restart-needed") {
+        line.appendChild(button("\uB2E4\uC2DC \uD655\uC778", () => void refreshMcp()));
+      }
+      if (ready) {
+        const b = button(mcp.on ? "MCP \uB044\uAE30" : "MCP \uCF1C\uAE30", () => {
+          busy = true;
+          paint2(true);
+          void toggle().then(() => {
+            busy = false;
+            paint2(true);
+          });
+        }, mcp.on ? "ghost tiny" : "primary tiny");
+        b.disabled = busy;
+        b.setAttribute("aria-pressed", String(mcp.on));
+        line.appendChild(b);
+      } else {
+        const a = setupAction(info2.phase);
+        line.appendChild(button(a.label, a.run, "primary tiny"));
+      }
+      card2.appendChild(line);
+      if (info2.phase === "no-backend" || info2.phase === "token-needed" || info2.phase === "unsupported") return;
+      const rec = recommendMcpUrl(transport.config.url || "", reach);
+      const url = mcp.savedUrl || rec.url;
+      const complete = !url.includes("<") && addressKind(url).kind !== "invalid";
+      const copyUrl = copyButton(() => url, "\uC8FC\uC18C \uBCF5\uC0AC");
+      copyUrl.disabled = !complete;
+      card2.appendChild(el("div", { class: "row" }, [
+        el("span", { class: "hint grow", style: { wordBreak: "break-all" }, text: `\uC5F0\uACB0 \uACBD\uB85C${mcp.savedUrl ? "" : " (\uCD94\uCC9C)"}: ${url}` }),
+        copyUrl,
+        button("\uB9C8\uBC95\uC0AC \uC5F4\uAE30", () => void openWizard(installed() ? 1 : 0))
+      ]));
+      if (complete && addressKind(url).kind === "loopback") {
+        card2.appendChild(el("div", { class: "hint warn", text: "\uBC31\uC5D4\uB4DC\uAC00 \uC124\uCE58\uB41C PC \uC790\uC2E0\uC758 \uC8FC\uC18C\uC785\uB2C8\uB2E4. MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uAC00 \uAC19\uC740 PC \uC5D0 \uC788\uC744 \uB54C\uB9CC \uC811\uC18D\uB429\uB2C8\uB2E4." }));
+      }
+      if (installed()) {
+        card2.appendChild(el("div", { class: "hint", style: { marginTop: "8px" }, text: "\uB4F1\uB85D\uB41C \uB0B4 \uD074\uB77C\uC774\uC5B8\uD2B8" }));
+        card2.append(...clientRows());
+        card2.appendChild(el("div", { class: "row" }, [button("\uFF0B \uB2E4\uB978 \uD074\uB77C\uC774\uC5B8\uD2B8 \uCD94\uAC00", () => void openWizard(2))]));
+      }
+      const more = el("details", { class: "fold" }, [el("summary", { text: "\uACE0\uAE09 \uC124\uC815" })]);
+      more.open = advancedOpen;
+      more.addEventListener("toggle", () => {
+        advancedOpen = more.open;
+      });
+      const inner = el("div", { class: "foldbody" });
+      more.appendChild(inner);
+      card2.appendChild(more);
+      drawRoutes(inner, url, rec);
+      if (installed()) {
+        drawToken(inner);
+        const remove = el("button", { class: "ghost tiny" });
+        armed(remove, "\uC560\uB4DC\uC628 \uC81C\uAC70", "\uC815\uB9D0 \uC81C\uAC70", () => {
+          remove.disabled = true;
+          void (async () => {
+            try {
+              const r = await mcp.uninstall();
+              mcpToast(r.restartNeeded ? "\uC81C\uAC70 \uC608\uC57D\uB428 \u2014 \uBC31\uC5D4\uB4DC\uB97C \uB2E4\uC2DC \uC2DC\uC791\uD558\uBA74 \uC9C0\uC6CC\uC9D1\uB2C8\uB2E4." : "\uC81C\uAC70\uD588\uC2B5\uB2C8\uB2E4.", "ok");
+              await state.connect();
+            } catch (e) {
+              mcpToast("\uC81C\uAC70\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg14(e), "err");
+            }
+            await refreshMcp();
+          })();
+        });
+        inner.appendChild(el("div", { class: "row", style: { marginTop: "8px" } }, [remove]));
+      }
+    };
+    const drawRoutes = (into, url, rec) => {
+      let port = "6020";
+      try {
+        port = new URL(transport.config.url || "").port || port;
+      } catch {
+      }
+      const input2 = el("input", { value: url, placeholder: "https://<\uB3C4\uBA54\uC778>/mcp" });
+      const note2 = el("div", { class: "hint schemewarn" });
+      const commit = () => {
+        const v = input2.value.trim();
+        if (v && (v.includes("<") || addressKind(v).kind === "invalid")) {
+          note2.textContent = "<\u2026> \uBD80\uBD84\uC744 \uC2E4\uC81C \uAC12\uC73C\uB85C \uBC14\uAFBC \uC62C\uBC14\uB978 \uC8FC\uC18C\uB97C \uB123\uC5B4 \uC8FC\uC138\uC694. \uC544\uC9C1 \uC800\uC7A5\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.";
+          return;
+        }
+        note2.textContent = "";
+        void mcp.saveUrl(v).then(() => {
+          input2.blur();
+          paint2(true);
+        });
+      };
+      input2.addEventListener("change", commit);
+      const presets = [
+        ["Tailscale Serve", rec.route === "tailscale-serve" ? rec.url : "https://<node>.ts.net/mcp"],
+        ["127.0.0.1", `http://127.0.0.1:${port}/mcp`],
+        ["\uC790\uCCB4 HTTPS \uB3C4\uBA54\uC778", rec.route === "domain" ? rec.url : "https://<\uB3C4\uBA54\uC778>/mcp"],
+        ["Tailscale IP", rec.route === "tailscale-ip" ? rec.url : `http://<100.x.x.x>:${port}/mcp`]
+      ];
+      const row = el("div", { class: "row" }, presets.map(([label2, value]) => {
+        const b = button(label2, () => {
+          input2.value = value;
+          commit();
+          if (value.includes("<")) input2.focus();
+        });
+        b.setAttribute("aria-pressed", String(url === value));
+        return b;
+      }));
+      row.appendChild(button("\uC9C1\uC811 \uC785\uB825", () => {
+        input2.focus();
+        input2.select?.();
+      }));
+      into.append(
+        el("div", { class: "hint", text: "\uC5F0\uACB0 \uACBD\uB85C \uC9C1\uC811 \uC120\uD0DD" }),
+        row,
+        el("label", { class: "field" }, [el("span", { text: "MCP \uC8FC\uC18C (MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uAC00 \uC811\uC18D\uD560 \uC8FC\uC18C)" }), input2]),
+        note2,
+        el("div", { class: "hint", text: `Tailscale Serve \uB294 \uBC31\uC5D4\uB4DC PC \uC5D0\uC11C tailscale serve --bg ${port} \uB97C \uD55C \uBC88 \uC2E4\uD589\uD574\uC57C \uD569\uB2C8\uB2E4. Tailscale IP \uC9C1\uACB0\uC740 \uBC31\uC5D4\uB4DC\uB97C \uADF8 \uC8FC\uC18C\uC5D0 \uBC14\uC778\uB529\uD574\uC57C \uD569\uB2C8\uB2E4.` })
+      );
+    };
+    const drawToken = (into) => {
+      const box = el("input", { type: tokenShown ? "text" : "password", readonly: "readonly", value: token2 });
+      const show = button(tokenShown ? "\uC228\uAE30\uAE30" : "\uBCF4\uAE30", () => {
+        tokenShown = !tokenShown;
+        box.type = tokenShown ? "text" : "password";
+        show.textContent = tokenShown ? "\uC228\uAE30\uAE30" : "\uBCF4\uAE30";
+      });
+      const rotate = el("button", { class: "ghost tiny" });
+      armed(rotate, "\uD1A0\uD070 \uC7AC\uBC1C\uAE09", "\uC7AC\uBC1C\uAE09 (\uAE30\uC874 \uC5F0\uACB0 \uB04A\uAE40)", () => {
+        void (async () => {
+          try {
+            token2 = await mcp.token(true);
+            tokenError = "";
+            mcpToast("\uD1A0\uD070\uC744 \uC7AC\uBC1C\uAE09\uD588\uC2B5\uB2C8\uB2E4. MCP \uD074\uB77C\uC774\uC5B8\uD2B8\uC5D0 \uC0C8 \uC124\uC815\uC744 \uB2E4\uC2DC \uB4F1\uB85D\uD574 \uC8FC\uC138\uC694.", "ok");
+            paint2(true);
+          } catch (e) {
+            mcpToast("\uC7AC\uBC1C\uAE09 \uC2E4\uD328: " + msg14(e), "err");
+          }
+        })();
+      });
+      into.append(
+        el("label", { class: "field" }, [el("span", { text: "MCP \uD1A0\uD070 (\uBC31\uC5D4\uB4DC \uD1A0\uD070\uACFC \uBCC4\uAC1C)" }), box]),
+        el("div", { class: "row" }, [show, copyButton(() => token2, "\uD1A0\uD070 \uBCF5\uC0AC"), rotate]),
+        el("div", { class: "hint", text: tokenError || "\uC774 \uD1A0\uD070\uC740 \uBC31\uC5D4\uB4DC\uC5D0\uC11C \uD30C\uC774\uC36C \uC2E4\uD589(run_python)\uAE4C\uC9C0 \uAC00\uB2A5\uD55C \uAD8C\uD55C\uC785\uB2C8\uB2E4. \uACF5\uC720\uD558\uC9C0 \uB9C8\uC138\uC694." })
+      );
+    };
+    const load = async () => {
+      await refreshMcp();
+      if (state.health && !state.tokenNeeded) {
+        reach = await mcp.fetchReach();
+        if (installed()) {
+          try {
+            token2 = await mcp.token();
+            tokenError = "";
+          } catch (e) {
+            token2 = "";
+            tokenError = "\uD1A0\uD070\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg14(e);
+          }
+        }
+      }
+      paint2(true);
+    };
+    let hadAddon = false;
+    mcp.subscribe(() => {
+      const has = installed();
+      if (has && !hadAddon && !token2) {
+        hadAddon = true;
+        void load();
+        return;
+      }
+      hadAddon = has;
+      paint2();
+    });
+    state.onChange(() => paint2());
+    onMount?.(() => void load());
+    draw2();
+    void load();
+    return card2;
+  }
+  async function lastClient() {
+    try {
+      const v = await Risuai.pluginStorage.getItem(CLIENT_KEY2);
+      if (isMcpClientId(v)) return v;
+    } catch {
+    }
+    return "claude-code";
+  }
+  async function switchMenu(anchor) {
+    await refreshMcp();
+    let token2 = "";
+    try {
+      token2 = await mcp.token();
+    } catch {
+    }
+    const client = await lastClient();
+    const os = /Windows/i.test(navigator.userAgent) ? "windows" : "unix";
+    const info2 = phaseNow();
+    const url = mcp.url();
+    const diag = el("pre", { class: "hint mcpout", style: { display: "none", whiteSpace: "pre-wrap" } });
+    const copyConfig = copyButton(() => token2 ? clientSnippet(client, url, token2, os).copy : "", "\uC124\uC815 \uBCF5\uC0AC");
+    copyConfig.disabled = !token2;
+    let close = () => {
+    };
+    const body = el("div", { class: "mcppop" }, [
+      el("strong", { text: `${SYMBOL[info2.phase]} ${info2.label}` }),
+      info2.description ? el("div", { class: "hint", text: info2.description }) : null,
+      ...clientRows(),
+      el("div", { class: "row" }, [copyButton(() => url, "\uC8FC\uC18C \uBCF5\uC0AC"), copyConfig]),
+      el("div", { class: "row" }, [
+        button("\uB9C8\uBC95\uC0AC \uC5F4\uAE30", () => {
+          close();
+          void openWizard(1);
+        }),
+        button("\uC9C4\uB2E8", () => {
+          const show = diag.style.display === "none";
+          diag.style.display = show ? "" : "none";
+          if (show) diag.textContent = diagnosis();
+        })
+      ]),
+      diag
+    ]);
+    close = popover(anchor, body);
+    return () => {
+      const open4 = body.isConnected;
+      if (open4) close();
+      return open4;
+    };
+  }
+  function mcpHeaderSwitch() {
+    const symbol = el("span", { class: "mcpsym", "aria-hidden": "true" });
+    const label2 = el("span", { class: "mcplabel" });
+    const btn = el("button", { class: "ghost mcpswitch" }, [symbol, label2]);
+    const more = el("button", {
+      class: "ghost mcpswitch mcpmore",
+      text: "\u25BE",
+      title: "MCP \uC0C1\uD0DC\uC640 \uC124\uC815",
+      "aria-label": "MCP \uC0C1\uD0DC\uC640 \uC124\uC815 \uC5F4\uAE30",
+      "aria-haspopup": "dialog"
+    });
+    const group = el("span", { class: "mcpgroup" }, [btn, more]);
+    const sync = () => {
+      const info2 = phaseNow();
+      const ready = usable2(info2.phase);
+      const connected = info2.phase === "connected";
+      const text3 = info2.phase === "ready" ? "MCP \uC5F0\uACB0" : connected ? "MCP \uC5F0\uACB0\uB428" : info2.phase === "error" ? "MCP \uC5F0\uACB0 \uC624\uB958" : `MCP ${info2.label}`;
+      symbol.textContent = SYMBOL[info2.phase];
+      label2.textContent = text3;
+      btn.classList.toggle("setup", !ready && info2.phase !== "installing");
+      btn.classList.toggle("split", ready);
+      btn.classList.toggle("installing", info2.phase === "installing");
+      btn.classList.toggle("knock", info2.phase === "knock");
+      btn.classList.toggle("waiting", info2.phase === "waiting");
+      btn.classList.toggle("connected", connected);
+      btn.classList.toggle("on", mcp.on);
+      btn.classList.toggle("err", info2.phase === "error");
+      more.style.display = ready ? "" : "none";
+      more.classList.toggle("on", mcp.on);
+      more.classList.toggle("err", info2.phase === "error");
+      const action = ready ? mcp.on ? "\uB204\uB974\uBA74 \uB055\uB2C8\uB2E4" : "\uB204\uB974\uBA74 \uCF2D\uB2C8\uB2E4" : info2.phase === "no-backend" || info2.phase === "token-needed" ? "\uB204\uB974\uBA74 \uC5F0\uACB0 \uC124\uC815\uC744 \uC5FD\uB2C8\uB2E4" : "\uB204\uB974\uBA74 \uC124\uC815 \uB9C8\uBC95\uC0AC\uB97C \uC5FD\uB2C8\uB2E4";
+      if (ready) btn.setAttribute("aria-pressed", String(mcp.on));
+      else btn.removeAttribute("aria-pressed");
+      btn.setAttribute("aria-label", `${text3} - ${action}`);
+      const bot = mcp.context().botName;
+      btn.title = [
+        info2.description,
+        mcp.on && bot ? `\uB300\uC0C1: ${bot}` : "",
+        mcp.on && mcp.lastCall ? `\uD638\uCD9C ${mcp.calls}\uD68C \xB7 \uB9C8\uC9C0\uB9C9 ${mcp.lastCall.tool} ${ago(mcp.lastCall.at)}` : "",
+        action
+      ].filter(Boolean).join("\n");
+    };
+    btn.addEventListener("click", async () => {
+      const { phase } = phaseNow();
+      if (!usable2(phase)) {
+        setupAction(phase).run();
+        return;
+      }
+      btn.disabled = true;
+      await toggle();
+      btn.disabled = false;
+      sync();
+    });
+    let closeMenu = null;
+    more.addEventListener("click", async () => {
+      if (closeMenu?.()) {
+        closeMenu = null;
+        return;
+      }
+      more.disabled = true;
+      try {
+        closeMenu = await switchMenu(more);
+      } finally {
+        more.disabled = false;
+      }
+    });
+    let seen = "";
+    const onState = () => {
+      const key = JSON.stringify([!!state.health, state.health?.version, state.tokenNeeded, mcp.available]);
+      if (key !== seen) {
+        seen = key;
+        void refreshMcp();
+      }
+      sync();
+    };
+    mcp.subscribe(sync);
+    state.onChange(onState);
+    onState();
+    return group;
+  }
+
+  // src/ui/commitbar.ts
+  init_dom();
+  init_state();
+  function msg15(e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+  var POLL_MS3 = 8e3;
   function commitControls() {
     const approveCount = el("span", { class: "commitn" });
     const applyCount = el("span", { class: "commitn" });
@@ -7680,7 +14951,7 @@ name: ${nm}
       }
       soon();
     });
-    pollWhileVisible(() => void refresh3(), POLL_MS2, () => !!state.health);
+    pollWhileVisible(() => void refresh3(), POLL_MS3, () => !!state.health);
     addOnDecided(() => {
       state.bump();
       soon();
@@ -7695,13 +14966,13 @@ name: ${nm}
   }
   function openApplyPopover(anchor, last, refresh3) {
     const body = el("div", { class: "applypop commitpop" });
-    const close = popover(anchor, body);
+    const close = popover(anchor, body, { maxWidth: 486 });
     const head = el("div", { class: "row", style: { marginBottom: "6px" } });
-    const note = el("div");
+    const note2 = el("div");
     const list2 = el("div");
-    body.append(head, note, list2);
-    const say = (text2, kind = "") => {
-      note.appendChild(el("div", { class: kind === "err" ? "notice err" : kind === "ok" ? "notice ok" : "hint", text: text2 }));
+    body.append(head, note2, list2);
+    const say = (text3, kind = "") => {
+      note2.appendChild(el("div", { class: kind === "err" ? "notice err" : kind === "ok" ? "notice ok" : "hint", text: text3 }));
     };
     const draw2 = async () => {
       clear(head);
@@ -7745,7 +15016,7 @@ name: ${nm}
       }
     };
     const run = async (targets2) => {
-      clear(note);
+      clear(note2);
       for (const b of Array.from(body.querySelectorAll("button"))) b.disabled = true;
       const back = state.activeChatKey;
       const done = [];
@@ -7755,12 +15026,12 @@ name: ${nm}
           await applyOne(d);
           done.push(d.label);
         }
-        clear(note);
+        clear(note2);
         say(`${done.join(", ")} \uC744(\uB97C) RisuAI\uC5D0 \uBC18\uC601\uD558\uACE0 \uC800\uC7A5\uC744 \uD655\uC778\uD588\uC2B5\uB2C8\uB2E4.`, "ok");
       } catch (e) {
-        clear(note);
+        clear(note2);
         if (done.length) say(`${done.join(", ")} \uC740(\uB294) \uBC18\uC601\uD588\uC2B5\uB2C8\uB2E4.`, "ok");
-        say(`\uBA48\uCDC4\uC2B5\uB2C8\uB2E4: ${msg6(e)}`, "err");
+        say(`\uBA48\uCDC4\uC2B5\uB2C8\uB2E4: ${msg15(e)}`, "err");
       }
       if (back && back !== state.activeChatKey && state.workspace?.chats.some((c) => c.chatKey === back)) {
         try {
@@ -8165,6 +15436,35 @@ name: ${nm}
 
   // src/ui/styles.ts
   var CSS = `
+/* Design tokens. Surfaces and status colours are mixed from the host's own
+   text and background, so they hold their contrast on light themes too. */
+:root {
+  --text: var(--textcolor, #d8dce4);
+  --text-dim: var(--textcolor2, #79839a);
+  --surface-0: var(--bgcolor, #12141a);
+  --surface-1: var(--darkbg, #171b23);
+  --surface-2: color-mix(in srgb, var(--text) 5%, transparent);
+  --surface-3: color-mix(in srgb, var(--text) 11%, transparent);
+  --line: var(--borderc, #2b323f);
+  --line-soft: color-mix(in srgb, var(--text) 12%, transparent);
+  --border: var(--line);
+  --accent: #2563eb;
+  --accent-soft: rgba(37, 99, 235, .14);
+  --link: color-mix(in srgb, #38bdf8 60%, var(--text));
+  --ok: color-mix(in srgb, #10b981 70%, var(--text));
+  --ok-soft: rgba(16, 185, 129, .12);
+  --warn: color-mix(in srgb, #f59e0b 70%, var(--text));
+  --warn-soft: rgba(245, 158, 11, .12);
+  --err: color-mix(in srgb, #ef4444 70%, var(--text));
+  --err-soft: rgba(239, 68, 68, .12);
+  --fs-xs: 11px; --fs-sm: 12px; --fs-md: 13px; --fs-lg: 15px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
+  --r-sm: 4px; --r-md: 6px; --r-lg: 10px;
+  --h-sm: 24px; --h-md: 32px;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --shadow: 0 12px 32px rgba(0, 0, 0, .35);
+  --z-modal: 90; --z-pop: 200; --z-toast: 300;
+}
 .write-progress { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; padding: 16px; background: #0009; }
 .write-progress-card { width: min(100%, 420px); display: grid; justify-items: center; gap: 12px; padding: 24px; border-radius: 12px; text-align: center; background: var(--bgcolor, #12141a); color: var(--textcolor, #d8dce4); border: 1px solid var(--borderc, #2b323f); }
 .write-spinner { width: 32px; height: 32px; border: 3px solid #8885; border-top-color: #60a5fa; border-radius: 50%; animation: write-spin 1s linear infinite; }
@@ -8179,8 +15479,8 @@ body {
 }
 button, input, textarea, select { font: inherit; color: inherit; }
 button {
-  padding: 6px 12px; border-radius: 6px; cursor: pointer;
-  border: 1px solid var(--borderc, #2b323f);
+  min-height: var(--h-md); padding: 4px 12px; border-radius: var(--r-md); cursor: pointer;
+  border: 1px solid var(--line);
   background: var(--darkbutton, #1b202a);
   /* A label never breaks mid-word ("\uC9C4\uB2E8 \uC815/\uBCF4"): the row wraps instead. */
   white-space: nowrap; flex-shrink: 0;
@@ -8193,10 +15493,16 @@ button.ghost { background: transparent; }
 input, textarea, select {
   background: var(--darkbg, #171b23);
   border: 1px solid var(--borderc, #2b323f);
-  border-radius: 5px; padding: 6px 9px; width: 100%;
+  border-radius: var(--r-md); padding: 4px 9px; width: 100%; min-height: var(--h-md);
 }
-textarea { resize: vertical; line-height: 1.6; }
-a { color: #7dd3fc; }
+/* Buttons and inputs that are rows, glyphs or parts of a larger control keep
+   their own height. :where() adds no specificity, so any class rule still wins. */
+button:where(.iconbtn, .tool, .chip, .caret, .linkish, .linkbtn, .foldcaret, .foldbtn, .movebtn, .modclose, .chev,
+  .treefile, .treebranch, .catrow, .folderhead, .expgroup, .tokenchip, .anlasmeter, .stripcell, .outline,
+  .segctl *, .stepper *, .selflags *, .mseg *, .ctxmenu *, .suggestpop *) { min-height: 0; }
+input:where([type=checkbox], [type=radio], [type=range], .countbox, .assetrename, .switch *, .fsearch *) { min-height: 0; }
+textarea { resize: vertical; line-height: 1.6; padding: 6px 9px; }
+a { color: var(--link); }
 code { font-family: Consolas, monospace; font-size: 12px; }
 
 /* Scrollbars: a light translucent thumb with no rail drawn across the panel.
@@ -8213,8 +15519,8 @@ code { font-family: Consolas, monospace; font-size: 12px; }
 
 .wrap { display: flex; flex-direction: column; height: 100vh; }
 header {
-  display: flex; align-items: center; gap: 8px; padding: 8px 14px;
-  border-bottom: 1px solid var(--borderc, #2b323f); flex-shrink: 0;
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px;
+  border-bottom: 1px solid var(--line); flex-shrink: 0;
 }
 header h1 { margin: 0; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
 .spacer { flex: 1; }
@@ -8309,7 +15615,7 @@ button.outline:hover { background: rgba(37,99,235,.18); }
 .modebtn { padding: 3px 10px; font-size: 12px; border: 1px solid transparent; }
 .modebtn.on { border-color: #2563eb; color: var(--textcolor, #d8dce4); font-weight: 700; }
 .tab {
-  padding: 8px 16px; border: none; background: none; border-radius: 0;
+  min-height: 36px; padding: 6px 14px; border: none; background: none; border-radius: 0;
   color: var(--textcolor2, #79839a); border-bottom: 2px solid transparent; margin-bottom: -1px;
 }
 .tab.active { color: var(--textcolor, #d8dce4); border-bottom-color: #2563eb; font-weight: 700; }
@@ -8359,6 +15665,9 @@ main { flex: 1; min-height: 0; display: flex; }
   border: 1px solid var(--borderc, #2b323f); border-radius: 6px;
   padding: 11px; margin-bottom: 10px; background: transparent;
 }
+/* One frame is enough: a card inside a card, modal or popover drops its own. */
+.card .card, .modalbody .card, .popover .card { border: 0; padding: 0; }
+.sec + .sec { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
 .card h2 {
   margin: 0 0 9px; font-size: 11px; font-weight: 700; letter-spacing: .04em;
   text-transform: uppercase; color: var(--textcolor2, #79839a);
@@ -8375,11 +15684,12 @@ label.field.row { display: flex; align-items: center; gap: 6px; }
 label.field.row > span { display: inline; margin: 0; color: inherit; font-size: inherit; }
 
 .notice {
-  padding: 8px 10px; border-radius: 5px; margin-bottom: 10px; font-size: 12px;
-  background: rgba(245, 158, 11, .10);
+  padding: 8px 10px; border-radius: var(--r-md); margin-bottom: 10px; font-size: var(--fs-sm);
+  background: var(--warn-soft); color: var(--text); overflow-wrap: anywhere;
 }
-.notice.err { background: rgba(239, 68, 68, .12); }
-.notice.ok { background: rgba(16, 185, 129, .12); }
+.notice.err { background: var(--err-soft); }
+.notice.ok { background: var(--ok-soft); }
+.notice.info { background: var(--accent-soft); }
 /* \uC624\uB958 \uC81C\uBCF4 (\xA71-113): the button every red notice grows, and the report. */
 .notice.err .bugbtn { margin-left: 8px; vertical-align: baseline; }
 .bugreport textarea { width: 100%; box-sizing: border-box; margin-top: 8px; }
@@ -8413,7 +15723,7 @@ pre.mono {
   background: rgba(128,128,128,.08); border-radius: 5px; padding: 8px; margin: 6px 0 0;
 }
 .hint { color: var(--textcolor2, #79839a); font-size: 12px; }
-.hint.schemewarn { color: #f59e0b; }
+.hint.schemewarn, .hint.warn { color: var(--warn); }
 .hint.schemewarn:empty { display: none; }
 .sectionline { height: 1px; background: var(--borderc, #2b323f); margin: 16px 0 12px; }
 .sectiontitle {
@@ -8633,17 +15943,15 @@ pre.mono {
 .mbar { display: none; }
 
 /* A folded section inside a card: a summary line, the rest on demand. */
+details.fold { border-top: 1px solid var(--line-soft); margin-top: var(--sp-2); }
 details.fold > summary {
-  cursor: pointer; font-size: 12.5px; color: var(--textcolor2, #79839a); padding: 6px 8px;
-  border: 1px dashed var(--borderc, #2b323f); border-radius: 6px; list-style: none;
+  cursor: pointer; font-size: var(--fs-sm); color: var(--text-dim); padding: 8px 0; list-style: none;
 }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary:hover { color: var(--text); }
 details.fold > summary::before { content: '\u25B8 '; }
 details.fold[open] > summary::before { content: '\u25BE '; }
-details.fold[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-details.fold > .foldbody {
-  padding: 10px 10px 6px; border: 1px dashed var(--borderc, #2b323f); border-top: none;
-  border-radius: 0 0 6px 6px;
-}
+details.fold > .foldbody { padding: 4px 0 8px; }
 .explorer {
   width: 118px; flex-shrink: 0; overflow-y: auto; padding: 6px 4px;
   border-right: 1px solid var(--borderc, #2b323f);
@@ -8661,7 +15969,7 @@ details.fold > .foldbody {
   flex: 1; min-width: 260px; display: flex; flex-direction: column; position: relative;
   /* Lifted off the surrounding panels: the transcript is the subject, the
      explorer and tools are chrome around it. */
-  background: rgba(255, 255, 255, .035);
+  background: var(--surface-2);
 }
 /* The agent takes half the width by default: the conversation is where the
    work happens and 380px wrapped every sentence of it. */
@@ -8843,7 +16151,7 @@ button.iconbtn.danger { background: #b91c1c; border-color: #b91c1c; color: #fff;
 .diff-del { background: rgba(239, 68, 68, .22); text-decoration: line-through; }
 .diff-ins { background: rgba(16, 185, 129, .22); }
 .before-label { color: var(--textcolor2, #79839a); font-size: 11px; margin-top: 4px; }
-button.tiny { padding: 1px 7px; font-size: 11px; border-radius: 4px; }
+button.tiny { min-height: var(--h-sm); padding: 1px 8px; font-size: var(--fs-xs); border-radius: var(--r-sm); }
 button.iconbtn.tiny { padding: 2px 4px; display: inline-flex; align-items: center; }
 
 /* The turn editor. Tall on purpose - a turn is often a screen of prose, and
@@ -8971,16 +16279,16 @@ textarea.promptedit { width: 100%; box-sizing: border-box; min-height: 42vh; fon
 
 /* --- modal ---------------------------------------------------------------- */
 .modalback {
-  position: fixed; inset: 0; z-index: 90; display: flex;
+  position: fixed; inset: 0; z-index: var(--z-modal); display: flex;
   align-items: center; justify-content: center; padding: 24px;
   background: rgba(0, 0, 0, .55);
 }
 .modalbox {
   display: flex; flex-direction: column; width: 100%; max-width: 460px;
-  max-height: 100%; border-radius: 9px;
-  background: var(--bgcolor, #12141a);
-  border: 1px solid var(--borderc, #2b323f);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, .5);
+  max-height: 100%; border-radius: var(--r-lg); overflow: hidden;
+  background: var(--surface-0);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
 }
 .modalbox.wide { max-width: 620px; }
 .modalhead {
@@ -8991,8 +16299,14 @@ textarea.promptedit { width: 100%; box-sizing: border-box; min-height: 42vh; fon
   margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .04em;
   text-transform: uppercase; color: var(--textcolor2, #79839a);
 }
-.modalbody { padding: 14px; overflow-y: auto; }
-.modalbody .card { border: none; padding: 0; margin-bottom: 0; }
+.modalbody { padding: 14px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+.modalbody .card { margin-bottom: 0; }
+/* Pinned under the scrolling body: the main verbs never scroll away. */
+.modalfoot {
+  display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--sp-2);
+  flex-shrink: 0; margin: 0; padding: 10px 14px;
+  border-top: 1px solid var(--line); background: var(--surface-0);
+}
 
 /* One row per preset or skill inside a picker. */
 .pickrow {
@@ -9059,10 +16373,10 @@ label.checkrow { display: flex; align-items: center; gap: 6px; margin-bottom: 6p
 label.checkrow input { width: auto; }
 
 .popover {
-  position: fixed; z-index: 200; min-width: 280px; max-width: 380px;
-  max-height: 340px; overflow-y: auto; padding: 8px;
-  background: var(--darkbg, #171b23); border: 1px solid var(--borderc, #2b323f);
-  border-radius: 7px; box-shadow: 0 12px 32px rgba(0,0,0,.5);
+  position: fixed; z-index: var(--z-pop); min-width: 280px; max-width: 380px;
+  max-height: 340px; overflow-y: auto; padding: var(--sp-2);
+  background: var(--surface-1); border: 1px solid var(--line);
+  border-radius: var(--r-md); box-shadow: var(--shadow);
 }
 .verrow, .sessrow { display: flex; align-items: center; gap: 8px; padding: 6px 4px; }
 .verrow + .verrow, .sessrow + .sessrow { border-top: 1px solid rgba(128,128,128,.12); }
@@ -9080,9 +16394,9 @@ label.checkrow input { width: auto; }
 .agentwrap { flex: 1; min-height: 0; }
 .agentpanel {
   display: flex; flex-direction: column; height: 100%; padding: 8px 10px; gap: 7px;
-  background: var(--darkbg, rgba(255, 255, 255, .022));
+  background: var(--surface-1);
 }
-.right { background: var(--darkbg, rgba(255, 255, 255, .022)); }
+.right { background: var(--surface-1); }
 .agenthead { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .agenthead .autotoggle.on { color: var(--ok, #34d399); border-color: var(--ok, #34d399); font-weight: 700; }
 .agentlog { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
@@ -9091,8 +16405,8 @@ label.checkrow input { width: auto; }
 .agentlog { min-height: min(120px, 30%); }
 .bubble { border-radius: 6px; padding: 7px 10px; }
 .bubble.user { background: rgba(37, 99, 235, .12); }
-.bubble.assistant { background: rgba(255, 255, 255, .05); }
-.bubble.note { background: transparent; border: 1px dashed rgba(255, 255, 255, .18); font-size: 12px; opacity: .85; }
+.bubble.assistant { background: var(--surface-2); }
+.bubble.note { background: transparent; border: 1px dashed var(--line); font-size: 12px; opacity: .85; }
 .bubble.note.ok { border-color: rgba(34, 197, 94, .5); }
 .bubble.note.err { border-color: rgba(239, 68, 68, .5); }
 .bubble-body { white-space: pre-wrap; word-break: break-word; }
@@ -9356,7 +16670,7 @@ button.attachbtn { padding: 8px 9px; display: flex; align-items: center; flex-sh
 button.exbtn {
   display: flex; align-items: flex-start; gap: 7px; width: 100%; text-align: left;
   padding: 8px 10px; font-size: 12px; line-height: 1.5;
-  background: rgba(255, 255, 255, .045);
+  background: var(--surface-2);
   border: 1px solid var(--borderc, #2b323f);
 }
 button.exbtn:hover:not(:disabled) { border-color: #2563eb; filter: none; background: rgba(37, 99, 235, .12); }
@@ -9390,7 +16704,7 @@ button.exbtn:hover:not(:disabled) { border-color: #2563eb; filter: none; backgro
 .cachetable tr.nocache td { opacity: .6; }
 .md-table { border-collapse: collapse; font-size: 12px; min-width: 50%; }
 .md-table th, .md-table td { border: 1px solid rgba(128,128,128,.3); padding: 3px 7px; text-align: left; vertical-align: top; }
-.md-table th { background: rgba(255,255,255,.06); font-weight: 600; }
+.md-table th { background: var(--surface-3); font-weight: 600; }
 .md-table td.num, .md-table th.num { text-align: right; }
 .md-table td.mid, .md-table th.mid { text-align: center; }
 .snaplist { margin: 6px 0 4px; }
@@ -9408,7 +16722,7 @@ button.exbtn:hover:not(:disabled) { border-color: #2563eb; filter: none; backgro
 }
 .md-code {
   margin: 5px 0; padding: 8px; border-radius: 5px; overflow-x: auto;
-  background: rgba(0,0,0,.28); font-family: Consolas, monospace; font-size: 11.5px;
+  background: var(--surface-3); font-family: var(--mono); font-size: 11.5px;
 }
 .md-code code { white-space: pre; }
 .md-inline-code {
@@ -9488,7 +16802,7 @@ button.exbtn:hover:not(:disabled) { border-color: #2563eb; filter: none; backgro
      segments, the lit one is where you are. */
   .mbar {
     display: flex; align-items: center; gap: 6px; padding: 5px 8px; flex-shrink: 0;
-    border-bottom: 1px solid var(--borderc, #2b323f); background: rgba(255, 255, 255, .03);
+    border-bottom: 1px solid var(--borderc, #2b323f); background: var(--surface-2);
   }
   .mbar .mseg { display: flex; border: 1px solid var(--borderc, #2b323f); border-radius: 6px; overflow: hidden; }
   .mbar .mseg button {
@@ -9717,7 +17031,7 @@ textarea.promptedit.compact, .styleedit textarea.promptedit { min-height: 60px; 
 .refval { min-width: 30px; text-align: right; font-family: var(--mono, monospace); }
 
 /* Notices are toasts in the corner - never a bar that shoves the centre. */
-.toastwrap { position: fixed; top: 12px; right: 12px; z-index: 60; display: flex; flex-direction: column; gap: 6px; max-width: min(420px, 80vw); pointer-events: none; }
+.toastwrap { position: fixed; top: 12px; right: 12px; z-index: var(--z-toast); display: flex; flex-direction: column; gap: 6px; max-width: min(420px, 80vw); pointer-events: none; }
 .toast { pointer-events: auto; cursor: pointer; padding: 8px 12px; border-radius: 8px; font-size: 12px;
          background: var(--darkbg, #171a21); border: 1px solid var(--borderc, #2b323f);
          box-shadow: 0 6px 20px rgba(0, 0, 0, .35); color: var(--textcolor, #d8dce4); }
@@ -10023,23 +17337,71 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
 .commitpop { min-width: 280px; max-width: min(92vw, 460px); }
 
 /* --- MCP switch in the title row (left of \u{1F504}) -------------------------------------
-   Off: a quiet ghost button. On: filled, a live dot, and a light sweep every few
-   seconds - a panel granting a remote client access should be hard to miss. */
-.mcpswitch { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 6px;
-  padding: 3px 10px; font-size: 12px; white-space: nowrap; border-radius: 999px; }
-.mcpswitch .mcpdot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .45; flex: none; }
-.mcpswitch.on { background: linear-gradient(135deg, #7c5cff, #22d3ee); border-color: transparent; color: #fff;
-  font-weight: 700; box-shadow: 0 0 0 1px #7c5cff66, 0 0 12px #22d3ee55; animation: mcp-glow 2.4s ease-in-out infinite; }
-.mcpswitch.on .mcpdot { opacity: 1; background: #fff; box-shadow: 0 0 6px #fff; animation: mcp-dot 1.2s ease-in-out infinite; }
-.mcpswitch.on::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%;
-  background: linear-gradient(100deg, transparent, #ffffffb0, transparent); transform: skewX(-20deg);
-  animation: mcp-sweep 3.6s ease-in-out infinite; pointer-events: none; }
-.mcpswitch.on.err { background: linear-gradient(135deg, #b45309, #f59e0b); }
-@keyframes mcp-glow { 0%, 100% { box-shadow: 0 0 0 1px #7c5cff66, 0 0 8px #22d3ee44; } 50% { box-shadow: 0 0 0 1px #7c5cffaa, 0 0 18px #22d3eeaa; } }
-@keyframes mcp-dot { 0%, 100% { transform: scale(.8); } 50% { transform: scale(1.25); } }
-@keyframes mcp-sweep { 0%, 70% { left: -60%; } 100% { left: 130%; } }
-@media (prefers-reduced-motion: reduce) { .mcpswitch.on, .mcpswitch.on .mcpdot, .mcpswitch.on::after { animation: none; } }
+   Always shown, by state: not set up = accent outline, installing / waiting =
+   pulsing dot, on = solid accent, error = solid orange. White on either fill
+   is 5:1 or better, so hovering must not brighten them. */
+.mcpgroup { display: inline-flex; align-items: stretch; }
+.mcpswitch { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 28px; padding: 3px 10px; font-size: var(--fs-sm); white-space: nowrap; border-radius: 999px; }
+.mcpswitch.split { border-radius: 999px 0 0 999px; }
+.mcpswitch.mcpmore { border-radius: 0 999px 999px 0; padding: 3px 8px; margin-left: 1px; }
+.mcpswitch .mcpsym { flex: none; line-height: 1; }
+.mcpswitch.setup { border-color: var(--accent); }
+.mcpswitch.installing .mcpsym, .mcpswitch.waiting .mcpsym { animation: mcp-dot 1.2s ease-in-out infinite; }
+.mcpswitch.knock { border-color: var(--warn); }
+.mcpswitch.knock:not(.on) .mcpsym { color: var(--warn); }
+.mcpswitch.on { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 700; }
+.mcpswitch.on.connected .mcpsym { color: #bbf7d0; }
+.mcpswitch.err, .mcpswitch.on.err { background: #b45309; border-color: #b45309; color: #fff; }
+.mcpswitch.on:hover:not(:disabled), .mcpswitch.err:hover:not(:disabled) { filter: brightness(.92); }
+@keyframes mcp-dot { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mcpswitch.installing .mcpsym, .mcpswitch.waiting .mcpsym { animation: none; } }
+@media (pointer: coarse) { .mcpswitch { min-height: 44px; min-width: 44px; } }
 @media (max-width: 640px) { .mcpswitch .mcplabel { display: none; } .mcpswitch { padding: 5px 8px; } }
+.mcppop { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 240px; max-width: min(92vw, 360px); }
+.mcppop .row + .row { margin-top: 0; }
+
+/* --- commands, output and the MCP wizard ----------------------------------------- */
+.codeblock { position: relative; margin: 6px 0; }
+.mcpcmd, .mcpout {
+  margin: 6px 0; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--r-md);
+  background: var(--surface-2); color: var(--text); font-family: var(--mono); font-size: var(--fs-sm);
+  line-height: 1.5; white-space: pre-wrap; word-break: break-all; overflow: auto;
+}
+.mcpout { max-height: 180px; font-size: var(--fs-xs); }
+.codeblock > .mcpcmd { margin: 0; min-height: 40px; padding-right: 76px; }
+.codeblock > button { position: absolute; top: 7px; right: 7px; background: var(--surface-1); }
+
+/* A choice as a row: the picked one is outlined and opens its .optbody. */
+.opt {
+  display: flex; align-items: flex-start; gap: var(--sp-2); width: 100%; margin: 0 0 6px; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: var(--r-md); background: transparent;
+  color: var(--text); text-align: left; white-space: normal; cursor: pointer;
+}
+.opt:hover:not(:disabled) { background: var(--surface-2); filter: none; }
+.opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.opt input[type=radio] { width: auto; flex: none; margin: 4px 0 0; accent-color: var(--accent); }
+.optbody { margin: 0 0 10px; padding: 4px 0 4px 12px; border-left: 2px solid var(--line); }
+
+.wizpage { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.wizpage > * { margin-top: 0; margin-bottom: 0; }
+.wizprog { display: block; width: 100%; height: 6px; accent-color: var(--accent); }
+/* Not .stepper: that is the studio's number control. */
+.stepper-nav {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 var(--sp-3); padding: 0;
+  list-style: none; font-size: var(--fs-sm); color: var(--text-dim);
+}
+.stepper-nav .on { color: var(--text); font-weight: 700; }
+.stepper-nav .done { color: var(--ok); }
+.statusline { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.statusline.ok { color: var(--ok); }
+.statusline.warn { color: var(--warn); }
+.statusline.err { color: var(--err); }
+.checklist { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
+.checklist > * { display: flex; align-items: flex-start; gap: var(--sp-2); }
+.checklist .ok { color: var(--ok); }
+.checklist .warn { color: var(--warn); }
+.checklist .err { color: var(--err); }
 `;
   function injectStyles() {
     if (document.getElementById("risu-hina-style")) return;
@@ -10053,247 +17415,6 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   init_state();
   init_transport();
 
-  // src/ui/artifact.ts
-  init_dom();
-  init_state();
-
-  // src/ui/markdown.ts
-  init_dom();
-  function renderMarkdown(text2, opts = {}) {
-    const frag = document.createDocumentFragment();
-    const lines = text2.replace(/\r\n?/g, "\n").split("\n");
-    let i = 0;
-    while (i < lines.length) {
-      const line = lines[i];
-      const fence = line.match(/^\s*```(\w*)\s*$/);
-      if (fence) {
-        const lang = fence[1];
-        const body = [];
-        i++;
-        while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) body.push(lines[i++]);
-        i++;
-        const pre = el("pre", { class: "md-code" }, [el("code", { text: body.join("\n") })]);
-        if (lang) pre.dataset.lang = lang;
-        frag.appendChild(pre);
-        continue;
-      }
-      if (/^\s*([-*_])\1{2,}\s*$/.test(line)) {
-        frag.appendChild(el("hr", { class: "md-hr" }));
-        i++;
-        continue;
-      }
-      const heading = line.match(/^(#{1,4})\s+(.*)$/);
-      if (heading) {
-        const level = Math.min(4, heading[1].length);
-        const h = el("div", { class: "md-h md-h" + level });
-        h.appendChild(inline(heading[2], opts));
-        frag.appendChild(h);
-        i++;
-        continue;
-      }
-      if (/^\s*>\s?/.test(line)) {
-        const body = [];
-        while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
-          body.push(lines[i].replace(/^\s*>\s?/, ""));
-          i++;
-        }
-        const q = el("div", { class: "md-quote" });
-        q.appendChild(renderMarkdown(body.join("\n"), opts));
-        frag.appendChild(q);
-        continue;
-      }
-      if (line.includes("|") && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
-        const header = splitRow(line);
-        const aligns = splitRow(lines[i + 1]).map((c) => {
-          const t = c.trim();
-          return t.startsWith(":") && t.endsWith(":") ? "mid" : t.endsWith(":") ? "num" : "";
-        });
-        i += 2;
-        const rows = [];
-        while (i < lines.length && lines[i].includes("|") && lines[i].trim()) {
-          rows.push(splitRow(lines[i]));
-          i++;
-        }
-        const cellClass = (j) => aligns[j] || "";
-        const thead = el("thead", {}, [el("tr", {}, header.map((h, j) => {
-          const th = el("th", { class: cellClass(j) });
-          th.appendChild(inline(h.trim(), opts));
-          return th;
-        }))]);
-        const tbody = el("tbody", {}, rows.map((r) => el("tr", {}, header.map((_, j) => {
-          const td = el("td", { class: cellClass(j) });
-          td.appendChild(inline((r[j] ?? "").trim(), opts));
-          return td;
-        }))));
-        frag.appendChild(el("div", { class: "md-tablewrap" }, [el("table", { class: "md-table" }, [thead, tbody])]));
-        continue;
-      }
-      const bullet = line.match(/^\s*([-*+]|\d+\.)\s+/);
-      if (bullet) {
-        const ordered = /\d/.test(bullet[1]);
-        const list2 = el(ordered ? "ol" : "ul", { class: "md-list" });
-        const start = i;
-        while (i < lines.length) {
-          const m = lines[i].match(/^\s*(?:[-*+]|\d+\.)\s+(.*)$/);
-          if (!m) break;
-          const li = el("li");
-          li.appendChild(inline(m[1], opts));
-          list2.appendChild(li);
-          i++;
-        }
-        if (i === start) list2.appendChild(el("li", { text: lines[i++] }));
-        frag.appendChild(list2);
-        continue;
-      }
-      if (!line.trim()) {
-        i++;
-        continue;
-      }
-      const para = [];
-      while (i < lines.length && lines[i].trim() && !isBlockStart(lines[i]) && !(lines[i].includes("|") && isTableSeparator(lines[i + 1] ?? ""))) {
-        para.push(lines[i]);
-        i++;
-      }
-      if (!para.length) para.push(lines[i++]);
-      const p = el("div", { class: "md-p" });
-      p.appendChild(inline(para.join("\n"), opts));
-      frag.appendChild(p);
-    }
-    return frag;
-  }
-  function isTableSeparator(line) {
-    const cells2 = splitRow(line);
-    return cells2.length > 0 && cells2.every((c) => /^\s*:?-{1,}:?\s*$/.test(c)) && /-{2,}/.test(line);
-  }
-  function splitRow(line) {
-    let s2 = line.trim();
-    if (s2.startsWith("|")) s2 = s2.slice(1);
-    if (s2.endsWith("|") && !s2.endsWith("\\|")) s2 = s2.slice(0, -1);
-    return s2.split(/(?<!\\)\|/).map((c) => c.replace(/\\\|/g, "|"));
-  }
-  function isBlockStart(line) {
-    return /^\s*```/.test(line) || /^#{1,4}\s/.test(line) || /^\s*>/.test(line) || /^\s*(?:[-*+]|\d+\.)\s/.test(line) || /^\s*([-*_])\1{2,}\s*$/.test(line);
-  }
-  var INLINE_RE = /(\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_|`[^`\n]+`|!\[[^\]\n]*\]\([^)\s]+\)|\[[^\]\n]+\]\([^)\s]+\))/g;
-  function inline(text2, opts) {
-    const frag = document.createDocumentFragment();
-    let last = 0;
-    let m;
-    INLINE_RE.lastIndex = 0;
-    while ((m = INLINE_RE.exec(text2)) !== null) {
-      if (m.index > last) frag.appendChild(document.createTextNode(text2.slice(last, m.index)));
-      frag.appendChild(token(m[0], opts));
-      last = INLINE_RE.lastIndex;
-    }
-    if (last < text2.length) frag.appendChild(document.createTextNode(text2.slice(last)));
-    return frag;
-  }
-  function token(tok, opts) {
-    if (tok.startsWith("![")) {
-      const m = tok.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
-      if (m) {
-        return opts.image ? opts.image(m[2], m[1]) : document.createTextNode(`[\uC774\uBBF8\uC9C0: ${m[1] || m[2]}]`);
-      }
-    }
-    if (tok.startsWith("**") || tok.startsWith("__")) {
-      return el("strong", { text: tok.slice(2, -2) });
-    }
-    if (tok.startsWith("`")) {
-      return el("code", { class: "md-inline-code", text: tok.slice(1, -1) });
-    }
-    if (tok.startsWith("[")) {
-      const m = tok.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
-      if (m) {
-        const href = /^https?:\/\//i.test(m[2]) ? m[2] : "";
-        return href ? el("a", { href, target: "_blank", rel: "noopener noreferrer", text: m[1] }) : document.createTextNode(m[1]);
-      }
-    }
-    return el("em", { text: tok.slice(1, -1) });
-  }
-
-  // src/ui/artifact.ts
-  init_blobimg();
-  var current2 = null;
-  var closeCurrent = null;
-  async function fill(body, spec3) {
-    clear(body);
-    if (spec3.node) {
-      body.appendChild(spec3.node);
-      return;
-    }
-    body.appendChild(el("div", { class: "hint", text: "\uC5EC\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
-    const kind = spec3.kind ?? (/\.(png|jpe?g|gif|webp|avif|bmp)$/i.test(spec3.path) ? "image" : /\.(md|markdown)$/i.test(spec3.path) ? "markdown" : "text");
-    try {
-      if (kind === "image") {
-        clear(body);
-        body.appendChild(workspaceImage(spec3.path, spec3.title, { thumb: false, lazy: false, unload: false }));
-        return;
-      }
-      const r = await state.readFile(spec3.path);
-      clear(body);
-      if (r.truncated) body.appendChild(el("div", { class: "hint", text: "\uC55E\uBD80\uBD84\uB9CC \uD45C\uC2DC\uD569\uB2C8\uB2E4 \u2014 \uC804\uCCB4\uB294 \uD30C\uC77C \uD0ED\uC5D0\uC11C." }));
-      if (kind === "markdown") {
-        body.appendChild(renderMarkdown(r.content, { image: (p, a) => workspaceImage(p, a) }));
-      } else {
-        body.appendChild(el("pre", { class: "mono filepreview", text: r.content || r.note || "(\uBE44\uC5B4 \uC788\uC2B5\uB2C8\uB2E4)" }));
-      }
-    } catch (e) {
-      clear(body);
-      body.appendChild(el("div", { class: "notice err", text: e instanceof Error ? e.message : String(e) }));
-    }
-  }
-  function showArtifact(spec3, _opts = {}) {
-    closeArtifact();
-    current2 = spec3;
-    const body = el("div", { class: "artifactbody" });
-    const head = el("div", { class: "artifacthead row" });
-    if (spec3.kind === "image") {
-      const zoom = el("button", { class: "ghost tiny", text: "\uC6D0\uBCF8 \uD06C\uAE30\uB85C \uD655\uB300" });
-      zoom.addEventListener("click", () => {
-        const expanded2 = body.classList.toggle("original-size");
-        zoom.textContent = expanded2 ? "\uD654\uBA74\uC5D0 \uB9DE\uCD94\uAE30" : "\uC6D0\uBCF8 \uD06C\uAE30\uB85C \uD655\uB300";
-      });
-      head.appendChild(zoom);
-      if (spec3.images && spec3.images.length > 1) {
-        const index = spec3.images.indexOf(spec3.path);
-        for (const [delta, text2] of [[-1, "\u25C0"], [1, "\u25B6"]]) {
-          const walk2 = el("button", { class: "ghost tiny", text: text2 });
-          walk2.addEventListener("click", () => {
-            const path = spec3.images[(index + delta + spec3.images.length) % spec3.images.length];
-            showArtifact({ ...spec3, path, title: path.split("/").pop() || path });
-          });
-          head.appendChild(walk2);
-        }
-      }
-    }
-    if (spec3.path && !spec3.node) {
-      const openFile = el("button", { class: "ghost tiny", text: "\uD30C\uC77C \uD0ED\uC5D0\uC11C \uC5F4\uAE30" });
-      openFile.addEventListener("click", () => {
-        closeArtifact();
-        state.requestOpenFile(spec3.path);
-      });
-      head.append(el("span", { class: "hint grow", text: spec3.path }), openFile);
-    }
-    const closeBtn = el("button", { class: "ghost tiny", text: "\uB2EB\uAE30 (Esc)" });
-    closeBtn.addEventListener("click", () => closeArtifact());
-    if (!head.childElementCount) head.appendChild(el("span", { class: "grow" }));
-    head.appendChild(closeBtn);
-    const view2 = el("div", { class: "artifactview" }, [head, body]);
-    closeCurrent = modal(spec3.title || spec3.path, view2, { wide: true, cls: "artifactmodal", onClose: () => {
-      current2 = null;
-      closeCurrent = null;
-    } });
-    void fill(body, spec3);
-  }
-  function closeArtifact() {
-    const c = closeCurrent;
-    closeCurrent = null;
-    current2 = null;
-    c?.();
-  }
-  function remountArtifact() {
-  }
-
   // src/ui/tab-chats.ts
   init_dom();
   init_state();
@@ -10304,1903 +17425,15 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
 
   // src/ui/kit.ts
   init_dom();
-
-  // src/ui/agent.ts
-  init_dom();
-  init_state();
-  init_blobimg();
-  init_transport();
-
-  // src/ui/tree.ts
-  init_dom();
-  var DRAG_PATHS = "text/x-hina-paths";
-  var DRAG_ASSETS = "text/x-hina-assets";
-  function treeRow(n, depth, spec3) {
-    const isOpen = spec3.expanded.has(n.path);
-    const caret = el("button", { class: "caret", text: n.kids.length ? isOpen ? "\u25BE" : "\u25B8" : "" });
-    const branch = el("button", {
-      class: "treebranch" + (spec3.selected.has(n.path) ? " on" : "") + (n.cls ? " " + n.cls : ""),
-      title: n.title ?? n.path
-    }, [
-      el("span", { text: n.glyph ?? (isOpen && n.kids.length ? "\u{1F4C2}" : "\u{1F4C1}") }),
-      el("span", { class: "grow", text: n.name, style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }),
-      n.dot ? el("span", { class: "newdot", title: "\uC544\uC9C1 \uC548 \uBCF8 \uC0C8 \uD30C\uC77C\uC774 \uC788\uC2B5\uB2C8\uB2E4" }) : null,
-      n.count == null ? null : el("span", { class: "n", text: String(n.count) })
-    ]);
-    branch.addEventListener("click", (e) => spec3.onOpen(n, e));
-    if (n.draggable && spec3.dragPaths) installDrag(branch, () => spec3.dragPaths(n));
-    if (spec3.onContext) {
-      branch.addEventListener("contextmenu", (e) => {
-        e.preventDefault();
-        spec3.onContext(n, e);
-      });
-    }
-    caret.addEventListener("click", (e) => {
-      e.stopPropagation();
-      spec3.onToggle(n);
-    });
-    if (n.droppable && (spec3.onDropFiles || spec3.onDropMove)) {
-      installDrop(branch, {
-        into: () => n.path,
-        onFiles: spec3.onDropFiles,
-        onMove: spec3.onDropMove
-      });
-    }
-    const kids = el(
-      "div",
-      { class: "treekids", style: { display: isOpen ? "" : "none" } },
-      n.kids.map((k) => treeRow(k, depth + 1, spec3))
-    );
-    return el("div", {}, [el("div", { class: "treerow" }, [caret, branch]), kids]);
-  }
-  function installDrop(target, spec3) {
-    const accepts = (dt) => {
-      if (!dt) return false;
-      const types = Array.from(dt.types);
-      return !!spec3.onFiles && types.includes("Files") || !!spec3.onMove && types.includes(DRAG_PATHS) || !!spec3.onAssets && types.includes(DRAG_ASSETS);
-    };
-    for (const kind of ["dragover", "dragenter"]) {
-      target.addEventListener(kind, (e) => {
-        const dt = e.dataTransfer;
-        if (!accepts(dt)) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (dt) dt.dropEffect = spec3.effect ?? "move";
-        target.classList.add("dropping");
-      });
-    }
-    target.addEventListener("dragleave", (e) => {
-      if (!target.contains(e.relatedTarget)) target.classList.remove("dropping");
-    });
-    target.addEventListener("drop", async (e) => {
-      const dt = e.dataTransfer;
-      target.classList.remove("dropping");
-      if (!dt) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const assets = dt.getData(DRAG_ASSETS);
-      if (assets && spec3.onAssets) {
-        try {
-          const names = JSON.parse(assets);
-          if (Array.isArray(names) && names.length) spec3.onAssets(names.map(String));
-        } catch {
-        }
-        return;
-      }
-      const moved = dt.getData(DRAG_PATHS);
-      if (moved && spec3.onMove) {
-        try {
-          const sources = JSON.parse(moved);
-          if (Array.isArray(sources) && sources.length) spec3.onMove(spec3.into(), sources.map(String));
-        } catch {
-        }
-        return;
-      }
-      if (!spec3.onFiles) return;
-      const into = spec3.into();
-      try {
-        const files = await collectDrop(dt);
-        if (files.length) spec3.onFiles(into, files);
-      } catch (error) {
-        if (spec3.onError) spec3.onError(error);
-        else target.dispatchEvent(new CustomEvent("file-drop-error", { bubbles: true, detail: error }));
-      }
-    });
-  }
-  function installDrag(target, paths) {
-    target.draggable = true;
-    target.addEventListener("dragstart", (e) => {
-      const dt = e.dataTransfer;
-      if (!dt) return;
-      dt.setData(DRAG_PATHS, JSON.stringify(paths()));
-      dt.effectAllowed = "copyMove";
-    });
-  }
-  async function collectDrop(dt) {
-    const out = [];
-    const direct = Array.from(dt.files ?? []);
-    const items5 = Array.from(dt.items ?? []);
-    const captured = items5.filter((it) => it.kind === "file").map((it) => {
-      let entry = null;
-      try {
-        entry = it.webkitGetAsEntry?.() ?? null;
-      } catch {
-      }
-      return { entry, file: it.getAsFile() };
-    });
-    if (!captured.length) return direct.map((file) => ({ file, rel: "" }));
-    const walk2 = async (entry, rel) => {
-      if (entry.isFile) {
-        const file = await new Promise((res, rej) => entry.file(res, rej));
-        out.push({ file, rel });
-      } else if (entry.isDirectory) {
-        const reader = entry.createReader();
-        const sub = rel ? rel + "/" + entry.name : entry.name;
-        for (; ; ) {
-          const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
-          if (!batch.length) break;
-          for (const child of batch) await walk2(child, sub);
-        }
-      }
-    };
-    for (const { entry, file } of captured) {
-      if (entry?.isDirectory) await walk2(entry, "");
-      else if (file) out.push({ file, rel: "" });
-      else if (entry) await walk2(entry, "");
-    }
-    return out;
-  }
-  var guardInstalled = false;
-  function installDropGuard(doc) {
-    if (guardInstalled) return;
-    guardInstalled = true;
-    doc.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = "none";
-    });
-    doc.addEventListener("drop", (e) => e.preventDefault());
-  }
-
-  // src/ui/agent.ts
-  function screenKind() {
-    const half = activeHalf();
-    if (half === "bot" && state.cardTarget) return "module";
-    return half;
-  }
-  var SCREEN_WORDS = {
-    chat: {
-      where: "\uCC57",
-      title: "\uC870\uC815\uD574\uC57C \uD560 \uD56D\uBAA9\uC744 \uC0C1\uB2F4\uD558\uC138\uC694",
-      knows: "AI \uC5D0\uC774\uC804\uD2B8\uB294 \uD604\uC7AC \uD0ED\uBFD0\uB9CC \uC544\uB2C8\uB77C \uC120\uD0DD\uB41C \uBD07 \uBC0F \uCC57\uC758 \uC804\uBC18\uC801\uC778 \uC815\uBCF4\uB97C \uBAA8\uB450 \uC54C\uACE0 \uC788\uC2B5\uB2C8\uB2E4.",
-      examples: [
-        "\uB300\uD654\uC5D0\uC11C \uD398\uB974\uC18C\uB098\uB97C \uC870\uAE08 \uB354 \uCC29\uD55C \uC0AC\uB78C\uC73C\uB85C \uC870\uC815\uD574\uC918",
-        "{{char}}\uC5D0\uAC8C \uACE0\uBC31\uD55C \uC77C\uC744 \uC5C6\uB358 \uAC78\uB85C \uD574\uC918",
-        "\uCC57 \uC774\uC0AC\uAC00\uACE0 \uC2F6\uC5B4. \uC804\uCCB4 \uD56D\uBAA9\uC744 \uCCB4\uACC4\uC801\uC73C\uB85C \uC694\uC57D\uD574\uC11C \uCC57 \uB85C\uC5B4\uBD81\uC5D0 \uB123\uACE0, 10\uD134\uB9CC \uB0A8\uACA8\uC918"
-      ]
-    },
-    bot: {
-      where: "\uBD07",
-      title: "\uBD07(\uCE74\uB4DC)\uC5D0\uC11C \uC870\uC815\uD560 \uD56D\uBAA9\uC744 \uC0C1\uB2F4\uD558\uC138\uC694",
-      knows: "AI \uC5D0\uC774\uC804\uD2B8\uB294 \uD604\uC7AC \uD0ED\uBFD0\uB9CC \uC544\uB2C8\uB77C \uC120\uD0DD\uB41C \uBD07 \uBC0F \uCC57\uC758 \uC804\uBC18\uC801\uC778 \uC815\uBCF4\uB97C \uBAA8\uB450 \uC54C\uACE0 \uC788\uC2B5\uB2C8\uB2E4.",
-      examples: [
-        "\uBD07 \uB85C\uC5B4\uBD81\uC744 \uD6D1\uC5B4\uC11C \uACB9\uCE58\uAC70\uB098 \uBE48 \uD56D\uBAA9\uC744 \uC815\uB9AC\uD558\uACE0 \uD3F4\uB354\uB85C \uBB36\uC5B4\uC918",
-        "\uD37C\uC2A4\uD2B8 \uBA54\uC2DC\uC9C0\uC640 \uB300\uCCB4 \uC778\uC0AC\uB9D0\uC758 \uB9D0\uD22C\uB97C \uC124\uBA85(desc)\uACFC \uB9DE\uCDB0\uC918",
-        "\uC5D0\uC14B \uC774\uB984 \uB05D\uC758 \uD655\uC7A5\uC790\uB97C \uB5BC\uACE0, \uAC10\uC815 \uC774\uBBF8\uC9C0 \uC774\uB984\uC744 \uAC10\uC815 \uB2E8\uC5B4\uB85C \uD1B5\uC77C\uD574\uC918"
-      ]
-    },
-    persona: {
-      where: "\uD398\uB974\uC18C\uB098",
-      title: "\uD398\uB974\uC18C\uB098\uC5D0\uC11C \uC870\uC815\uD560 \uD56D\uBAA9\uC744 \uC0C1\uB2F4\uD558\uC138\uC694",
-      knows: "AI \uC5D0\uC774\uC804\uD2B8\uB294 \uC5F4\uB824 \uC788\uB294 \uD398\uB974\uC18C\uB098\uC640 \uD568\uAED8 \uC5F0 \uBAA8\uB4C8\uC744 \uC54C\uACE0 \uC788\uC2B5\uB2C8\uB2E4. \uBD07\uC774 \uC120\uD0DD\uB418\uC5B4 \uC788\uC73C\uBA74 \uADF8 \uBD07\uB3C4 \uCC38\uACE0\uD569\uB2C8\uB2E4.",
-      examples: [
-        "\uC774 \uD398\uB974\uC18C\uB098 \uC124\uBA85\uC744 \uC678\uBAA8\xB7\uC131\uACA9\xB7\uB9D0\uD22C\xB7\uBC30\uACBD \uD56D\uBAA9\uC73C\uB85C \uB098\uB220 \uC815\uB9AC\uD574\uC918",
-        "\uC124\uBA85\uC5D0\uC11C \uD2B9\uC815 \uBD07\uC5D0\uB9CC \uB9DE\uB294 \uB0B4\uC6A9\uC744 \uBE7C\uACE0 \uC5B4\uB290 \uBD07\uC5D0\uC11C\uB098 \uC4F8 \uC218 \uC788\uAC8C \uB2E4\uB4EC\uC5B4\uC918",
-        "\uC774 \uD398\uB974\uC18C\uB098\uB97C \uBC14\uD0D5\uC73C\uB85C \uC131\uACA9\uC774 \uC815\uBC18\uB300\uC778 \uC0C8 \uD398\uB974\uC18C\uB098\uB97C \uD558\uB098 \uB9CC\uB4E4\uC5B4\uC918"
-      ]
-    },
-    module: {
-      where: "\uBAA8\uB4C8",
-      title: "\uBAA8\uB4C8\uC5D0\uC11C \uC870\uC815\uD560 \uD56D\uBAA9\uC744 \uC0C1\uB2F4\uD558\uC138\uC694",
-      knows: "AI \uC5D0\uC774\uC804\uD2B8\uB294 \uC9C0\uAE08 \uD3B8\uC9D1 \uC911\uC778 \uBAA8\uB4C8\uACFC \uD568\uAED8 \uC5F0 \uBAA8\uB4C8\uC744 \uC54C\uACE0 \uC788\uC2B5\uB2C8\uB2E4. \uBD07\uC774 \uC120\uD0DD\uB418\uC5B4 \uC788\uC73C\uBA74 \uADF8 \uBD07\uB3C4 \uCC38\uACE0\uD569\uB2C8\uB2E4.",
-      examples: [
-        "\uC774 \uBAA8\uB4C8\uC758 \uB85C\uC5B4\uBD81\uC744 \uD6D1\uC5B4\uC11C \uACB9\uCE58\uAC70\uB098 \uBE48 \uD56D\uBAA9\uC744 \uC815\uB9AC\uD558\uACE0 \uD3F4\uB354\uB85C \uBB36\uC5B4\uC918",
-        "\uBAA8\uB4C8 \uD1A0\uAE00\uC744 \uC815\uB9AC\uD558\uACE0, \uD1A0\uAE00\uC744 \uB044\uBA74 \uAD00\uB828 Regex\xB7\uB85C\uC5B4\uBD81\uB3C4 \uAEBC\uC9C0\uAC8C \uB9DE\uCDB0\uC918",
-        "\uD2B9\uC815 \uBD07 \uC774\uB984\uC5D0 \uAE30\uB300\uB294 \uBD80\uBD84\uC744 \uCC3E\uC544\uC11C \uC5B4\uB290 \uBD07\uC5D0 \uBD99\uC5EC\uB3C4 \uB3D9\uC791\uD558\uAC8C \uBC14\uAFD4\uC918"
-      ]
-    }
-  };
-  var IMG_RE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
-  var PROPOSING_TOOL = /^(propose_|stage_|studio_generate$)/;
-  function touchInput() {
-    try {
-      return smallScreen() || window.matchMedia("(pointer: coarse)").matches;
-    } catch {
-      return false;
-    }
-  }
-  var AgentPanel = class _AgentPanel {
-    constructor(hooks2) {
-      this.hooks = hooks2;
-      this.log = el("div", { class: "agentlog" });
-      this.log.addEventListener("scroll", () => {
-        this.pinned = this.log.scrollHeight - this.log.scrollTop - this.log.clientHeight < 48;
-      }, { passive: true });
-      try {
-        new ResizeObserver(() => {
-          if (this.pinned) this.log.scrollTop = this.log.scrollHeight;
-        }).observe(this.log);
-      } catch {
-      }
-      this.stagedBox = el("div", { class: "stagedbox" });
-      this.actionBox = el("div", { class: "stagedbox" });
-      this.status = el("div", { class: "hint grow" });
-      this.modeButton.addEventListener("click", () => void this.switchMode());
-      this.autoButton.addEventListener("click", () => this.toggleAuto());
-      const fresh = el("button", {
-        class: "ghost tiny",
-        title: "\uC9C0\uAE08 \uB300\uD654\uB97C \uC811\uACE0 \uC0C8 \uB300\uD654\uB97C \uC2DC\uC791\uD569\uB2C8\uB2E4",
-        text: "\uC0C8 \uB300\uD654"
-      });
-      fresh.addEventListener("click", () => void this.newConversation());
-      this.historyBtn = el("button", {
-        class: "ghost tiny",
-        title: "\uC774\uC804 \uB300\uD654 \uBAA9\uB85D",
-        text: "\uC774\uC804 \uB300\uD654"
-      });
-      this.historyBtn.addEventListener("click", () => void this.openHistory());
-      this.input = el("textarea", { class: "agentinput" });
-      this.syncPlaceholder();
-      this.input.addEventListener("keydown", (e) => {
-        const ev = e;
-        if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && !touchInput()) {
-          ev.preventDefault();
-          void this.submit();
-        }
-      });
-      this.send = el("button", { class: "primary sendbtn", title: touchInput() ? "\uBCF4\uB0B4\uAE30" : "\uBCF4\uB0B4\uAE30 (Enter)", html: PAPER_PLANE });
-      this.send.addEventListener("click", () => void this.submit());
-      this.send.addEventListener("mousedown", (e) => e.preventDefault());
-      this.send.addEventListener("touchend", (e) => {
-        e.preventDefault();
-        void this.submit();
-      }, { passive: false });
-      this.picker = el("input", { type: "file", multiple: true, style: { display: "none" } });
-      this.picker.addEventListener("change", () => {
-        void this.attachAll(Array.from(this.picker.files ?? []));
-        this.picker.value = "";
-      });
-      const clip = el("button", {
-        class: "ghost attachbtn",
-        title: "\uD30C\uC77C \uCCA8\uBD80 \u2014 \uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4\uC5D0 \uC62C\uB77C\uAC11\uB2C8\uB2E4",
-        html: ICON.clip
-      });
-      clip.addEventListener("click", () => this.picker.click());
-      this.input.addEventListener("paste", (e) => {
-        const files = Array.from(e.clipboardData?.files ?? []);
-        if (!files.length) return;
-        e.preventDefault();
-        void this.attachAll(files);
-      });
-      this.root = el("div", { class: "agentpanel" }, [
-        el("div", { class: "agenthead" }, [this.status, this.modeButton, this.autoButton, fresh, this.historyBtn]),
-        this.planBox,
-        this.log,
-        ...this.proposalTray(),
-        this.attachBar,
-        this.planLine,
-        this.copilotLine,
-        // The two buttons stack beside the box, attach above send: the box is
-        // two lines tall anyway, and a clip on the far left read as a third
-        // control competing with the text rather than an option on sending.
-        el("div", { class: "agentcompose" }, [this.input, el("div", { class: "agentbtns" }, [clip, this.send]), this.picker])
-      ]);
-      installDrop(this.root, {
-        into: () => "",
-        effect: "copy",
-        onFiles: (_p, incoming) => void this.attachAll(incoming.map((i) => i.file)),
-        onMove: (_p, sources) => this.attachPaths(sources),
-        onAssets: (names) => this.attachAssets(names)
-      });
-    }
-    root;
-    log;
-    stagedBox;
-    input;
-    send;
-    status;
-    historyBtn;
-    busy = false;
-    loaded = false;
-    destroyed = false;
-    picker;
-    /** Workspace paths uploaded for the message being composed. */
-    attached = [];
-    attachBar = el("div", { class: "attachbar", style: { display: "none" } });
-    /** "Using ChatGPT plan" by the composer while the preset runs on it (SIWC UI guidelines). */
-    planLine = el("div", { class: "chatgptplan", style: { display: "none" } }, [
-      el("span", { text: "ChatGPT \uC694\uAE08\uC81C \uC0AC\uC6A9 \uC911" }),
-      el("a", { href: "https://chatgpt.com/settings/usage", target: "_blank", rel: "noopener", text: "\uC0AC\uC6A9\uB7C9 \uAD00\uB9AC" })
-    ]);
-    /** GitHub Copilot quotas, in the same spot, while the preset runs on a Copilot key. */
-    copilotLine = el("div", { class: "chatgptplan copilotusage", style: { display: "none" } });
-    copilotAt = 0;
-    actionBox;
-    /** out/ paths already offered, so the card does not churn every refresh. */
-    planBox = el("div", { class: "agentplan" });
-    modeButton = el("button", { class: "ghost tiny", text: "\uC2E4\uD589 \uBAA8\uB4DC", title: "\uACC4\uD68D \uBAA8\uB4DC\uC5D0\uC11C\uB294 \uC870\uC0AC\uC640 \uACC4\uD68D \uC791\uC131\uB9CC \uC9C4\uD589\uD569\uB2C8\uB2E4" });
-    /** Manual 승인 <-> Auto 승인, per conversation (자동 승인 및 반영). */
-    autoButton = el("button", { class: "ghost tiny autotoggle", text: "Manual \uC2B9\uC778" });
-    planOpen = false;
-    folds = {};
-    outSeen = "";
-    outPrimed = false;
-    /** 자동 승인 및 반영 (this conversation): a pass is running / a 반영 waits for the turn to end. */
-    autoRunning = false;
-    applyAfterTurn = false;
-    /**
-     * Upload files and remember them until the next message goes out.
-     *
-     * Uploaded immediately rather than on send: the user should be able to see
-     * that it worked, and a failure should surface while they are still looking
-     * at the file rather than after they have written a paragraph about it.
-     */
-    async attachAll(files) {
-      for (const file of files) {
-        const chip = el("span", { class: "attachchip" }, [
-          el("span", { text: file.name }),
-          el("span", { class: "hint", text: "\uC62C\uB9AC\uB294 \uC911\u2026" })
-        ]);
-        this.attachBar.appendChild(chip);
-        this.attachBar.style.display = "flex";
-        try {
-          const isText = /[.](md|txt|json|jsonl|csv|py|html?|css|js|ya?ml|xml|log|sql)$/i.test(file.name);
-          let saved2;
-          if (isText) {
-            saved2 = await state.uploadFile(file.name, await file.text());
-          } else {
-            const buf = new Uint8Array(await file.arrayBuffer());
-            let bin = "";
-            for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
-            saved2 = await state.uploadFile(file.name, btoa(bin), true);
-          }
-          this.attached.push(saved2.path);
-          clear(chip);
-          const drop2 = el("button", { class: "ghost tiny", text: "\xD7", title: "\uC774 \uBA54\uC2DC\uC9C0\uC5D0\uC11C \uBE7C\uAE30" });
-          drop2.addEventListener("click", () => {
-            this.attached = this.attached.filter((p) => p !== saved2.path);
-            chip.remove();
-            if (!this.attachBar.children.length) this.attachBar.style.display = "none";
-          });
-          chip.appendChild(el("span", { text: saved2.path }));
-          chip.appendChild(drop2);
-        } catch (e) {
-          clear(chip);
-          chip.classList.add("bad");
-          chip.appendChild(el("span", { text: `${file.name} \u2014 ${msg7(e)}` }));
-        }
-      }
-    }
-    /** Reference chips for workspace paths dragged in: no upload - the path
-     * already lives in the space, and the agent reads it itself. (This is the
-     * 경로 복사 workaround turned into a gesture.) */
-    attachPaths(paths) {
-      for (const path of paths) {
-        if (!path || this.attached.includes(path)) continue;
-        this.attached.push(path);
-        const chip = el("span", { class: "attachchip", title: path });
-        if (IMG_RE.test(path)) chip.appendChild(workspaceImage(path, path.split("/").pop() ?? path, { thumb: true }));
-        chip.appendChild(el("span", { text: path.split("/").pop() || path }));
-        const drop2 = el("button", { class: "ghost tiny", text: "\xD7", title: "\uC774 \uBA54\uC2DC\uC9C0\uC5D0\uC11C \uBE7C\uAE30" });
-        drop2.addEventListener("click", () => {
-          this.attached = this.attached.filter((q) => q !== path);
-          chip.remove();
-          if (!this.attachBar.children.length) this.attachBar.style.display = "none";
-        });
-        chip.appendChild(drop2);
-        this.attachBar.appendChild(chip);
-        this.attachBar.style.display = "flex";
-      }
-    }
-    /** Card assets have no workspace path: the chip carries the NAME and the
-     * composed message points the agent at list_assets / fetch_assets. */
-    attachedAssets = [];
-    attachAssets(names) {
-      for (const name of names) {
-        if (!name || this.attachedAssets.includes(name)) continue;
-        this.attachedAssets.push(name);
-        const chip = el("span", { class: "attachchip", title: "\uCE74\uB4DC \uC5D0\uC14B: " + name }, [
-          el("span", { class: "hint", text: "\uC5D0\uC14B" }),
-          el("span", { text: name })
-        ]);
-        const drop2 = el("button", { class: "ghost tiny", text: "\xD7", title: "\uC774 \uBA54\uC2DC\uC9C0\uC5D0\uC11C \uBE7C\uAE30" });
-        drop2.addEventListener("click", () => {
-          this.attachedAssets = this.attachedAssets.filter((q) => q !== name);
-          chip.remove();
-          if (!this.attachBar.children.length) this.attachBar.style.display = "none";
-        });
-        chip.appendChild(drop2);
-        this.attachBar.appendChild(chip);
-        this.attachBar.style.display = "flex";
-      }
-    }
-    clearAttachments() {
-      this.attached = [];
-      this.attachedAssets = [];
-      clear(this.attachBar);
-      this.attachBar.style.display = "none";
-    }
-    /** Load once per chat; re-entering the tab must not re-fetch the transcript. */
-    async load(force = false) {
-      if (this.loaded && !force) return;
-      this.loaded = true;
-      await this.render();
-    }
-    invalidate() {
-      this.loaded = false;
-    }
-    /** How many past messages one open parses: a phone reloads the whole
-     * page when the tab runs out of memory, so it starts small and pages in
-     * on request (§1-55). */
-    static pageSize() {
-      return smallScreen() ? 40 : 200;
-    }
-    async render(sessionId, limit = _AgentPanel.pageSize()) {
-      clear(this.log);
-      if (!state.agentChatKey && (state.editMode === "persona" || state.editMode === "module") && state.health) {
-        this.loaded = false;
-        this.log.appendChild(el("div", { class: "hint agentloading", text: "\uB300\uD654\uB97C \uC900\uBE44\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
-        void state.ensureHome().catch((e) => {
-          this.status.textContent = e instanceof Error ? e.message : String(e);
-        });
-        return;
-      }
-      if (!state.agentChatKey) {
-        this.loaded = false;
-        this.status.textContent = "";
-        this.log.appendChild(el("div", { class: "notice" }, [
-          el("div", { text: "\uC544\uC9C1 \uBD07\uC758 \uCC57\uC774 \uC120\uD0DD\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4." }),
-          el("div", { class: "hint", text: "\uCC57 \uD0ED\uC5D0\uC11C \uCC57\uC744 \uD558\uB098 \uACE0\uB974\uBA74 \uC5EC\uAE30\uC11C \uD788\uB098\uB97C \uBD80\uB97C \uC218 \uC788\uC2B5\uB2C8\uB2E4." })
-        ]));
-        this.send.disabled = true;
-        return;
-      }
-      if (!sessionId && !this.carryDecided && state.carry && state.carry.chatKey !== state.agentChatKey) {
-        const wait = el("div", { class: "hint agentloading", text: "\uB300\uD654\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" });
-        this.log.appendChild(wait);
-        const carried = await state.carriedSession(limit);
-        if (this.destroyed) return;
-        wait.remove();
-        if (carried?.session) {
-          this.renderCarried(carried);
-          return;
-        }
-      }
-      const loading = el("div", { class: "hint agentloading", text: "\uB300\uD654\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" });
-      this.log.appendChild(loading);
-      try {
-        const s2 = await state.agentSession(sessionId, limit);
-        if (this.destroyed) return;
-        loading.remove();
-        this.setPlan(s2.plan ?? { revision: 0, mode: "execute", document: "", tasks: [] });
-        if (!s2.agentReady) {
-          this.status.textContent = "";
-          this.log.appendChild(el("div", { class: "notice" }, [
-            el("div", { text: "\uC5D0\uC774\uC804\uD2B8 \uC790\uACA9\uC99D\uBA85\uC774 \uC544\uC9C1 \uC124\uC815\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4." }),
-            el("div", {
-              class: "hint",
-              text: "\uC624\uB978\uCABD \uC704 \u2699 \u2192 \uC5D0\uC774\uC804\uD2B8\uC5D0\uC11C Base URL \xB7 Model(\uD0A4\uAC00 \uD544\uC694\uD55C \uACF3\uC774\uBA74 API Key\uB3C4)\uC744 \uB123\uACE0 \uC5F0\uACB0 \uD14C\uC2A4\uD2B8\uB97C \uD574 \uC8FC\uC138\uC694."
-            })
-          ]));
-          this.send.disabled = true;
-          return;
-        }
-        this.send.disabled = false;
-        this.status.textContent = s2.session ? "" : "\uC0C8 \uB300\uD654";
-        const hidden = Math.max(0, (s2.messagesTotal ?? s2.messages.length) - s2.messages.length);
-        if (hidden > 0) {
-          const more = el("button", { class: "ghost tiny", text: `\uC774\uC804 \uBA54\uC2DC\uC9C0 ${hidden}\uAC1C \uB354 \uBCF4\uAE30` });
-          more.addEventListener("click", () => {
-            void this.render(s2.session?.sessionId, limit + _AgentPanel.pageSize() * 4);
-          });
-          this.log.appendChild(el("div", { class: "bubble note" }, [more]));
-        }
-        for (const m of s2.messages) {
-          if (m.role === "user") this.addBubble("user", String(m.content ?? ""));
-          else if (m.role === "assistant") {
-            this.addBubble("assistant", String(m.content ?? ""), m.usage ?? void 0, m.cost);
-          }
-        }
-        this.syncPlaceholder();
-        if (!s2.messages.length) this.log.appendChild(this.welcome());
-        this.setStaged(s2.staged ?? []);
-        void this.refreshActions();
-        void this.refreshOutputs();
-        this.scroll(true);
-      } catch (e) {
-        this.status.textContent = e instanceof Error ? e.message : String(e);
-      }
-    }
-    /** A conversation shown from another chat until the user says where it goes. */
-    pendingCarry = "";
-    /** "이 챗의 대화로" was chosen: this panel shows its own chat's conversation. */
-    carryDecided = false;
-    /**
-     * The last conversation, from the chat it was had in, with the question on
-     * top: continue it here, or switch to this chat's own. Sending a message
-     * counts as continuing - the user is typing into what they see.
-     */
-    renderCarried(s2) {
-      const from = state.carry?.label || "\uB2E4\uB978 \uCC57";
-      const sid = s2.session.sessionId;
-      this.pendingCarry = sid;
-      state.sessionId = "";
-      clear(this.log);
-      const keep = el("button", { class: "primary tiny", text: "\uC5EC\uAE30\uC11C \uC774\uC5B4\uAC00\uAE30" });
-      const own = el("button", { class: "ghost tiny", text: "\uC774 \uCC57\uC758 \uB300\uD654\uB85C \uC804\uD658" });
-      const banner2 = el("div", { class: "carrybanner" }, [
-        el("div", { text: `\uC774 \uB300\uD654\uB294 \u300C${from}\u300D\uC5D0\uC11C \uD558\uB358 \uB300\uD654\uC785\uB2C8\uB2E4. \uC9C0\uAE08 \u300C${state.agentPlaceLabel()}\u300D\uC5D0\uC11C \uC774\uC5B4\uAC08\uAE4C\uC694?` }),
-        el("div", { class: "hint", text: "\uC774\uC5B4\uAC00\uBA74 \uB300\uD654\uC640 \uB9E5\uB77D\uC740 \uADF8\uB300\uB85C\uC774\uACE0, \uC774\uC81C\uBD80\uD130 \uD234\uACFC \uC81C\uC548\uC740 \uC9C0\uAE08 \uBD07\xB7\uCC57\uC5D0 \uC801\uC6A9\uB429\uB2C8\uB2E4. \uADF8\uB300\uB85C \uBA54\uC2DC\uC9C0\uB97C \uBCF4\uB0B4\uB3C4 \uC774\uC5B4\uAC00\uAE30\uB85C \uCC98\uB9AC\uD569\uB2C8\uB2E4." }),
-        el("div", { class: "row" }, [keep, own])
-      ]);
-      keep.addEventListener("click", async () => {
-        keep.disabled = own.disabled = true;
-        try {
-          await this.carryHere();
-          banner2.remove();
-        } catch (e) {
-          keep.disabled = own.disabled = false;
-          this.hooks.notice("\uB300\uD654\uB97C \uC62E\uAE30\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg7(e), "err");
-        }
-      });
-      own.addEventListener("click", () => {
-        this.pendingCarry = "";
-        this.carryDecided = true;
-        void this.render();
-      });
-      this.log.appendChild(banner2);
-      for (const m of s2.messages) {
-        if (m.role === "user") this.addBubble("user", String(m.content ?? ""));
-        else if (m.role === "assistant") this.addBubble("assistant", String(m.content ?? ""), m.usage ?? void 0, m.cost);
-      }
-      this.send.disabled = s2.agentReady === false;
-      this.status.textContent = "\uB2E4\uB978 \uCC57\uC758 \uB300\uD654";
-      void this.refreshStaged();
-      this.scroll(true);
-    }
-    /**
-     * Show one conversation picked from 정보·로그 → AI 대화 목록. This chat's
-     * opens as it is; another chat's is shown with the carry question on top
-     * (여기서 이어가기 / 이 챗의 대화로 전환), the same as after a bot switch.
-     * Returns why it could not, or '' when it is on screen.
-     */
-    async openSession(sessionId, chatKey, label2) {
-      if (this.busy) return "\uD788\uB098\uAC00 \uC544\uC9C1 \uC791\uC5C5 \uC911\uC785\uB2C8\uB2E4. \uB05D\uB09C \uB4A4 \uB2E4\uC2DC \uB20C\uB7EC \uC8FC\uC138\uC694.";
-      if (!state.agentChatKey) return "\uC9C0\uAE08 \uC5F4\uB9B0 \uBD07\xB7\uCC57\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uCC57 \uD0ED\uC5D0\uC11C \uCC57\uC744 \uACE0\uB978 \uB4A4 \uB2E4\uC2DC \uB20C\uB7EC \uC8FC\uC138\uC694.";
-      this.loaded = true;
-      if (chatKey === state.agentChatKey) {
-        this.pendingCarry = "";
-        this.carryDecided = true;
-        await this.render(sessionId);
-        return "";
-      }
-      state.pointCarry(sessionId, chatKey, label2);
-      this.pendingCarry = "";
-      this.carryDecided = false;
-      await this.render();
-      return this.pendingCarry === sessionId ? "" : "\uADF8 \uB300\uD654\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4(\uBA54\uC2DC\uC9C0\uAC00 \uC5C6\uAC70\uB098 \uC9C0\uC6CC\uC9C4 \uB300\uD654).";
-    }
-    /** Move the shown conversation to this chat (session.move). */
-    async carryHere() {
-      const sid = this.pendingCarry;
-      if (!sid) return;
-      await state.moveSession(sid);
-      this.pendingCarry = "";
-      this.status.textContent = "";
-      this.note(`\u21AA \uC774 \uB300\uD654\uB97C \u300C${state.agentPlaceLabel()}\u300D\uB85C \uC62E\uACA8 \uC774\uC5B4\uAC11\uB2C8\uB2E4.`, "ok");
-      void state.workPlan().then((p) => this.setPlan(p)).catch(() => {
-      });
-    }
-    /**
-     * "Copilot (Free) · 채팅 198/200 · 프리미엄 0/0 · 12-01 초기화 · 사용량": the quotas
-     * GitHub's editors show, read after every turn (the backend caches a minute,
-     * `force` skips it after a turn). Hidden when the preset is not on Copilot.
-     */
-    async refreshCopilot(force = false) {
-      if (!state.health?.copilot) {
-        this.copilotLine.style.display = "none";
-        return;
-      }
-      if (!force && Date.now() - this.copilotAt < 3e4) return;
-      this.copilotAt = Date.now();
-      try {
-        const u = await state.copilotUsage(force);
-        if (this.destroyed) return;
-        const label2 = { chat: "\uCC44\uD305", premium_interactions: "\uD504\uB9AC\uBBF8\uC5C4", completions: "\uC644\uC131" };
-        const bits = ["chat", "premium_interactions"].filter((k) => u.quotas[k]).map((k) => {
-          const q = u.quotas[k];
-          return `${label2[k]} ${q.unlimited ? "\uBB34\uC81C\uD55C" : `${q.remaining ?? "?"}/${q.entitlement ?? "?"}`}`;
-        });
-        const plan = /free/i.test(u.plan) ? "Free" : /pro_?plus|pro\+/i.test(u.plan) ? "Pro+" : /pro/i.test(u.plan) ? "Pro" : /business/i.test(u.plan) ? "Business" : /enterprise/i.test(u.plan) ? "Enterprise" : "";
-        clear(this.copilotLine);
-        this.copilotLine.title = `GitHub Copilot ${u.plan}` + (u.resetDate ? ` \xB7 ${u.resetDate} \uCD08\uAE30\uD654` : "");
-        this.copilotLine.append(
-          el("span", { class: "cpusage", text: `Copilot${plan ? " " + plan : ""} \xB7 ${bits.join(" \xB7 ")}` }),
-          el("a", { href: u.usageUrl, target: "_blank", rel: "noopener", text: "\uAD00\uB9AC" })
-        );
-        this.copilotLine.style.display = "";
-      } catch (e) {
-        clear(this.copilotLine);
-        this.copilotLine.append(el("span", { text: "GitHub Copilot \uC0AC\uC6A9\uB7C9\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg7(e) }));
-        this.copilotLine.style.display = "";
-      }
-    }
-    /** The input's prompt names the half that is open: 봇 on a bot tab, 챗 on
-     * a chat tab (the user read "챗에서" while editing a card). Called on every
-     * mount too - load() dedupes renders, and a tab switch changes the half. */
-    syncPlaceholder() {
-      const where = SCREEN_WORDS[screenKind()].where;
-      this.input.placeholder = `${where}\uC5D0\uC11C \uC218\uC815\uC774\uB098 \uC870\uC815\uC774 \uD544\uC694\uD55C \uBD80\uBD84\uC744 \uB9D0\uC500\uD558\uC138\uC694. \uAD81\uAE08\uD55C \uC810\uC774 \uC788\uB2E4\uBA74 \uBB34\uC5C7\uC774\uB4E0 \uBB3C\uC5B4\uBCF4\uC138\uC694.`;
-      this.planLine.style.display = state.health?.chatgptPlan ? "" : "none";
-      void this.refreshCopilot();
-      const w = this.log.querySelector(".welcome");
-      if (w) w.replaceWith(this.welcome());
-    }
-    /**
-     * What an empty conversation says.
-     *
-     * A blank panel with a cursor asks "what can this do?" and answers nothing.
-     * The three examples are the three sizes of job this tool was built for -
-     * one turn, many turns, and restructuring the whole chat - so they double as
-     * a description of the tool. Clicking one fills the box rather than sending
-     * it: they are starting points to edit, not commands.
-     */
-    welcome() {
-      const words = SCREEN_WORDS[screenKind()];
-      const examples = words.examples;
-      const box = el("div", { class: "welcome" }, [
-        el("div", { class: "welcome-title", text: words.title }),
-        el("div", {
-          class: "hint",
-          text: "\uACE0\uCE60 \uACF3\uC744 \uB9D0\uC500\uD558\uC2DC\uBA74 \uC81C\uC548\uC744 \uB9CC\uB4ED\uB2C8\uB2E4. \uD3B8\uC9D1\xB7\uC5D0\uC14B \uC81C\uC548\uC744 \uC2B9\uC778\uD558\uBA74 \uC791\uC5C5\uBCF8\uC5D0 \uC800\uC7A5\uB429\uB2C8\uB2E4. RisuAI\uC5D0 \uC800\uC7A5\xB7\uB4F1\uB85D\uD558\uB824\uBA74 \uBCC4\uB3C4\uB85C \uBC18\uC601\uC744 \uB20C\uB7EC \uC8FC\uC138\uC694."
-        }),
-        el("div", {
-          class: "hint",
-          text: words.knows
-        })
-      ]);
-      for (const text2 of examples) {
-        const b = el("button", { class: "exbtn" }, [
-          el("span", { class: "exmark", text: "\u2192" }),
-          el("span", { text: text2 })
-        ]);
-        b.addEventListener("click", () => {
-          this.input.value = text2;
-          this.input.focus();
-        });
-        box.appendChild(b);
-      }
-      box.appendChild(el("div", {
-        class: "hint welcome-foot",
-        text: "\uD30C\uC77C\uC740 \uC544\uB798 \uD074\uB9BD \uBC84\uD2BC\uC774\uB098 \uBD99\uC5EC\uB123\uAE30\xB7\uB04C\uC5B4\uB193\uAE30\uB85C \uC62C\uB9AC\uC2E4 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
-      }));
-      return box;
-    }
-    /**
-     * Files the agent left in out/ since the last look.
-     *
-     * Each new file gets one line in the log, where the conversation is, and
-     * that line opens the file in the files tab. There used to be a pinned card
-     * listing every output with a download button; it sat between the log and
-     * the input and grew with every file, so after a long session it took more
-     * of the panel than the conversation did. The files tab is the place that
-     * lists files; the log only has to say that one appeared.
-     */
-    async refreshOutputs() {
-      try {
-        const listing = await state.fileOutputs();
-        if (this.destroyed) return;
-        const files = listing.areas.filter((a) => a.area === "projects" || a.area === "hina").flatMap((a) => a.files).filter((f) => /^(projects|hina)\/[^/]+\/out\//.test(f.path));
-        const stamp = files.map((f) => `${f.path}:${f.size}:${f.modified}`).join("|");
-        if (!this.outPrimed) {
-          this.outPrimed = true;
-          this.outSeen = stamp;
-          return;
-        }
-        if (stamp === this.outSeen) return;
-        const before = new Set(this.outSeen.split("|").map((s2) => s2.split(":")[0]));
-        this.outSeen = stamp;
-        const fresh = files.filter((f) => !before.has(f.path));
-        if (!fresh.length) return;
-        state.touchFiles(fresh.map((f) => f.path));
-        const plain = fresh.filter((f) => !f.path.includes("/out/artifacts/") && !IMG_RE.test(f.name));
-        const pics = fresh.filter((f) => !f.path.includes("/out/artifacts/") && IMG_RE.test(f.name));
-        for (const f of plain) {
-          const line = el("button", { class: "outline", title: "\uD30C\uC77C \uD0ED\uC5D0\uC11C \uC5FD\uB2C8\uB2E4" }, [
-            el("span", { class: "glyph", text: "\u{1F4C4}" }),
-            el("span", { class: "grow", text: `${f.name} \xB7 ${fmtSize2(f.size)} \u2014 out/ \uC5D0 \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uD30C\uC77C \uD0ED\uC5D0\uC11C \uC5F4\uAE30 \u2192` })
-          ]);
-          line.addEventListener("click", () => state.requestOpenFile(f.path));
-          this.log.appendChild(line);
-        }
-        if (pics.length) {
-          const strip2 = el("div", { class: "imgstrip" });
-          for (const f of pics.slice(0, 8)) {
-            const thumb = workspaceImage(f.path, f.name, { thumb: true });
-            thumb.style.cursor = "pointer";
-            thumb.addEventListener("click", () => showArtifact({ path: f.path, title: f.name, kind: "image" }, { flipMobile: true }));
-            strip2.appendChild(thumb);
-          }
-          if (pics.length > 8) {
-            const more = el("button", { class: "ghost tiny", text: `\uC678 ${pics.length - 8}\uC7A5` });
-            more.addEventListener("click", () => state.requestOpenFile(pics[0].path));
-            strip2.appendChild(more);
-          }
-          this.log.appendChild(strip2);
-        }
-        this.scroll();
-      } catch {
-      }
-    }
-    /** Proposals that are not transcript edits - lorebook, memory, snapshots. */
-    async refreshActions() {
-      const gen2 = ++this.actionsGen;
-      try {
-        const acts = await state.actions();
-        if (gen2 === this.actionsGen) this.setActions(acts);
-      } catch {
-      }
-    }
-    /** Read counters: a queue answer older than the last one issued is dropped. */
-    actionsGen = 0;
-    stagedGen = 0;
-    setActions(items5) {
-      if (this.destroyed) return;
-      clear(this.actionBox);
-      if (!items5.length) return;
-      const decideOne = async (a, approve, quiet = false) => {
-        try {
-          const said = await state.decideAction(a.id, approve);
-          if (!quiet) this.hooks.notice(said, approve ? "ok" : "");
-          this.note(
-            (approve ? "\u2714 \uC2B9\uC778\xB7\uC2E4\uD589: " : "\u2716 \uAC70\uC808: ") + a.summary + (said ? " \u2014 " + said : ""),
-            approve ? "ok" : ""
-          );
-          return true;
-        } catch (e) {
-          if (!quiet) this.hooks.notice("\uC2E4\uD589\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg7(e), "err");
-          this.note("\u2716 \uC2E4\uD589 \uC2E4\uD328: " + a.summary + " \u2014 " + msg7(e), "err");
-          return false;
-        }
-      };
-      const rows = items5.map((a) => {
-        const yes = el("button", { class: "primary tiny", text: a.byHost ? "\uC2B9\uC778\xB7\uC2E4\uD589" : "\uC2B9\uC778" });
-        const no = el("button", { class: "ghost tiny", text: "\uAC70\uC808" });
-        const busy = el("span", { class: "hint", text: "" });
-        const decide = async (approve) => {
-          yes.disabled = true;
-          no.disabled = true;
-          busy.textContent = approve ? "\uC2E4\uD589 \uC911\u2026" : "\uAC70\uC808 \uC911\u2026";
-          const ok = await decideOne(a, approve);
-          if (ok) {
-            await this.refreshActions();
-            if (approve) await this.hooks.onApplied();
-          } else {
-            busy.textContent = "";
-            yes.disabled = false;
-            no.disabled = false;
-            await this.refreshActions();
-          }
-        };
-        yes.addEventListener("click", () => void decide(true));
-        no.addEventListener("click", () => void decide(false));
-        return el("div", { class: "stagedrow" }, [
-          // Host actions touch the live RisuAI chat rather than our working copy,
-          // which is a different kind of consequence and says so.
-          a.kind === "studio_batch" ? el("span", { class: "badge warn", text: "\uC0DD\uC131" }) : a.byHost ? el("span", { class: "badge err", text: "RisuAI" }) : el("span", { class: "badge", text: "\uC791\uC5C5\uBCF8" }),
-          el("span", { class: "grow", text: a.summary }),
-          busy,
-          yes,
-          no
-        ]);
-      });
-      const progress = el("span", { class: "hint", text: "" });
-      const allYes = el("button", { class: "primary tiny", text: `\uC804\uCCB4 \uC2B9\uC778\xB7\uC2E4\uD589 (${items5.length})` });
-      const allNo = el("button", { class: "ghost tiny", text: "\uC804\uCCB4 \uAC70\uC808" });
-      const decideAll = async (approve) => {
-        allYes.disabled = allNo.disabled = true;
-        for (const b of Array.from(this.actionBox.querySelectorAll(".stagedrow button"))) b.disabled = true;
-        let done = 0;
-        let failed = false;
-        for (const a of items5) {
-          progress.textContent = `${approve ? "\uC2E4\uD589" : "\uAC70\uC808"} \uC911 ${done + 1}/${items5.length}\u2026`;
-          const ok = await decideOne(a, approve, true);
-          if (!ok) {
-            failed = true;
-            break;
-          }
-          done += 1;
-        }
-        const said = approve ? `\uC2B9\uC778 \uC694\uCCAD ${done}\uAC74\uC744 \uC2E4\uD589\uD588\uC2B5\uB2C8\uB2E4.` + (failed ? " \uC2E4\uD328\uD55C \uD56D\uBAA9\uC5D0\uC11C \uBA48\uCDC4\uC2B5\uB2C8\uB2E4." : "") : `\uC2B9\uC778 \uC694\uCCAD ${done}\uAC74\uC744 \uAC70\uC808\uD588\uC2B5\uB2C8\uB2E4.`;
-        this.hooks.notice(said, failed ? "err" : "ok");
-        await this.refreshActions();
-        if (approve && done) await this.hooks.onApplied();
-      };
-      allYes.addEventListener("click", () => void decideAll(true));
-      allNo.addEventListener("click", () => void decideAll(false));
-      const FOLD = 6;
-      const shown = rows.slice(0, FOLD);
-      const rest = rows.slice(FOLD);
-      const restBox = el("div", { style: { display: "none" } }, rest);
-      const unfold = rest.length ? el("button", { class: "ghost tiny", text: `\uADF8 \uC678 ${rest.length}\uAC74 \uBCF4\uAE30` }) : null;
-      unfold?.addEventListener("click", () => {
-        const open4 = restBox.style.display === "none";
-        restBox.style.display = open4 ? "" : "none";
-        unfold.textContent = open4 ? "\uC811\uAE30" : `\uADF8 \uC678 ${rest.length}\uAC74 \uBCF4\uAE30`;
-      });
-      const actCard = this.foldCard("actions", `\uC2B9\uC778 \uC694\uCCAD ${items5.length}\uAC74`, [
-        el("div", { class: "hint", text: "\uC2B9\uC778\uD574\uC57C \uC2E4\uD589\uB429\uB2C8\uB2E4. \uC804\uC0AC \uC218\uC815\uC774 \uC544\uB2CC \uBCC0\uACBD\uC785\uB2C8\uB2E4." }),
-        items5.length > 1 ? el("div", { class: "row", style: { margin: "6px 0" } }, [allYes, allNo, progress]) : null,
-        ...shown,
-        restBox,
-        unfold
-      ], items5.map((a) => a.id).join(","));
-      if (actCard) this.actionBox.appendChild(actCard);
-      if (this.autoOn()) void this.autoRun();
-    }
-    // --- 자동 승인 및 반영 (Auto 승인) -------------------------------------------------------
-    //
-    // The Manual/Auto toggle in the header, beside 실행 모드: per conversation,
-    // remembered in this browser by session id; a new conversation starts Manual. While
-    // on, the conversation's proposals are approved as they arrive (turn edits
-    // included) and, once the turn has ended, every unapplied scope without a
-    // conflict is written to RisuAI - what 상단 반영 → 모두 반영 does. Image
-    // generation (studio_batch) costs Anlas and stays a manual click.
-    static AUTO_KEY = "hina.autoApproveSessions";
-    /**
-     * The Auto conversations, held in memory (module-wide, so a re-created
-     * panel keeps them) and mirrored to localStorage as a convenience. Reading
-     * the mode back from localStorage alone left the toggle stuck on Manual
-     * wherever that storage refuses writes (2026-11-16 report: the note
-     * appeared, the button never changed).
-     */
-    static autoSet = (() => {
-      try {
-        const v = JSON.parse(localStorage.getItem(_AgentPanel.AUTO_KEY) || "[]");
-        return new Set(Array.isArray(v) ? v.map(String) : []);
-      } catch {
-        return /* @__PURE__ */ new Set();
-      }
-    })();
-    /** Auto chosen before the conversation had a session id; stored once it has one. */
-    static autoNext = false;
-    autoOn() {
-      const sid = state.sessionId;
-      return sid ? _AgentPanel.autoNext || _AgentPanel.autoSet.has(sid) : _AgentPanel.autoNext;
-    }
-    setAuto(on) {
-      const sid = state.sessionId;
-      _AgentPanel.autoNext = on && !sid;
-      if (!sid) return;
-      if (on) _AgentPanel.autoSet.add(sid);
-      else _AgentPanel.autoSet.delete(sid);
-      try {
-        localStorage.setItem(_AgentPanel.AUTO_KEY, JSON.stringify([..._AgentPanel.autoSet].slice(-50)));
-      } catch {
-      }
-    }
-    /** The header toggle's face follows the conversation on screen. */
-    syncAuto() {
-      if (_AgentPanel.autoNext && state.sessionId) this.setAuto(true);
-      const on = this.autoOn();
-      this.autoButton.textContent = on ? "Auto \uBAA8\uB4DC On" : "Manual \uC2B9\uC778";
-      this.autoButton.classList.toggle("on", on);
-      this.autoButton.setAttribute("aria-pressed", on ? "true" : "false");
-      this.autoButton.title = on ? "\uC774 \uB300\uD654\uC758 AI \uC81C\uC548\uC744 \uC790\uB3D9\uC73C\uB85C \uC2B9\uC778\uD558\uACE0, \uD134\uC774 \uB05D\uB098\uBA74 RisuAI \uC5D0 \uBC18\uC601\uD569\uB2C8\uB2E4 \u2014 \uB20C\uB7EC\uC11C Manual \uB85C" : "AI \uC81C\uC548\uC744 \uD558\uB098\uC529 \uC9C1\uC811 \uC2B9\uC778\uD569\uB2C8\uB2E4 \u2014 \uB20C\uB7EC\uC11C Auto \uB85C";
-    }
-    toggleAuto() {
-      const on = !this.autoOn();
-      this.setAuto(on);
-      this.syncAuto();
-      if (on) {
-        this.note("\u26A1 Auto \uBAA8\uB4DC On (\uC774 \uB300\uD654\uB9CC): \uC55E\uC73C\uB85C AI \uC81C\uC548(\uD134 \uC218\uC815 \uD3EC\uD568)\uC744 \uBC14\uB85C \uC2B9\uC778\xB7\uC2E4\uD589\uD558\uACE0, \uD134\uC774 \uB05D\uB098\uBA74 \uBC18\uC601\uD560 \uBCC0\uACBD\uC744 RisuAI \uC5D0 \uC790\uB3D9\uC73C\uB85C \uBC18\uC601\uD569\uB2C8\uB2E4. \uB2E8, \uC774\uBBF8\uC9C0 \uC0DD\uC131(Anlas \uC18C\uBAA8)\uACFC RisuAI \uCABD\uACFC \uCDA9\uB3CC\uC774 \uC788\uB294 \uBC18\uC601\uC740 \uC9C1\uC811 \uCC98\uB9AC\uD574\uC57C \uD569\uB2C8\uB2E4. \uC9C1\uC811 \uACE0\uCCD0 \uB450\uACE0 \uC544\uC9C1 \uBC18\uC601\uD558\uC9C0 \uC54A\uC740 \uBCC0\uACBD\uB3C4 \uD568\uAED8 \uBC18\uC601\uB418\uB2C8, \uC911\uC694\uD55C \uBD07\uC740 \uBA3C\uC800 \uC2A4\uB0C5\uC0F7\uC744 \uB0A8\uACA8 \uB450\uC138\uC694. \uC0C8 \uB300\uD654\uB294 \uB2E4\uC2DC Manual \uB85C \uC2DC\uC791\uD569\uB2C8\uB2E4.", "ok");
-        void this.autoRun();
-      } else {
-        this.note("Manual \uC2B9\uC778 \uBAA8\uB4DC: \uC774\uD6C4 AI \uC81C\uC548\uC740 \uC2B9\uC778 \uCE74\uB4DC\uB098 \uC0C1\uB2E8 \uC2B9\uC778 \uBC84\uD2BC\uC5D0\uC11C \uC9C1\uC811 \uC2B9\uC778\uD558\uACE0, \uBC18\uC601\uB3C4 \uC9C1\uC811 \uD569\uB2C8\uB2E4.");
-      }
-    }
-    /** Approve what waits (except image generation), then 반영 if the turn is over. */
-    async autoRun() {
-      if (this.autoRunning || this.destroyed || !this.autoOn()) return;
-      this.autoRunning = true;
-      let approved = 0;
-      try {
-        const [acts, staged] = await Promise.all([
-          state.actions().catch(() => []),
-          state.stagedEdits().catch(() => [])
-        ]);
-        for (const a of acts) {
-          if (a.kind === "studio_batch") continue;
-          try {
-            const said = await state.decideAction(a.id, true);
-            approved += 1;
-            this.note("\u26A1 \uC790\uB3D9 \uC2B9\uC778\xB7\uC2E4\uD589: " + a.summary + (said ? " \u2014 " + said : ""), "ok");
-          } catch (e) {
-            this.note("\u2716 \uC790\uB3D9 \uC2B9\uC778 \uC2E4\uD328: " + a.summary + " \u2014 " + msg7(e), "err");
-            break;
-          }
-        }
-        if (staged.length) {
-          try {
-            const r = await state.approveStaged(true);
-            approved += r.decided;
-            this.note(`\u26A1 \uD134 \uC218\uC815 \uC81C\uC548 ${r.decided}\uAC74\uC744 \uC790\uB3D9 \uC2B9\uC778\uD574 ${r.applied}\uAC74\uC744 \uC801\uC6A9\uD588\uC2B5\uB2C8\uB2E4.`, "ok");
-          } catch (e) {
-            this.note("\u2716 \uD134 \uC218\uC815 \uC790\uB3D9 \uC2B9\uC778 \uC2E4\uD328: " + msg7(e), "err");
-          }
-        }
-        if (approved) {
-          this.applyAfterTurn = true;
-          await this.hooks.onApplied();
-        }
-      } finally {
-        this.autoRunning = false;
-      }
-      if (approved) await this.refreshStaged();
-      if (this.applyAfterTurn && !this.busy) await this.autoApply();
-    }
-    /** 반영 of every scope with unapplied work and no conflict - after the turn. */
-    async autoApply() {
-      if (this.autoRunning || this.destroyed || !this.autoOn()) return;
-      this.applyAfterTurn = false;
-      this.autoRunning = true;
-      const back = state.activeChatKey;
-      try {
-        const summary = await state.dirtySummary();
-        if (!summary) return;
-        const done = [];
-        for (const d of collect(summary)) {
-          if (d.conflicts) {
-            this.note(`\u26A0 ${d.label}: RisuAI \uCABD\uACFC \uCDA9\uB3CC ${d.conflicts}\uAC74\uC774 \uC788\uC5B4 \uC790\uB3D9 \uBC18\uC601\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uC0C1\uB2E8 \uBC18\uC601\uC5D0\uC11C \uD574\uACB0\uD574 \uC8FC\uC138\uC694.`, "err");
-            continue;
-          }
-          try {
-            await applyOne(d);
-            done.push(d.label);
-          } catch (e) {
-            this.note(`\u2716 ${d.label} \uC790\uB3D9 \uBC18\uC601 \uC2E4\uD328: ${msg7(e)}`, "err");
-            break;
-          }
-        }
-        if (done.length) this.note(`\u26A1 ${done.join(", ")} \uC744(\uB97C) RisuAI \uC5D0 \uC790\uB3D9 \uBC18\uC601\uD558\uACE0 \uC800\uC7A5\uC744 \uD655\uC778\uD588\uC2B5\uB2C8\uB2E4.`, "ok");
-      } catch (e) {
-        this.note("\u2716 \uC790\uB3D9 \uBC18\uC601 \uC2E4\uD328: " + msg7(e), "err");
-      } finally {
-        this.autoRunning = false;
-        if (back && back !== state.activeChatKey && state.workspace?.chats.some((c) => c.chatKey === back)) {
-          try {
-            await state.loadTurns(back);
-          } catch {
-          }
-        }
-        state.bump();
-      }
-    }
-    async newConversation() {
-      if (this.busy) return;
-      try {
-        await state.newAgentSession();
-        this.pendingCarry = "";
-        this.carryDecided = true;
-        state.forgetCarry();
-        await this.render(state.sessionId);
-        this.hooks.notice("\uC0C8 \uB300\uD654\uB97C \uC2DC\uC791\uD588\uC2B5\uB2C8\uB2E4.", "ok");
-      } catch (e) {
-        this.hooks.notice("\uC0C8 \uB300\uD654\uB97C \uC2DC\uC791\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg7(e), "err");
-      }
-    }
-    async openHistory() {
-      const body = el("div", {}, [el("div", { class: "hint", text: "\uBD88\uB7EC\uC624\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" })]);
-      const close = popover(this.historyBtn, body);
-      try {
-        const sessions = await state.agentSessions();
-        clear(body);
-        if (!sessions.length) {
-          body.appendChild(el("div", { class: "hint", text: "\uC774\uC804 \uB300\uD654\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4." }));
-          return;
-        }
-        for (const s2 of sessions) {
-          const row = el("div", { class: "sessrow" }, [
-            el("div", { class: "grow" }, [
-              el("div", { text: s2.title }),
-              el("div", {
-                class: "hint",
-                text: `${s2.turns}\uD134` + (s2.cost != null ? ` \xB7 $${Number(s2.cost).toFixed(4)}` : "")
-              })
-            ])
-          ]);
-          row.addEventListener("click", async () => {
-            close();
-            await this.render(s2.sessionId);
-          });
-          body.appendChild(row);
-        }
-      } catch (e) {
-        clear(body);
-        body.appendChild(el("div", { class: "hint", text: msg7(e) }));
-      }
-    }
-    /** Interval id for the elapsed clock, so a teardown can stop it. */
-    timer = null;
-    clearTimer() {
-      if (this.timer !== null) {
-        clearInterval(this.timer);
-        this.timer = null;
-      }
-    }
-    addBubble(role, text2, usage, cost) {
-      const body = el("div", { class: "bubble-body" });
-      if (role === "assistant") setMarkdown(body, text2);
-      else body.textContent = text2;
-      const node = el("div", { class: `bubble ${role}` }, [body]);
-      if (role === "assistant") node.appendChild(this.costLine(usage, cost));
-      this.log.appendChild(node);
-      this.trimLog();
-      return body;
-    }
-    /** A one-line event in the conversation (an approval ran, a run was stopped). */
-    note(text2, kind = "") {
-      this.log.appendChild(el("div", { class: "bubble note" + (kind ? " " + kind : ""), text: text2 }));
-      this.trimLog();
-      this.scroll();
-    }
-    costLine(usage, cost) {
-      const bits = [];
-      if (cost !== null && cost !== void 0) {
-        bits.push("$" + Number(cost).toFixed(4));
-      } else if (usage) {
-        bits.push("\uAC00\uACA9 \uBBF8\uC124\uC815");
-      }
-      if (usage) {
-        const i = usage.input, o = usage.output, t = usage.toolCalls;
-        if (i != null || o != null) bits.push(`${fmtTok(i)}\u2191 / ${fmtTok(o)}\u2193`);
-        if (t) bits.push(`\uD234 ${t}\uD68C`);
-      }
-      return el("div", { class: "costline", text: bits.join(" \xB7 ") });
-    }
-    /** Send `text` as if the user typed it. False when a turn is running. */
-    sendText(text2) {
-      if (this.busy) return false;
-      this.input.value = text2;
-      void this.submit();
-      return true;
-    }
-    async submit() {
-      const typed = this.input.value.trim();
-      if (!typed && !this.attached.length && !this.attachedAssets.length || this.busy || this.modeButton.disabled) return;
-      const files = this.attached.slice();
-      const assets = this.attachedAssets.slice();
-      const extras = [];
-      if (files.length) {
-        extras.push("\uCCA8\uBD80\uD55C \uD30C\uC77C/\uD3F4\uB354: " + files.join(", ") + "\n(\uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 \uACBD\uB85C\uC785\uB2C8\uB2E4. \uD30C\uC77C\uC740 read_file \uB85C \uC77D\uACE0, \uD3F4\uB354\uB294 list_files \uB85C \uC548\uC744 \uBD10 \uC8FC\uC138\uC694.)");
-      }
-      if (assets.length) {
-        extras.push("\uCCA8\uBD80\uD55C \uCE74\uB4DC \uC5D0\uC14B: " + assets.join(", ") + "\n(list_assets \uB85C \uD655\uC778\uD558\uACE0 fetch_assets \uB85C scratch/ \uC5D0 \uAEBC\uB0B4 \uBD10 \uC8FC\uC138\uC694.)");
-      }
-      const prompt = extras.length ? (typed ? typed + "\n\n" : "") + extras.join("\n\n") : typed;
-      if (this.pendingCarry) {
-        try {
-          await this.carryHere();
-          this.log.querySelector(".carrybanner")?.remove();
-        } catch (e) {
-          this.hooks.notice("\uB300\uD654\uB97C \uC62E\uAE30\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg7(e), "err");
-          return;
-        }
-      }
-      this.busy = true;
-      this.modeButton.disabled = true;
-      this.input.value = "";
-      this.clearAttachments();
-      this.send.disabled = true;
-      const empty = this.log.querySelector(".empty");
-      if (empty) empty.remove();
-      this.addBubble("user", prompt);
-      const bubble = el("div", { class: "bubble assistant" });
-      this.log.appendChild(bubble);
-      let contextNotice = null;
-      let contextCount = 0;
-      const elapsed = el("span", { class: "elapsed", text: "0m 0s" });
-      const thinkingText = el("span", { class: "thinkingtext", text: "\uC0DD\uAC01\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" });
-      const abort = new AbortController();
-      this.abortCtl = abort;
-      const stopBtn = el("button", { class: "ghost tiny stopbtn", text: "\uC911\uB2E8", title: "\uC774 \uD134\uC744 \uC911\uB2E8\uD569\uB2C8\uB2E4" });
-      stopBtn.addEventListener("click", () => {
-        void state.stopAgent();
-        abort.abort();
-        stopBtn.disabled = true;
-      });
-      const thinking = el("div", { class: "thinking" }, [
-        el("span", { class: "dots" }, [el("i"), el("i"), el("i")]),
-        thinkingText,
-        elapsed,
-        stopBtn
-      ]);
-      bubble.appendChild(thinking);
-      const startedAt = Date.now();
-      const tick2 = () => {
-        const s2 = Math.floor((Date.now() - startedAt) / 1e3);
-        elapsed.textContent = `${Math.floor(s2 / 60)}m ${s2 % 60}s`;
-      };
-      this.clearTimer();
-      this.timer = setInterval(tick2, 1e3);
-      const setThinking = (on, label2) => {
-        thinking.style.display = on ? "flex" : "none";
-        if (label2) thinkingText.textContent = label2;
-      };
-      const finish = (label2) => {
-        stopBtn.style.display = "none";
-        this.clearTimer();
-        tick2();
-        elapsed.classList.add("done");
-        thinking.style.display = "flex";
-        thinkingText.textContent = label2;
-        thinking.querySelector(".dots")?.classList.add("stopped");
-      };
-      let textNode = null;
-      let textAcc = "";
-      let tracker = null;
-      const proseSegment = () => {
-        if (!textNode) {
-          textNode = el("div", { class: "bubble-body" });
-          bubble.insertBefore(textNode, thinking);
-          textAcc = "";
-          tracker = null;
-        }
-        return textNode;
-      };
-      const traceSegment = () => {
-        if (!tracker) {
-          const strip2 = el("div", { class: "trace" });
-          bubble.insertBefore(strip2, thinking);
-          tracker = new TraceTracker(strip2);
-          textNode = null;
-        }
-        return tracker;
-      };
-      this.scroll(true);
-      const shown = /* @__PURE__ */ new Set();
-      const askPermit = (p) => {
-        const card2 = el("div", { class: "permit" });
-        const decide = async (allow2, always2) => {
-          for (const b of Array.from(card2.querySelectorAll("button"))) b.disabled = true;
-          try {
-            await state.decidePermit(p.id, allow2, always2);
-            card2.classList.add(allow2 ? "allowed" : "denied");
-            card2.appendChild(el("div", { class: "hint", text: allow2 ? always2 ? "\uD5C8\uC6A9 (\uC774\uBC88 \uD134 \uB3D9\uC548 \uACC4\uC18D \uD5C8\uC6A9)" : "\uD5C8\uC6A9" : "\uAC70\uBD80" }));
-          } catch (e) {
-            card2.appendChild(el("div", { class: "notice err", text: msg7(e) }));
-          }
-        };
-        const allow = el("button", { class: "primary tiny", text: "\uD5C8\uC6A9" });
-        const deny = el("button", { class: "ghost tiny", text: "\uAC70\uBD80" });
-        const always = el("button", { class: "ghost tiny", text: "\uC774\uBC88 \uD134 \uD56D\uC0C1 \uD5C8\uC6A9", title: "\uC774 \uD134\uC774 \uB05D\uB0A0 \uB54C\uAE4C\uC9C0 \uAC19\uC740 \uC885\uB958\uC758 \uC694\uCCAD\uC744 \uBB3B\uC9C0 \uC54A\uACE0 \uD5C8\uC6A9\uD569\uB2C8\uB2E4" });
-        allow.addEventListener("click", () => void decide(true, false));
-        deny.addEventListener("click", () => void decide(false, false));
-        always.addEventListener("click", () => void decide(true, true));
-        card2.appendChild(el("div", { class: "permit-title", text: (p.kind === "studio_batch" ? "\uC774 \uC124\uC815\uC73C\uB85C \uBC30\uCE58\uB97C \uC2E4\uD589\uD560\uAE4C\uC694?" : p.kind === "pip" ? "\uD328\uD0A4\uC9C0 \uC124\uCE58 \uD5C8\uC6A9?" : "\uC178 \uBA85\uB839 \uC2E4\uD589 \uD5C8\uC6A9?") + " " + p.summary }));
-        card2.appendChild(el("pre", { class: "mono", text: p.detail }));
-        if (p.kind === "studio_batch") {
-          allow.textContent = "\uC774 \uC124\uC815\uC73C\uB85C \uC2E4\uD589";
-          deny.textContent = "\uCDE8\uC18C";
-        }
-        card2.appendChild(el("div", { class: "row" }, p.kind === "studio_batch" ? [allow, deny] : [allow, deny, always]));
-        bubble.insertBefore(card2, thinking);
-        textNode = null;
-        tracker = null;
-        this.scroll();
-      };
-      const stopPermitPoll = pollWhileVisible(() => {
-        void (async () => {
-          try {
-            for (const p of await state.permits()) {
-              if (shown.has(p.id)) continue;
-              shown.add(p.id);
-              askPermit(p);
-            }
-          } catch {
-          }
-        })();
-      }, 1500);
-      let textTimer = null;
-      let textTarget = null;
-      const segmentText = /* @__PURE__ */ new WeakMap();
-      const flushText = () => {
-        if (textTimer !== null) {
-          clearTimeout(textTimer);
-          textTimer = null;
-        }
-        if (textTarget) {
-          setMarkdown(textTarget, segmentText.get(textTarget) ?? "");
-          this.scroll();
-        }
-      };
-      const scheduleText = (node) => {
-        if (textTarget !== node) {
-          flushText();
-          textTarget = node;
-        }
-        if (textTimer === null) textTimer = setTimeout(flushText, 120);
-      };
-      let proposingTool = false;
-      let quietTimer = null;
-      const quiet = () => {
-        if (quietTimer !== null) {
-          clearTimeout(quietTimer);
-          quietTimer = null;
-        }
-      };
-      try {
-        for await (const ev of state.agentChat(prompt, abort.signal)) {
-          if (this.destroyed) break;
-          const e = ev;
-          if (e.type === "ping") continue;
-          quiet();
-          if (e.type !== "text") flushText();
-          switch (e.type) {
-            case "plan": {
-              this.setPlan(e.plan);
-              break;
-            }
-            case "card-writeback": {
-              const status = el("div", { class: "notice", text: "\uC694\uCCAD\uD558\uC2E0 \uBCC0\uACBD\uC744 RisuAI\uC5D0 \uC800\uC7A5\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" });
-              bubble.insertBefore(status, thinking);
-              void state.requestedCardWriteback(String(e.id || ""), String(e.charKey || ""), String(e.chatKey || "")).then((detail) => {
-                status.className = "notice ok";
-                status.textContent = detail;
-              }).catch((error) => {
-                status.className = "notice err";
-                status.textContent = String(error);
-              });
-              break;
-            }
-            case "host-run": {
-              const status = el("div", { class: "notice", text: "\uC694\uCCAD\uD558\uC2E0 \uC791\uC5C5\uC744 RisuAI\uC5D0\uC11C \uC2E4\uD589\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" });
-              bubble.insertBefore(status, thinking);
-              void state.requestedHostAction(String(e.id || ""), String(e.chatKey || "")).then((detail) => {
-                status.className = "notice ok";
-                status.textContent = detail;
-              }).catch((error) => {
-                status.className = "notice err";
-                status.textContent = String(error);
-              });
-              break;
-            }
-            case "context": {
-              if (!contextNotice) {
-                contextNotice = el("div", { class: "hint context-notice" });
-                bubble.insertBefore(contextNotice, thinking);
-              }
-              if (e.method === "preserved") {
-                contextNotice.textContent = e.summaryFailed ? "\uC694\uC57D \uBBF8\uC644\uB8CC \xB7 \uAE30\uC874 \uB9E5\uB77D \uBCF4\uC874" : "\uAE30\uC874 \uB9E5\uB77D \uBCF4\uC874";
-              } else {
-                contextCount += 1;
-                const size = e.beforeTokens != null && e.afterTokens != null ? `${Number(e.beforeTokens).toLocaleString()} \u2192 ${Number(e.afterTokens).toLocaleString()}\uD1A0\uD070 (\uCD94\uC815)` : `${Number(e.beforeChars).toLocaleString()} \u2192 ${Number(e.afterChars).toLocaleString()}\uC790`;
-                contextNotice.textContent = `\uB9E5\uB77D \uC555\uCD95 ${contextCount}\uD68C \xB7 ${size}`;
-              }
-              this.scroll();
-              break;
-            }
-            case "job": {
-              state.touchFiles();
-              break;
-            }
-            case "text": {
-              const node = proseSegment();
-              textAcc += String(e.text ?? "");
-              segmentText.set(node, textAcc);
-              setThinking(false);
-              scheduleText(node);
-              quietTimer = setTimeout(() => {
-                quietTimer = null;
-                setThinking(true, "\uB2E4\uC74C \uB2E8\uACC4\uB97C \uC900\uBE44\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026");
-              }, 2500);
-              break;
-            }
-            case "wait": {
-              const n = Number(e.attempt ?? 0), of = Number(e.tries ?? 0), s2 = Number(e.seconds ?? 0);
-              setThinking(true, `\uBAA8\uB378 \uC11C\uBC84\uAC00 \uBD90\uBE55\uB2C8\uB2E4(429) \xB7 \uC57D ${s2}\uCD08 \uB4A4 \uB2E4\uC2DC \uBCF4\uB0C5\uB2C8\uB2E4 (${n}/${of})`);
-              quietTimer = setTimeout(() => {
-                quietTimer = null;
-                setThinking(true, `\uB2E4\uC2DC \uBCF4\uB0C8\uC2B5\uB2C8\uB2E4 (${n}/${of}) \xB7 \uC751\uB2F5\uC744 \uAE30\uB2E4\uB9AC\uB294 \uC911\uC785\uB2C8\uB2E4\u2026`);
-              }, Math.max(1, s2) * 1e3);
-              this.scroll();
-              break;
-            }
-            case "toolDraft": {
-              const name = String(e.name ?? "");
-              const chars = Number(e.chars ?? 0);
-              const label2 = PROPOSING_TOOL.test(name) ? "\uC81C\uC548 \uC791\uC131 \uC911" : `${TOOL_GLYPH[name]?.[1] ?? (name || "\uB3C4\uAD6C \uD638\uCD9C")} \uC900\uBE44 \uC911`;
-              setThinking(true, `${label2}\u2026 ${chars.toLocaleString()}\uC790`);
-              this.scroll();
-              break;
-            }
-            case "tool": {
-              const name = String(e.name ?? "?");
-              const detail = name === "load_skill" ? skillArg(e.args) : "";
-              if (PROPOSING_TOOL.test(name)) proposingTool = true;
-              traceSegment().push(name, detail);
-              setThinking(true, (TOOL_GLYPH[name]?.[1] ?? name) + (detail ? `: ${detail}` : "") + " \uC911\uC785\uB2C8\uB2E4\u2026");
-              this.scroll();
-              break;
-            }
-            case "toolResult": {
-              if (proposingTool) {
-                proposingTool = false;
-                void this.refreshStaged();
-              }
-              break;
-            }
-            case "artifact": {
-              const spec3 = {
-                path: String(e.path ?? ""),
-                title: String(e.title ?? ""),
-                kind: e.kind
-              };
-              if (!spec3.path) break;
-              showArtifact(spec3);
-              const chip = el("button", { class: "outline artifactchip", title: "\uC911\uC559 \uD328\uB110\uC5D0 \uB2E4\uC2DC \uC5FD\uB2C8\uB2E4" }, [
-                el("span", { class: "glyph", text: "\u{1F4CA}" }),
-                el("span", { class: "grow", text: `${spec3.title || spec3.path} \u2014 \uC911\uC559 \uD328\uB110\uC5D0 \uD45C\uC2DC\uD588\uC2B5\uB2C8\uB2E4` })
-              ]);
-              chip.addEventListener("click", () => showArtifact(spec3, { flipMobile: true }));
-              this.log.appendChild(chip);
-              this.scroll();
-              break;
-            }
-            case "images": {
-              const paths = Array.isArray(e.paths) ? e.paths.filter(Boolean) : [];
-              if (!paths.length) break;
-              evictBlob(paths);
-              state.touchFiles(paths);
-              const strip2 = el("div", { class: "imgstrip" });
-              for (const p of paths.slice(0, 8)) {
-                const name = p.slice(p.lastIndexOf("/") + 1);
-                const thumb = workspaceImage(p, name, { thumb: true });
-                thumb.style.cursor = "pointer";
-                thumb.addEventListener("click", () => showArtifact({ path: p, title: name, kind: "image" }, { flipMobile: true }));
-                strip2.appendChild(thumb);
-              }
-              const folder = String(e.folder || "") || paths[0].slice(0, paths[0].lastIndexOf("/"));
-              const inspect = el("button", {
-                class: "ghost tiny",
-                text: paths.length > 8 ? `\uC678 ${paths.length - 8}\uC7A5 \xB7 \uAC80\uC218` : "\uAC80\uC218",
-                title: "\uC5D0\uC14B \uC2A4\uD29C\uB514\uC624 \uAC80\uC218 \uD0ED\uC5D0\uC11C \uC774 \uD3F4\uB354\uB97C \uC5FD\uB2C8\uB2E4"
-              });
-              inspect.addEventListener("click", () => state.requestOpenStudio(folder, "group", paths));
-              strip2.appendChild(inspect);
-              if (e.label) strip2.appendChild(el("div", { class: "hint", text: String(e.label) }));
-              bubble.insertBefore(strip2, thinking);
-              this.scroll();
-              break;
-            }
-            case "viewed": {
-              const paths = Array.isArray(e.paths) ? e.paths.filter(Boolean) : [];
-              if (!paths.length) break;
-              const strip2 = el("div", { class: "imgstrip viewed" });
-              for (const p of paths.slice(0, 8)) {
-                const name = p.slice(p.lastIndexOf("/") + 1);
-                const thumb = workspaceImage(p, name, { thumb: true });
-                thumb.style.cursor = "pointer";
-                thumb.addEventListener("click", () => showArtifact({ path: p, title: name, kind: "image" }, { flipMobile: true }));
-                strip2.appendChild(thumb);
-              }
-              strip2.appendChild(el("div", { class: "hint", text: `\u{1F441} ${String(e.label || "\uBCF4\uAE30")}` + (paths.length > 8 ? ` \xB7 \uC678 ${paths.length - 8}\uC7A5` : "") + (e.mode ? ` \xB7 ${String(e.mode)}` : "") }));
-              bubble.insertBefore(strip2, thinking);
-              this.scroll();
-              break;
-            }
-            case "suggestions": {
-              state.touchFiles([]);
-              const folder = String(e.folder || "");
-              const chip = el("button", { class: "outline", title: "\uAC80\uC218 \uD0ED\uC5D0\uC11C \uC81C\uC548\uC744 \uD655\uC778\uD558\uACE0 \uC801\uC6A9\uD569\uB2C8\uB2E4" }, [
-                el("span", { class: "glyph", text: "\u{1F3F7}" }),
-                el("span", { class: "grow", text: `\uAC80\uC218 \uC81C\uC548 ${Number(e.count) || 0}\uAC74 (\uCC44\uD0DD ${Number(e.use) || 0} \xB7 \uBC84\uB9BC ${Number(e.delete) || 0} \xB7 \uC218\uC815 ${Number(e.inpaint) || 0}) \u2014 \uAC80\uC218 \uC5F4\uAE30 \u2192` })
-              ]);
-              chip.addEventListener("click", () => state.requestOpenStudio(folder, "all"));
-              this.log.appendChild(chip);
-              this.scroll();
-              break;
-            }
-            case "open": {
-              if (e.screen === "inspect" && e.folder) state.requestOpenStudio(String(e.folder));
-              break;
-            }
-            case "done": {
-              state.rememberCarry();
-              setThinking(true, "\uC81C\uC548\xB7\uBCC0\uACBD \uCE74\uB4DC\uB97C \uC815\uB9AC\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026");
-              await this.refreshStaged();
-              state.touchFiles();
-              finish("\uC644\uB8CC");
-              bubble.appendChild(this.costLine(
-                e.usage,
-                e.cost ?? null
-              ));
-              if (/(할까요|진행|괜찮|해도 될|원하시|할지|고를까요|어떻게)[^\n?]{0,40}\?\s*$/.test(textAcc.trim())) {
-                const yes = el("button", { class: "primary tiny", text: "\uB124, \uC9C4\uD589\uD574 \uC8FC\uC138\uC694" });
-                const no = el("button", { class: "ghost tiny", text: "\uC544\uB2C8\uC694" });
-                const row = el("div", { class: "row quickreply" }, [yes, no]);
-                yes.addEventListener("click", () => {
-                  row.remove();
-                  this.sendText("\uB124, \uADF8\uB300\uB85C \uC9C4\uD589\uD574 \uC8FC\uC138\uC694.");
-                });
-                no.addEventListener("click", () => {
-                  row.remove();
-                  this.input.value = "\uC544\uB2C8\uC694, ";
-                  this.input.focus();
-                });
-                bubble.appendChild(row);
-              }
-              const more = el("button", { class: "ghost tiny continuebtn", text: "\uACC4\uC18D \uC774\uC5B4\uC11C", title: "\uBC29\uAE08 \uD134\uC5D0\uC11C \uB05D\uB0B4\uC9C0 \uBABB\uD55C \uC791\uC5C5\uC744 \uC774\uC5B4\uAC11\uB2C8\uB2E4" });
-              more.addEventListener("click", () => {
-                more.remove();
-                this.input.value = "\uC774\uC5B4\uC11C \uC9C4\uD589\uD574 \uC8FC\uC138\uC694: \uB0B4 \uB9C8\uC9C0\uB9C9 \uBA54\uC2DC\uC9C0(\uC9C1\uC804 \uC694\uCCAD)\uC5D0\uC11C \uB05D\uB0B4\uC9C0 \uBABB\uD55C \uC791\uC5C5\uB9CC \uB9C8\uC800 \uD574 \uC8FC\uC138\uC694. \uADF8 \uC804\uC5D0 \uC774\uBBF8 \uB05D\uB09C \uC694\uCCAD\uC740 \uB2E4\uC2DC \uD558\uC9C0 \uB9C8\uC138\uC694.";
-                void this.submit();
-              });
-              bubble.appendChild(el("div", { class: "row", style: { marginTop: "4px" } }, [more]));
-              if (typeof e.total === "number") {
-                this.status.textContent = `\uC774 \uB300\uD654 \uB204\uC801 $${e.total.toFixed(4)}`;
-              }
-              break;
-            }
-            case "error":
-              finish("\uC911\uB2E8\uB428");
-              bubble.appendChild(
-                el("div", { class: "notice err", text: String(e.error ?? "\uC54C \uC218 \uC5C6\uB294 \uC624\uB958\uAC00 \uBC1C\uC0DD\uD588\uC2B5\uB2C8\uB2E4") })
-              );
-              void clientLog("error", "agent stream error", { error: e.error });
-              break;
-          }
-        }
-      } catch (e) {
-        finish("\uC911\uB2E8\uB428");
-        bubble.appendChild(el("div", { class: "notice err", text: msg7(e) }));
-        if (!abort.signal.aborted) {
-          bubble.appendChild(el("div", { class: "hint", text: "\uC5F0\uACB0\uC774 \uB04A\uACBC\uC2B5\uB2C8\uB2E4. \uBC31\uC5D4\uB4DC\uC5D0\uC11C\uB294 \uC774 \uC694\uCCAD\uC774 \uACC4\uC18D \uC9C4\uD589 \uC911\uC77C \uC218 \uC788\uC2B5\uB2C8\uB2E4 \u2014 \uB2E4\uC74C \uBA54\uC2DC\uC9C0\uB97C \uBCF4\uB0B4\uBA74 \uADF8 \uD134\uC744 \uBA48\uCD94\uACE0, \uB04A\uAE34 \uC694\uCCAD\uAE4C\uC9C0 \uB300\uD654\uC5D0 \uB0A8\uAE34 \uCC44 \uC774\uC5B4\uAC11\uB2C8\uB2E4." }));
-        }
-        void clientLog("error", "agent chat failed", { error: String(e) });
-      } finally {
-        quiet();
-        flushText();
-        stopPermitPoll();
-        this.abortCtl = null;
-        if (this.timer !== null) finish("\uC885\uB8CC");
-        this.busy = false;
-        this.modeButton.disabled = false;
-        if (this.applyAfterTurn && this.autoOn()) void this.autoApply();
-        void this.refreshCopilot(true);
-        if (!this.destroyed && state.sessionId) void state.workPlan().then((p) => this.setPlan(p)).catch(() => {
-        });
-        this.send.disabled = false;
-        this.scroll();
-      }
-    }
-    /** The turn in flight, so a teardown can stop it. */
-    abortCtl = null;
-    /** Take the panel down for good: the running turn, its clock, its DOM. */
-    destroy() {
-      this.destroyed = true;
-      try {
-        this.abortCtl?.abort();
-      } catch {
-      }
-      this.clearTimer();
-      this.root.remove();
-    }
-    /** How many entries the log keeps on screen: the panel lives as long as
-     * the page, and a long afternoon of tool cards and thumbnails is what a
-     * phone runs out of memory on (§1-55). */
-    static maxLog() {
-      return smallScreen() ? 60 : 300;
-    }
-    /** Fold the oldest entries once the log is past its cap. */
-    trimLog() {
-      const max = _AgentPanel.maxLog();
-      let extra = this.log.childElementCount - max;
-      if (extra <= 0) return;
-      let fold2 = this.log.querySelector(":scope > .foldnote");
-      let n = fold2 ? Number(fold2.dataset.n || 0) : 0;
-      while (extra-- > 0) {
-        const first = fold2 ? fold2.nextElementSibling : this.log.firstElementChild;
-        if (!first) break;
-        first.remove();
-        n += 1;
-      }
-      if (!fold2) {
-        fold2 = el("div", { class: "bubble note foldnote" });
-        this.log.insertBefore(fold2, this.log.firstChild);
-      }
-      fold2.dataset.n = String(n);
-      fold2.textContent = `\uC774\uC804 \uD56D\uBAA9 ${n}\uAC1C\uB97C \uC811\uC5C8\uC2B5\uB2C8\uB2E4 (\uBA54\uBAA8\uB9AC) \u2014 \uB300\uD654 \uBAA9\uB85D\uC5D0\uC11C \uC5F4\uBA74 \uB2E4\uC2DC \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4`;
-    }
-    /** Re-read the proposal queues (an MCP client added to them). */
-    refreshPending() {
-      void this.refreshStaged();
-    }
-    async refreshStaged() {
-      if (this.destroyed) return;
-      const sGen = ++this.stagedGen;
-      const aGen = ++this.actionsGen;
-      const [, staged, acts] = await Promise.all([
-        Promise.all([state.refreshChanges(), state.refreshBotChanges()]),
-        state.stagedEdits().catch(() => null),
-        state.actions().catch(() => null)
-      ]);
-      try {
-        if (staged && sGen === this.stagedGen) this.setStaged(staged);
-        if (acts && aGen === this.actionsGen) this.setActions(acts);
-        await this.refreshOutputs();
-      } catch {
-      }
-    }
-    setStaged(items5) {
-      if (this.destroyed) return;
-      clear(this.stagedBox);
-      this.hooks.onStagedChanged(items5);
-      if (!items5.length) return;
-      const label2 = (op) => op === "edit" ? "\uC218\uC815" : op === "delete" ? "\uC0AD\uC81C" : "\uC0BD\uC785";
-      const byOp = items5.reduce((a, i) => {
-        a[i.op] = (a[i.op] ?? 0) + 1;
-        return a;
-      }, {});
-      const summary = Object.entries(byOp).map(([op, n]) => `${label2(op)} ${n}`).join(" \xB7 ");
-      const approve = el("button", { class: "primary", text: "\uC804\uCCB4 \uC2B9\uC778\uD558\uACE0 \uC801\uC6A9" });
-      approve.addEventListener("click", async () => {
-        approve.disabled = true;
-        const was = approve.textContent;
-        approve.textContent = "\uC801\uC6A9 \uC911\u2026";
-        try {
-          const r = await state.approveStaged(true);
-          const said = `\uC81C\uC548 ${r.decided}\uAC74\uC744 \uC2B9\uC778\uD574 ${r.applied}\uAC74\uC744 \uC801\uC6A9\uD588\uC2B5\uB2C8\uB2E4.`;
-          this.hooks.notice(said, "ok");
-          this.note("\u2714 " + said, "ok");
-          await this.refreshStaged();
-          await this.hooks.onApplied();
-        } catch (e) {
-          this.hooks.notice("\uC801\uC6A9\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg7(e), "err");
-          this.note("\u2716 \uC801\uC6A9 \uC2E4\uD328: " + msg7(e), "err");
-        } finally {
-          approve.disabled = false;
-          approve.textContent = was;
-        }
-      });
-      const reject = el("button", { class: "ghost", text: "\uC804\uCCB4 \uAC70\uBD80" });
-      reject.addEventListener("click", async () => {
-        reject.disabled = true;
-        try {
-          await state.approveStaged(false);
-          this.hooks.notice("\uC81C\uC548\uC744 \uAC70\uBD80\uD588\uC2B5\uB2C8\uB2E4.", "ok");
-          await this.refreshStaged();
-        } catch (e) {
-          this.hooks.notice("\uAC70\uBD80\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg7(e), "err");
-        } finally {
-          reject.disabled = false;
-        }
-      });
-      const stagedCard = this.foldCard("staged", `\uC2B9\uC778 \uB300\uAE30 ${items5.length}\uAC74`, [
-        el("div", { class: "hint", text: summary + " \u2014 \uC67C\uCABD \uD328\uB110\uC5D0 \uBBF8\uB9AC\uBCF4\uAE30\uB85C \uD45C\uC2DC\uD588\uC2B5\uB2C8\uB2E4." }),
-        ...items5.slice(0, 8).map((i) => el("div", { class: "stagedrow" }, [
-          el("span", { class: "badge warn", text: label2(i.op) }),
-          el("span", { class: "grow hint", text: `#${i.seq ?? "?"} ${i.reason || ""}` })
-        ])),
-        items5.length > 8 ? el("div", { class: "hint", text: `\uADF8 \uC678 ${items5.length - 8}\uAC74` }) : null,
-        el("div", { class: "row", style: { marginTop: "8px" } }, [approve, reject])
-      ], items5.map((i) => i.id).join(","));
-      if (stagedCard) this.stagedBox.appendChild(stagedCard);
-      if (this.autoOn()) void this.autoRun();
-    }
-    /**
-     * The two proposal cards share one tray between the log and the input, and
-     * the tray - not the log - is what scrolls when they are long.
-     *
-     * Each card used to take up to 42% on its own and refuse to shrink, so two
-     * open cards plus the plan and the input left the log 0px tall and pushed
-     * the input below the screen: on an iPad in landscape (cards arrive open
-     * there) the conversation vanished the moment a proposal came in. The grip
-     * above the tray drags its height and a tap on it folds or opens every card.
-     */
-    proposalTray() {
-      const tray = el("div", { class: "agenttray" }, [this.stagedBox, this.actionBox]);
-      const grip = el("div", {
-        class: "traygrip",
-        role: "separator",
-        title: "\uB04C\uC5B4\uC11C \uC81C\uC548 \uC601\uC5ED \uD06C\uAE30 \uC870\uC808 \xB7 \uD0ED\uD558\uBA74 \uBAA8\uB450 \uC811\uAE30/\uD3BC\uCE58\uAE30"
-      });
-      const KEY = "hina.trayMax";
-      const apply = (px) => {
-        tray.style.maxHeight = px ? `${px}px` : "";
-      };
-      try {
-        const v = Number(localStorage.getItem(KEY));
-        if (v > 0) apply(v);
-      } catch {
-      }
-      let startY = 0;
-      let startH = 0;
-      let moved = false;
-      grip.addEventListener("pointerdown", (e) => {
-        const ev = e;
-        startY = ev.clientY;
-        startH = tray.getBoundingClientRect().height;
-        moved = false;
-        grip.setPointerCapture(ev.pointerId);
-        grip.classList.add("dragging");
-      });
-      grip.addEventListener("pointermove", (e) => {
-        const ev = e;
-        if (!grip.hasPointerCapture(ev.pointerId)) return;
-        const dy = startY - ev.clientY;
-        if (!moved && Math.abs(dy) < 6) return;
-        moved = true;
-        const max = Math.max(60, this.root.clientHeight * 0.8);
-        apply(Math.round(Math.min(max, Math.max(40, startH + dy))));
-      });
-      const end = (e) => {
-        const ev = e;
-        if (!grip.hasPointerCapture(ev.pointerId)) return;
-        grip.releasePointerCapture(ev.pointerId);
-        grip.classList.remove("dragging");
-        if (moved) {
-          try {
-            localStorage.setItem(KEY, String(parseInt(tray.style.maxHeight, 10) || 0));
-          } catch {
-          }
-          return;
-        }
-        if (ev.type === "pointercancel") return;
-        const cards = Array.from(tray.querySelectorAll("details.proposal-fold"));
-        const open4 = !cards.some((c) => c.open);
-        for (const c of cards) c.open = open4;
-      };
-      grip.addEventListener("pointerup", end);
-      grip.addEventListener("pointercancel", end);
-      grip.addEventListener("dblclick", () => {
-        apply(null);
-        try {
-          localStorage.removeItem(KEY);
-        } catch {
-        }
-      });
-      return [grip, tray];
-    }
-    /**
-     * One tray card. `sig` names what it holds (the queue's ids): ✕ hides the
-     * card until that changes (§1-100). Cards that stayed - a queue the user
-     * meant to decide later, a result they had read - took a slice of the
-     * conversation each and left it narrower and narrower; the title row's
-     * 승인 still counts what is hidden, so nothing is lost by closing one.
-     */
-    foldCard(key, title, children, sig = "") {
-      if (sig && this.dismissed[key] === sig) return null;
-      const card2 = el("details", { class: "card staged proposal-fold" });
-      card2.open = this.folds[key] ?? !smallScreen();
-      const close = el("button", { class: "ghost tiny trayclose", text: "\u2715", title: "\uC774 \uCE74\uB4DC \uB2EB\uAE30 \u2014 \uC0C1\uB2E8 \uC2B9\uC778 \uBC84\uD2BC\uC5D0\uC11C \uACC4\uC18D \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4" });
-      close.addEventListener("click", (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        if (sig) this.dismissed[key] = sig;
-        card2.remove();
-      });
-      card2.appendChild(el("summary", {}, [el("span", { class: "grow", text: title + " \xB7 \uD3BC\uCE58\uAE30/\uC811\uAE30" }), close]));
-      card2.appendChild(el("div", { class: "proposal-body" }, children));
-      card2.addEventListener("toggle", () => {
-        this.folds[key] = card2.open;
-      });
-      return card2;
-    }
-    /** Tray cards closed with ✕, by the queue they showed. */
-    dismissed = {};
-    setPlan(plan) {
-      if (this.destroyed) return;
-      this.syncAuto();
-      this.modeButton.textContent = plan.mode === "plan" ? "\uACC4\uD68D \uBAA8\uB4DC" : "\uC2E4\uD589 \uBAA8\uB4DC";
-      clear(this.planBox);
-      if (!plan.document && !plan.tasks.length && plan.mode !== "plan") return;
-      const done = plan.tasks.filter((t) => t.status === "completed").length;
-      const current3 = plan.tasks.find((t) => t.status === "in_progress");
-      const panel2 = el("details");
-      panel2.open = this.planOpen;
-      panel2.addEventListener("toggle", () => {
-        this.planOpen = panel2.open;
-      });
-      panel2.appendChild(el("summary", { text: `\uACC4\uD68D \xB7 Todo ${done}/${plan.tasks.length}` + (current3 ? ` \xB7 ${current3.title}` : "") }));
-      const body = el("div", { class: "plan-body" });
-      body.appendChild(el("div", { class: "hint", text: plan.mode === "plan" ? "\uC870\uC0AC\uC640 \uACC4\uD68D \uC791\uC131\uB9CC \uC9C4\uD589\uD569\uB2C8\uB2E4. \uAC80\uD1A0 \uD6C4 \uC2E4\uD589 \uBAA8\uB4DC\uB85C \uC804\uD658\uD558\uC138\uC694." : "\uACC4\uD68D\uC744 \uCC38\uC870\uD574 \uD558\uB098\uC529 \uC9C4\uD589\uD569\uB2C8\uB2E4. \uAC1C\uBCC4 \uBCC0\uACBD \uC81C\uC548\uC740 \uBCC4\uB3C4 \uC2B9\uC778\uC774 \uD544\uC694\uD569\uB2C8\uB2E4." }));
-      if (plan.document) body.appendChild(renderMarkdown(plan.document));
-      const labels = { pending: "\uB300\uAE30", in_progress: "\uC9C4\uD589 \uC911", blocked: "\uCC28\uB2E8", completed: "\uC644\uB8CC" };
-      for (const task of plan.tasks) body.appendChild(el("div", { class: "plan-task" }, [
-        el("span", { class: "badge", text: labels[task.status] }),
-        el("span", { text: task.title }),
-        task.evidence ? el("div", { class: "hint", text: task.evidence }) : null
-      ]));
-      panel2.appendChild(body);
-      this.planBox.appendChild(panel2);
-    }
-    async switchMode() {
-      if (this.busy || this.modeButton.disabled) return;
-      this.modeButton.disabled = true;
-      const sendDisabled = this.send.disabled;
-      this.send.disabled = true;
-      try {
-        const latest = await state.workPlan();
-        if (this.destroyed) return;
-        this.setPlan(await state.workPlan(latest.mode === "plan" ? "execute" : "plan", latest.revision));
-      } catch (e) {
-        this.hooks.notice(msg7(e), "err");
-      } finally {
-        this.modeButton.disabled = false;
-        this.send.disabled = sendDisabled;
-      }
-    }
-    /**
-     * Follow the bottom only while the reader is there. Every stream event used
-     * to jump to the end, so scrolling up to read during a long turn was undone
-     * a moment later; `force` is for a new turn and a freshly loaded log.
-     */
-    scroll(force = false) {
-      if (force) this.pinned = true;
-      if (!this.pinned) return;
-      this.log.scrollTop = this.log.scrollHeight;
-    }
-    /** The reader is at (or near) the bottom of the log. */
-    pinned = true;
-  };
-  var TraceTracker = class {
-    constructor(mount2) {
-      this.mount = mount2;
-    }
-    lastName = "";
-    count = 0;
-    chip = null;
-    push(name, detail = "") {
-      if (name === this.lastName && this.chip && !detail) {
-        this.count += 1;
-        const x = this.chip.querySelector(".tx");
-        if (x) x.textContent = `\xD7${this.count}`;
-        else this.chip.appendChild(el("span", { class: "tx", text: `\xD7${this.count}` }));
-        return;
-      }
-      const [glyph, label2] = TOOL_GLYPH[name] ?? ["\u{1F527}", name];
-      this.chip = el("span", { class: "tchip" + (detail ? " skill" : ""), title: name + (detail ? ` ${detail}` : "") }, [
-        el("span", { text: glyph }),
-        el("span", { text: detail ? `${label2}: ${detail}` : label2 })
-      ]);
-      this.mount.appendChild(this.chip);
-      this.lastName = name;
-      this.count = 1;
-    }
-  };
-  function skillArg(args) {
-    if (!args) return "";
-    try {
-      const v = typeof args === "string" ? JSON.parse(args) : args;
-      const name = v?.name;
-      return typeof name === "string" ? name.slice(0, 40) : "";
-    } catch {
-      const m = /"name"\s*:\s*"([^"]{1,40})/.exec(String(args));
-      return m ? m[1] : "";
-    }
-  }
-  function setMarkdown(node, text2) {
-    clear(node);
-    node.appendChild(renderMarkdown(text2, { image: (p, a) => workspaceImage(p, a, { thumb: true }) }));
-  }
-  function fmtSize2(n) {
-    if (!n) return "0B";
-    if (n < 1024) return `${n}B`;
-    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)}KB`;
-    return `${(n / 1024 / 1024).toFixed(1)}MB`;
-  }
-  function msg7(e) {
-    return e instanceof Error ? e.message : String(e);
-  }
-  function fmtTok(v) {
-    const n = Number(v);
-    if (!Number.isFinite(n)) return "?";
-    return n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n);
-  }
-
-  // src/ui/agentpane.ts
-  init_state();
-  var panel = null;
-  var panelContext = "";
-  var hooks = {
-    onStagedChanged: () => {
-    },
-    onApplied: () => {
-    },
-    notice: () => {
-    }
-  };
-  function agentPanel() {
-    syncAgentContext();
-    if (!panel) {
-      panel = new AgentPanel({
-        onStagedChanged: (s2) => hooks.onStagedChanged(s2),
-        onApplied: () => hooks.onApplied(),
-        notice: (t, k) => hooks.notice(t, k)
-      });
-      const p = panel;
-      setAutoToggle({ isOn: () => p.autoOn(), toggle: () => p.toggleAuto() });
-    }
-    return panel;
-  }
-  function bindAgent(next) {
-    hooks = { ...hooks, ...next };
-  }
-  state.onChange(() => {
-    syncAgentContext();
-    const text2 = state.promptRequest;
-    if (!text2) return;
-    state.promptRequest = null;
-    if (!agentPanel().sendText(text2)) toastBusy();
-  });
-  mcp.onPendingChanged = () => {
-    panel?.refreshPending();
-    state.bump();
-  };
-  addOnDecided(() => panel?.refreshPending());
-  function toastBusy() {
-    let wrap = document.querySelector(".toastwrap");
-    if (!wrap) {
-      wrap = document.createElement("div");
-      wrap.className = "toastwrap";
-      document.body.appendChild(wrap);
-    }
-    const t = document.createElement("div");
-    t.className = "toast";
-    t.textContent = "\uD788\uB098\uAC00 \uC544\uC9C1 \uC791\uC5C5 \uC911\uC785\uB2C8\uB2E4 - \uB05D\uB098\uBA74 \uB2E4\uC2DC \uB20C\uB7EC \uC8FC\uC138\uC694.";
-    wrap.appendChild(t);
-    setTimeout(() => t.remove(), 2500);
-  }
-  function mountAgent(into) {
-    const p = agentPanel();
-    if (p.root.parentElement !== into) {
-      const log = p.root.querySelector(".agentlog");
-      const top = log?.scrollTop ?? 0;
-      const atBottom = !!log && log.scrollHeight - log.scrollTop - log.clientHeight < 4;
-      into.appendChild(p.root);
-      if (log) {
-        const restore = () => {
-          log.scrollTop = atBottom ? log.scrollHeight : top;
-        };
-        restore();
-        requestAnimationFrame(restore);
-      }
-    }
-    p.syncPlaceholder();
-    void p.load();
-  }
-  function syncAgentContext() {
-    const key = JSON.stringify([state.contextRevision, state.activeCharKey, state.agentChatKey]);
-    if (key === panelContext) return;
-    panelContext = key;
-    resetAgentPane();
-    state.sessionId = "";
-  }
-  function resetAgentPane() {
-    panel?.destroy();
-    panel = null;
-  }
-
-  // src/ui/kit.ts
   init_state();
   function makeNotice(margin = "10px 14px 0") {
     const mount2 = el("div");
     let timer2 = null;
     return {
       mount: mount2,
-      show(text2, kind = "") {
+      show(text3, kind = "") {
         clear(mount2);
-        mount2.appendChild(el("div", { class: "notice " + kind, style: { margin }, text: text2 }));
+        mount2.appendChild(el("div", { class: "notice " + kind, style: { margin }, text: text3 }));
         if (timer2) clearTimeout(timer2);
         timer2 = setTimeout(() => clear(mount2), 9e3);
       }
@@ -12251,29 +17484,29 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   }
   function listRow(spec3) {
     const badges = (spec3.badges ?? []).map((b) => el("span", { class: ("badge " + (b.kind ?? "")).trim(), text: b.text, ...b.title ? { title: b.title } : {} }));
-    let toggle = null;
+    let toggle2 = null;
     let toggleNode = null;
     if (spec3.toggle) {
-      toggle = el("input", {
+      toggle2 = el("input", {
         type: "checkbox",
         ...spec3.toggle.title ? { title: spec3.toggle.title } : {}
       });
-      toggleNode = toggle;
+      toggleNode = toggle2;
       if (spec3.toggle.style === "switch") {
         toggleNode = el(
           "label",
           { class: "switch", ...spec3.toggle.title ? { title: spec3.toggle.title } : {} },
-          [toggle, el("span", { class: "knob" })]
+          [toggle2, el("span", { class: "knob" })]
         );
         toggleNode.addEventListener("click", (e) => e.stopPropagation());
       }
-      toggle.checked = spec3.toggle.checked;
-      toggle.addEventListener("click", (e) => e.stopPropagation());
-      toggle.addEventListener("change", async () => {
+      toggle2.checked = spec3.toggle.checked;
+      toggle2.addEventListener("click", (e) => e.stopPropagation());
+      toggle2.addEventListener("change", async () => {
         try {
-          await spec3.toggle.onChange(toggle.checked);
+          await spec3.toggle.onChange(toggle2.checked);
         } catch {
-          toggle.checked = !toggle.checked;
+          toggle2.checked = !toggle2.checked;
         }
       });
     }
@@ -12370,7 +17603,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   init_dom();
   init_state();
   init_modules();
-  function msg8(e) {
+  function msg16(e) {
     return e instanceof Error ? e.message : String(e);
   }
   function moduleLine(m) {
@@ -12396,7 +17629,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   }
   function openModulePicker(anchor) {
     const body = el("div", { class: "modpicker" });
-    const close = popover(anchor, body);
+    const close = popover(anchor, body, { maxWidth: 486 });
     const pop = body.parentElement;
     if (pop) pop.style.maxHeight = "82vh";
     let needle = "";
@@ -12408,19 +17641,19 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     const fromFile = el("button", { class: "ghost tiny", text: "\uD30C\uC77C\uC5D0\uC11C \uAC00\uC838\uC624\uAE30\u2026", title: ".risum \xB7 .charx \xB7 \uBAA8\uB4C8 .json \uC744 RisuAI \uBAA8\uB4C8 \uBAA9\uB85D\uC5D0 \uCD94\uAC00\uD558\uACE0 \uC5FD\uB2C8\uB2E4" });
     head.append(el("span", { class: "sectiontitle grow", style: { marginBottom: "0" }, text: "\uBAA8\uB4C8 \uC5F4\uAE30" }), fromFile, fileIn, reread);
     const actions = el("div", { class: "row", style: { marginBottom: "6px", gap: "6px", flexWrap: "wrap" } });
-    const note = el("div");
+    const note2 = el("div");
     const list2 = el("div", { class: "chatlist modlist" });
     body.append(
       head,
       el("div", { class: "row", style: { marginBottom: "6px" } }, [search]),
       actions,
-      note,
+      note2,
       list2,
       el("div", { class: "hint", style: { marginTop: "6px" }, text: `\uC5F4\uAE30\uB97C \uB204\uB974\uBA74 \uBC14\uB85C \uD0ED \uC904\uC5D0 \uC5F4\uB9AC\uACE0, \uC5F0 \uBAA8\uB4C8\uC740 ${ownerWord()}\uC5D0 \uAE30\uC5B5\uB418\uC5B4 \uB2E4\uC74C\uC5D0\uB3C4 \uD568\uAED8 \uC5F4\uB9BD\uB2C8\uB2E4. \u201CRisuAI: \uC774 \uBD07\uC5D0 \uCF1C\uC9D0\u201D\uC740 RisuAI \uCABD \uC124\uC815\uC774\uACE0, \uD3B8\uC9D1\uD558\uB824\uBA74 \uC5EC\uAE30\uC11C \uC5F4\uC5B4\uC57C \uD569\uB2C8\uB2E4. ` + MODULE_CACHE_NOTE })
     );
-    const say = (text2, kind = "") => {
-      clear(note);
-      if (text2) note.appendChild(el("div", { class: kind === "err" ? "notice err" : "hint", text: text2 }));
+    const say = (text3, kind = "") => {
+      clear(note2);
+      if (text3) note2.appendChild(el("div", { class: kind === "err" ? "notice err" : "hint", text: text3 }));
     };
     const open4 = async (ids, focus) => {
       const keep = state.openModules.map((m) => m.id);
@@ -12432,7 +17665,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         if (row2) onFocus(row2.key);
         say(ids.length > 1 ? `\uBAA8\uB4C8 ${ids.length}\uAC1C\uB97C \uC5F4\uC5C8\uC2B5\uB2C8\uB2E4.` : `'${row2?.name ?? ""}' \uC744(\uB97C) \uC5F4\uC5C8\uC2B5\uB2C8\uB2E4. \uD0ED \uC904\uC5D0\uC11C \uD3B8\uC9D1\uD569\uB2C8\uB2E4.`);
       } catch (e) {
-        say("\uC5F4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg8(e), "err");
+        say("\uC5F4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg16(e), "err");
       } finally {
         busy = "";
         if (body.isConnected) draw2();
@@ -12541,7 +17774,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         onFocus(made.key);
         shellNotice(`'${made.name}' \uBAA8\uB4C8\uC744 RisuAI\uC5D0 \uCD94\uAC00\uD558\uACE0 \uC5F4\uC5C8\uC2B5\uB2C8\uB2E4 (\uC6D0\uBCF8 \uD30C\uC77C: ${up.path}).`, "ok");
       } catch (e) {
-        say("\uAC00\uC838\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg8(e), "err");
+        say("\uAC00\uC838\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg16(e), "err");
       } finally {
         fromFile.disabled = false;
       }
@@ -12567,7 +17800,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   // src/ui/module-export.ts
   init_dom();
   init_state();
-  function msg9(e) {
+  function msg17(e) {
     return e instanceof Error ? e.message : String(e);
   }
   function moduleSaveRows(box, mods) {
@@ -12600,7 +17833,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
             });
             status.appendChild(anyway);
           } else {
-            status.textContent = "\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg9(e);
+            status.textContent = "\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg17(e);
           }
           return false;
         } finally {
@@ -12650,7 +17883,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       },
       (e) => {
         clear(box);
-        box.appendChild(el("div", { class: "notice err", text: msg9(e) }));
+        box.appendChild(el("div", { class: "notice err", text: msg17(e) }));
       }
     );
   }
@@ -12666,7 +17899,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   var showAutoSnaps = false;
   var filters = { chat: "", persona: "", module: "" };
   var pages = /* @__PURE__ */ new Map();
-  var PAGE = 30;
+  var PAGE2 = 30;
   var FILTER_MIN = 8;
   function needleOf(mode2) {
     return filters[mode2].trim().toLowerCase();
@@ -12683,11 +17916,11 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     return el("div", { class: "landfilter" }, [input2]);
   }
   function paged(key, rows) {
-    const count = Math.max(1, Math.ceil(rows.length / PAGE));
+    const count = Math.max(1, Math.ceil(rows.length / PAGE2));
     const page = Math.min(pages.get(key) ?? 0, count - 1);
     let redraw = () => {
     };
-    const slice = rows.slice(page * PAGE, page * PAGE + PAGE);
+    const slice = rows.slice(page * PAGE2, page * PAGE2 + PAGE2);
     if (count <= 1) return { rows: slice, nav: null, redrawOn: () => void 0 };
     const go = (p) => {
       pages.set(key, Math.max(0, Math.min(count - 1, p)));
@@ -12705,8 +17938,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       ev.stopPropagation();
       go(page + 1);
     });
-    const from = page * PAGE + 1;
-    const to = Math.min(rows.length, from + PAGE - 1);
+    const from = page * PAGE2 + 1;
+    const to = Math.min(rows.length, from + PAGE2 - 1);
     const nav = el("div", { class: "row pagenav" }, [
       prev,
       el("span", { class: "hint grow", style: { textAlign: "center" }, text: `${from}\u2013${to} / ${rows.length}` }),
@@ -12725,9 +17958,9 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       return wrap;
     }
     const busy = syncBusy(p);
-    const text2 = el("span", { class: "hint", text: describeSync(p) });
+    const text3 = el("span", { class: "hint", text: describeSync(p) });
     const tone = p.phase === "error" ? " err" : p.phase === "done" && p.failed ? " warn" : "";
-    const line = el("div", { class: "row assetline" + tone }, busy ? [el("span", { class: "spin" }), text2] : [text2]);
+    const line = el("div", { class: "row assetline" + tone }, busy ? [el("span", { class: "spin" }), text3] : [text3]);
     if (busy) {
       const cancel = el("button", { class: "ghost tiny", text: "\uC911\uB2E8" });
       cancel.addEventListener("click", () => {
@@ -12851,8 +18084,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   var dirty = new Cached(() => state.dirtySummary());
   var snapKey = () => `${state.activeCharKey}:${state.epoch}`;
   var dirtyKey = () => `${state.activeCharKey}:${state.epoch}:${state.changes?.total ?? ""}:${state.botChanges?.total ?? ""}`;
-  function loadingRow(text2) {
-    return el("div", { class: "chatitem loadingrow" }, [el("span", { class: "spin" }), el("span", { class: "hint grow", text: text2 })]);
+  function loadingRow(text3) {
+    return el("div", { class: "chatitem loadingrow" }, [el("span", { class: "spin" }), el("span", { class: "hint grow", text: text3 })]);
   }
   function renderChatsTab(mount2) {
     if (!padEl || padEl.parentElement !== mount2) {
@@ -13037,7 +18270,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         snaps.drop();
         setEditMode("bot", "meta");
       } catch (e) {
-        flash("\uBCF5\uC6D0\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg10(e));
+        flash("\uBCF5\uC6D0\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg18(e));
         edit.disabled = false;
         edit.textContent = "\uD3B8\uC9D1";
       }
@@ -13070,7 +18303,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           row.classList.remove("deleting");
           del.disabled = false;
           edit.disabled = false;
-          flash("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg10(e));
+          flash("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg18(e));
         }
       });
       row.appendChild(del);
@@ -13131,7 +18364,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           else await state.openChat(r.index);
           setEditMode("chat", "editor");
         } catch (e) {
-          flash(e instanceof HostError && e.code === "missing" ? "RisuAI\uAC00 \uC774 \uCC57\uC744 \uC544\uC9C1 \uC77D\uC5B4 \uB450\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. RisuAI\uC5D0\uC11C \uADF8 \uCC57\uC744 \uD55C \uBC88 \uC5F0 \uB2E4\uC74C \u{1F504} \uB97C \uB20C\uB7EC \uC8FC\uC138\uC694." : "\uCC57\uC744 \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg10(e));
+          flash(e instanceof HostError && e.code === "missing" ? "RisuAI\uAC00 \uC774 \uCC57\uC744 \uC544\uC9C1 \uC77D\uC5B4 \uB450\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. RisuAI\uC5D0\uC11C \uADF8 \uCC57\uC744 \uD55C \uBC88 \uC5F0 \uB2E4\uC74C \u{1F504} \uB97C \uB20C\uB7EC \uC8FC\uC138\uC694." : "\uCC57\uC744 \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg18(e));
         } finally {
           busy = false;
           if (item.isConnected) {
@@ -13303,7 +18536,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         await state.openPersona(p.key);
         setEditMode("persona", "persona");
       } catch (e) {
-        flash("\uD398\uB974\uC18C\uB098\uB97C \uC5F4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg10(e));
+        flash("\uD398\uB974\uC18C\uB098\uB97C \uC5F4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg18(e));
       } finally {
         busy = false;
         if (row.isConnected) {
@@ -13359,7 +18592,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           fromFile.textContent = t;
         });
       } catch (e) {
-        flash("\uAC00\uC838\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg10(e));
+        flash("\uAC00\uC838\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg18(e));
       } finally {
         fromFile.disabled = false;
         fromFile.textContent = "\uD30C\uC77C\uC5D0\uC11C \uAC00\uC838\uC624\uAE30\u2026";
@@ -13394,7 +18627,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       }
       const p = paged("module", shown);
       p.redrawOn(fill2);
-      for (const m of p.rows) list2.appendChild(moduleRow(m));
+      for (const m of p.rows) list2.appendChild(moduleRow2(m));
       if (p.nav) list2.appendChild(p.nav);
     };
     const fbox = filterBox("module", `\uBAA8\uB4C8 ${all.length}\uAC1C \uC911 \uCC3E\uAE30 (\uC774\uB984\xB7\uC124\uBA85)`, all.length, fill2);
@@ -13403,7 +18636,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     fill2();
     body.appendChild(el("div", { class: "hint", style: { marginTop: "8px" }, text: "\uBAA8\uB4C8\uC740 \uBD07 \uCE74\uB4DC\uC640 \uAC19\uC740 \uD0ED(\uC815\uBCF4\xB7\uB85C\uC5B4\uBD81\xB7Regex\xB7\uD2B8\uB9AC\uAC70\xB7\uC5D0\uC14B)\uC73C\uB85C \uD3B8\uC9D1\uB418\uACE0, \uBC18\uC601\uD574\uC57C RisuAI \uBAA8\uB4C8 \uBAA9\uB85D\uC5D0 \uB4E4\uC5B4\uAC11\uB2C8\uB2E4. \uBD07 \uD3B8\uC9D1\xB7\uD398\uB974\uC18C\uB098 \uD3B8\uC9D1\uC5D0\uC11C\uB3C4 \uD0ED \uC904 \uB05D\uC758 \uFF0B \uB85C \uBAA8\uB4C8\uC744 \uD568\uAED8 \uC5F4 \uC218 \uC788\uACE0, \uADF8 \uC870\uD569\uC740 \uAE30\uC5B5\uB429\uB2C8\uB2E4. \uD30C\uC77C\uB85C \uB0B4\uBCF4\uB0B4\uAE30(.charx \uAD8C\uC7A5 \xB7 .risum)\uB294 \uBAA8\uB4C8\uC744 \uC5F0 \uB4A4 \uBA54\uB274 \uC904\uC758 \u2B07 \uB0B4\uBCF4\uB0B4\uAE30\uB85C \uD569\uB2C8\uB2E4." }));
   }
-  function moduleRow(m) {
+  function moduleRow2(m) {
     const edit = el("button", { class: "ghost tiny", text: "\uD3B8\uC9D1" });
     const save = el("button", { class: "ghost tiny", text: "\u2B07 \uC800\uC7A5", title: "\uC774 \uBAA8\uB4C8\uC744 .charx / .risum \uC73C\uB85C \uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4\uC5D0 \uC800\uC7A5\uD569\uB2C8\uB2E4" });
     const open4 = state.openModules.find((x) => x.id === m.id);
@@ -13437,7 +18670,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       try {
         await enterModule(m.id);
       } catch (e) {
-        flash("\uBAA8\uB4C8\uC744 \uC5F4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg10(e));
+        flash("\uBAA8\uB4C8\uC744 \uC5F4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg18(e));
       } finally {
         busy = false;
         if (row.isConnected) {
@@ -13467,7 +18700,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
             if (onMade) onMade();
             else setEditMode("persona", "persona");
           } catch (e) {
-            flash("\uD398\uB974\uC18C\uB098\uB97C \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg10(e));
+            flash("\uD398\uB974\uC18C\uB098\uB97C \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg18(e));
           }
         }
       });
@@ -13524,11 +18757,11 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     } catch {
     }
   }
-  function msg10(e) {
+  function msg18(e) {
     return e instanceof Error ? e.message : String(e);
   }
-  function flash(text2) {
-    shellNotice(text2, "err");
+  function flash(text3) {
+    shellNotice(text3, "err");
   }
 
   // src/ui/tab-editor.ts
@@ -13627,13 +18860,13 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     if (mode2 !== "clean") {
       return el("div", { class: "turn-body raw", text: raw });
     }
-    const text2 = toDisplayText(raw, opts);
+    const text3 = toDisplayText(raw, opts);
     const box = el("div", { class: "turn-body" });
-    if (!text2) {
+    if (!text3) {
       box.appendChild(el("span", { class: "hint", text: "(\uC815\uB9AC\uD558\uACE0 \uB098\uB2C8 \uB0B4\uC6A9\uC774 \uBE44\uC5C8\uC2B5\uB2C8\uB2E4 \u2014 \uC6D0\uBB38 \uBCF4\uAE30\uB85C \uD655\uC778\uD574 \uC8FC\uC138\uC694)" }));
       return box;
     }
-    for (const piece of splitImages(text2)) {
+    for (const piece of splitImages(text3)) {
       if (piece.kind === "img") {
         const img = el("img", { class: "turn-img", src: piece.src, alt: piece.alt || "image" });
         img.addEventListener("error", () => {
@@ -13646,13 +18879,13 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     }
     return box;
   }
-  function splitImages(text2) {
+  function splitImages(text3) {
     const out = [];
     const re = /<img\b([^>]*)>/gi;
     let last = 0;
     let m;
-    while ((m = re.exec(text2)) !== null) {
-      if (m.index > last) out.push({ kind: "text", text: text2.slice(last, m.index) });
+    while ((m = re.exec(text3)) !== null) {
+      if (m.index > last) out.push({ kind: "text", text: text3.slice(last, m.index) });
       const attrs = m[1] || "";
       out.push({
         kind: "img",
@@ -13661,26 +18894,26 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       });
       last = re.lastIndex;
     }
-    if (last < text2.length) out.push({ kind: "text", text: text2.slice(last) });
+    if (last < text3.length) out.push({ kind: "text", text: text3.slice(last) });
     return out;
   }
-  function appendMarkdown(box, text2, opts) {
+  function appendMarkdown(box, text3, opts) {
     const parts = [];
     if (opts.markdown) parts.push("\\*\\*[^*\n]+\\*\\*", "\\*[^*\n]+\\*", "`[^`\n]+`");
     if (opts.quotes) parts.push(SPEECH_RE.source, THOUGHT_RE.source);
     if (!parts.length) {
-      box.appendChild(document.createTextNode(text2));
+      box.appendChild(document.createTextNode(text3));
       return;
     }
     const re = new RegExp("(" + parts.join("|") + ")", "g");
     let last = 0;
     let m;
-    while ((m = re.exec(text2)) !== null) {
-      if (m.index > last) box.appendChild(document.createTextNode(text2.slice(last, m.index)));
+    while ((m = re.exec(text3)) !== null) {
+      if (m.index > last) box.appendChild(document.createTextNode(text3.slice(last, m.index)));
       box.appendChild(inlineToken(m[0], opts));
       last = re.lastIndex;
     }
-    if (last < text2.length) box.appendChild(document.createTextNode(text2.slice(last)));
+    if (last < text3.length) box.appendChild(document.createTextNode(text3.slice(last)));
   }
   function inlineToken(tok, opts) {
     if (opts.markdown) {
@@ -13980,8 +19213,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           try {
             await state.editTurn(t.msgId, t.body, next);
           } catch (e) {
-            notice("\uC218\uC815\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e), "err");
-            void clientLog("error", "turn edit failed", { msgId: t.msgId, error: msg11(e) });
+            notice("\uC218\uC815\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg19(e), "err");
+            void clientLog("error", "turn edit failed", { msgId: t.msgId, error: msg19(e) });
           }
         }
       });
@@ -14052,15 +19285,15 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     if (deleting) bits.push(`\uC0AD\uC81C \uC608\uC815 ${deleting.size}`);
     countEl.textContent = bits.join(" \xB7 ");
   }
-  function notice(text2, kind = "") {
+  function notice(text3, kind = "") {
     if (!noticeMount2) return;
     clear(noticeMount2);
-    noticeMount2.appendChild(el("div", { class: "notice " + kind, text: text2 }));
+    noticeMount2.appendChild(el("div", { class: "notice " + kind, text: text3 }));
     setTimeout(() => {
       if (noticeMount2) clear(noticeMount2);
     }, 9e3);
   }
-  function msg11(e) {
+  function msg19(e) {
     return e instanceof Error ? e.message : String(e);
   }
   function visibleTurns() {
@@ -14187,7 +19420,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       buttons.push(b);
       return b;
     });
-    const toggle = (label2, key, title) => {
+    const toggle2 = (label2, key, title) => {
       const box = el("input", { type: "checkbox", checked: renderOpts[key] });
       box.addEventListener("change", () => {
         renderOpts[key] = box.checked;
@@ -14197,11 +19430,11 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     };
     optsBox.appendChild(el("div", { class: "card" }, [
       el("h2", { text: "\uC815\uB9AC \uC635\uC158" }),
-      toggle("\uC0AC\uACE0\uC0AC\uC2AC \uC81C\uAC70", "stripThinking", "<thoughts>, <think> \uAC19\uC740 \uCD94\uB860 \uBE14\uB85D\uC744 \uC228\uAE41\uB2C8\uB2E4"),
-      toggle("\uD0DC\uADF8 \uC81C\uAC70", "stripTags", "img\uB97C \uC81C\uC678\uD55C \uBAA8\uB4E0 \uD0DC\uADF8\uB97C \uC228\uAE41\uB2C8\uB2E4"),
-      toggle("\uCF54\uB4DC\uBE14\uB85D \uC81C\uAC70", "stripPanels", "```\uB85C \uB458\uB7EC\uC2FC \uD328\uB110\xB7\uC0C1\uD0DC\uCC3D\uC744 \uC228\uAE41\uB2C8\uB2E4"),
-      toggle("\uAC15\uC870 \uB80C\uB354", "markdown", "**\uAD75\uAC8C**, *\uAE30\uC6B8\uC784*, `\uCF54\uB4DC`\uB97C \uC2E4\uC81C \uC11C\uC2DD\uC73C\uB85C \uBCF4\uC5EC \uC90D\uB2C8\uB2E4"),
-      toggle("\uB300\uC0AC\xB7\uC0DD\uAC01 \uC0C9", "quotes", "\u201C\uD070\uB530\uC634\uD45C\u201D\uB294 \uB300\uC0AC(\uC8FC\uD669), \u2018\uC791\uC740\uB530\uC634\uD45C\u2019\uB294 \uC18D\uB9C8\uC74C(\uD558\uB298\uC0C9)\uC73C\uB85C \uCE60\uD569\uB2C8\uB2E4")
+      toggle2("\uC0AC\uACE0\uC0AC\uC2AC \uC81C\uAC70", "stripThinking", "<thoughts>, <think> \uAC19\uC740 \uCD94\uB860 \uBE14\uB85D\uC744 \uC228\uAE41\uB2C8\uB2E4"),
+      toggle2("\uD0DC\uADF8 \uC81C\uAC70", "stripTags", "img\uB97C \uC81C\uC678\uD55C \uBAA8\uB4E0 \uD0DC\uADF8\uB97C \uC228\uAE41\uB2C8\uB2E4"),
+      toggle2("\uCF54\uB4DC\uBE14\uB85D \uC81C\uAC70", "stripPanels", "```\uB85C \uB458\uB7EC\uC2FC \uD328\uB110\xB7\uC0C1\uD0DC\uCC3D\uC744 \uC228\uAE41\uB2C8\uB2E4"),
+      toggle2("\uAC15\uC870 \uB80C\uB354", "markdown", "**\uAD75\uAC8C**, *\uAE30\uC6B8\uC784*, `\uCF54\uB4DC`\uB97C \uC2E4\uC81C \uC11C\uC2DD\uC73C\uB85C \uBCF4\uC5EC \uC90D\uB2C8\uB2E4"),
+      toggle2("\uB300\uC0AC\xB7\uC0DD\uAC01 \uC0C9", "quotes", "\u201C\uD070\uB530\uC634\uD45C\u201D\uB294 \uB300\uC0AC(\uC8FC\uD669), \u2018\uC791\uC740\uB530\uC634\uD45C\u2019\uB294 \uC18D\uB9C8\uC74C(\uD558\uB298\uC0C9)\uC73C\uB85C \uCE60\uD569\uB2C8\uB2E4")
     ]));
     const diffToggle = el("button", { class: "ghost" });
     const syncDiff = () => {
@@ -14233,20 +19466,20 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     const last = state.turns.length ? state.turns[state.turns.length - 1].seq : 0;
     const from = el("input", { placeholder: String(first), value: range ? String(range.from) : "" });
     const to = el("input", { placeholder: String(last), value: range ? String(range.to) : "" });
-    const hint = el("div", { class: "hint" });
+    const hint2 = el("div", { class: "hint" });
     const syncHint = () => {
-      hint.textContent = range ? `${range.from}\u2013${range.to}\uBC88\uB9CC \uBCF4\uC774\uB294 \uC911\uC785\uB2C8\uB2E4. \uCC3E\uAE30\xB7\uC0AD\uC81C\uB294 \uAC01\uC790 \uBC94\uC704\uB97C \uB530\uB85C \uBC1B\uC73C\uB2C8 \uC774 \uD544\uD130\uC5D0 \uC601\uD5A5\uBC1B\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.` : `\uC804\uCCB4 ${state.totalTurns}\uD134\uC744 \uBCF4\uACE0 \uC788\uC2B5\uB2C8\uB2E4. \uBE44\uC6CC \uB450\uC2DC\uBA74 \uCC98\uC74C(${first})\uACFC \uB05D(${last})\uC73C\uB85C \uC7A1\uC2B5\uB2C8\uB2E4.`;
+      hint2.textContent = range ? `${range.from}\u2013${range.to}\uBC88\uB9CC \uBCF4\uC774\uB294 \uC911\uC785\uB2C8\uB2E4. \uCC3E\uAE30\xB7\uC0AD\uC81C\uB294 \uAC01\uC790 \uBC94\uC704\uB97C \uB530\uB85C \uBC1B\uC73C\uB2C8 \uC774 \uD544\uD130\uC5D0 \uC601\uD5A5\uBC1B\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.` : `\uC804\uCCB4 ${state.totalTurns}\uD134\uC744 \uBCF4\uACE0 \uC788\uC2B5\uB2C8\uB2E4. \uBE44\uC6CC \uB450\uC2DC\uBA74 \uCC98\uC74C(${first})\uACFC \uB05D(${last})\uC73C\uB85C \uC7A1\uC2B5\uB2C8\uB2E4.`;
     };
     syncHint();
-    const parse = (input2, fallback) => {
+    const parse2 = (input2, fallback) => {
       const raw = input2.value.trim();
       if (!raw) return fallback;
       const n = Number(raw);
       return Number.isFinite(n) ? Math.trunc(n) : null;
     };
     const apply = () => {
-      const a = parse(from, first);
-      const b = parse(to, last);
+      const a = parse2(from, first);
+      const b = parse2(to, last);
       if (a === null || b === null) {
         notice("\uD134 \uBC88\uD638\uB294 \uC22B\uC790\uB85C \uB123\uC5B4 \uC8FC\uC138\uC694.", "err");
         return;
@@ -14293,7 +19526,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         applyBtn3,
         allBtn
       ]),
-      hint
+      hint2
     ]);
   }
   function buildFind() {
@@ -14331,7 +19564,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       try {
         setPreview(await state.bulk(params()));
       } catch (e) {
-        summary.textContent = msg11(e);
+        summary.textContent = msg19(e);
         setPreview(null);
       } finally {
         previewBtn.disabled = false;
@@ -14346,8 +19579,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         await state.loadTurns();
         notice(`${r.applied}\uAC1C \uD134\uC744 \uBC14\uAFE8\uC2B5\uB2C8\uB2E4. \uB418\uB3CC\uB9AC\uC2DC\uB824\uBA74 \u{1F558} \uBC84\uC804\uC758 \uC2A4\uB0C5\uC0F7\uC744 \uC4F0\uC2DC\uBA74 \uB429\uB2C8\uB2E4.`, "ok");
       } catch (e) {
-        void clientLog("error", "find/replace apply failed", { error: msg11(e) });
-        notice("\uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e), "err");
+        void clientLog("error", "find/replace apply failed", { error: msg19(e) });
+        notice("\uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg19(e), "err");
       }
     });
     clearBtn.addEventListener("click", () => setPreview(null));
@@ -14403,8 +19636,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         setPreview(null);
         notice(`\uD134 ${r[0]}~${r[1]} \uC744 \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4. \uD558\uC774\uD30C \uC694\uC57D\uC774 \uC9C0\uC6CC\uC9C4 \uD134\uC744 \uC778\uC6A9\uD558\uACE0 \uC788\uC73C\uBA74 \uBC18\uC601\uD560 \uB54C \uC54C\uB824 \uB4DC\uB9BD\uB2C8\uB2E4.`, "ok");
       } catch (e) {
-        void clientLog("error", "deleteRange failed", { range: r, error: msg11(e) });
-        notice("\uC0AD\uC81C\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e), "err");
+        void clientLog("error", "deleteRange failed", { range: r, error: msg19(e) });
+        notice("\uC0AD\uC81C\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg19(e), "err");
       }
     });
     clearBtn.addEventListener("click", () => setPreview(null));
@@ -14423,7 +19656,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const r = await state.exportMarkdown();
         download(r.filename, r.markdown, "text/markdown;charset=utf-8");
       } catch (e) {
-        notice("\uB0B4\uBCF4\uB0B4\uAE30\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e), "err");
+        notice("\uB0B4\uBCF4\uB0B4\uAE30\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg19(e), "err");
       }
     });
     const rc = el("button", { text: "risuChat \uB0B4\uB824\uBC1B\uAE30" });
@@ -14432,7 +19665,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const r = await state.exportRisuchat();
         download(r.filename, JSON.stringify(r.envelope), "application/json");
       } catch (e) {
-        notice("\uB0B4\uBCF4\uB0B4\uAE30\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e), "err");
+        notice("\uB0B4\uBCF4\uB0B4\uAE30\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg19(e), "err");
       }
     });
     const cb = el("button", { class: "ghost", text: "md \uD074\uB9BD\uBCF4\uB4DC \uBCF5\uC0AC" });
@@ -14442,7 +19675,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const ok = copyToClipboard(r.markdown);
         notice(ok ? "\uD074\uB9BD\uBCF4\uB4DC\uC5D0 \uBCF5\uC0AC\uD588\uC2B5\uB2C8\uB2E4." : "\uBCF5\uC0AC\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4.", ok ? "ok" : "err");
       } catch (e) {
-        notice("\uBCF5\uC0AC\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg11(e), "err");
+        notice("\uBCF5\uC0AC\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg19(e), "err");
       }
     });
     return el("div", { class: "card" }, [
@@ -14537,8 +19770,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   }
   var expanded = /* @__PURE__ */ new Set(["projects", "studio"]);
   var ui = null;
-  function notice2(text2, kind = "") {
-    ui?.notice(text2, kind);
+  function notice2(text3, kind = "") {
+    ui?.notice(text3, kind);
   }
   var kitRender = makeTab({
     // A pending open-request is a staleness key: consuming it is refresh's job.
@@ -14579,7 +19812,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       pane.centre.appendChild(viewMount);
       installDrop(pane.centre, { into: () => uploadTarget(), onFiles: (path, files) => void uploadMany(files, path), onMove: (path, sources) => void moveSelected(sources, path) });
       for (const target of [pane.left, pane.centre]) target.addEventListener("file-drop-error", (ev) => {
-        notice2("\uB4DC\uB86D\uD55C \uD30C\uC77C\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg12(ev.detail) + " \xB7 \uD30C\uC77C \uC62C\uB9AC\uAE30 \uBC84\uD2BC\uC73C\uB85C \uB2E4\uC2DC \uC120\uD0DD\uD574 \uC8FC\uC138\uC694.", "err");
+        notice2("\uB4DC\uB86D\uD55C \uD30C\uC77C\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(ev.detail) + " \xB7 \uD30C\uC77C \uC62C\uB9AC\uAE30 \uBC84\uD2BC\uC73C\uB85C \uB2E4\uC2DC \uC120\uD0DD\uD574 \uC8FC\uC138\uC694.", "err");
       });
     },
     async refresh() {
@@ -14681,18 +19914,18 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       if (!lastListing) {
         clear(treeMount);
         if (viewMount) clear(viewMount);
-        treeMount.appendChild(el("div", { class: "notice err", text: msg12(e) }));
-      } else notice2("\uBAA9\uB85D \uAC31\uC2E0 \uC2E4\uD328 \u2014 \uB9C8\uC9C0\uB9C9\uC73C\uB85C \uBC1B\uC740 \uBAA9\uB85D\uC785\uB2C8\uB2E4: " + msg12(e), "err");
+        treeMount.appendChild(el("div", { class: "notice err", text: msg20(e) }));
+      } else notice2("\uBAA9\uB85D \uAC31\uC2E0 \uC2E4\uD328 \u2014 \uB9C8\uC9C0\uB9C9\uC73C\uB85C \uBC1B\uC740 \uBAA9\uB85D\uC785\uB2C8\uB2E4: " + msg20(e), "err");
       void clientLog("error", "files tab refresh failed", {
-        error: msg12(e),
+        error: msg20(e),
         stack: e instanceof Error ? String(e.stack).slice(0, 1500) : ""
       });
     }
   }
   var fileOperations = 0;
-  async function fileOperation(text2, run) {
+  async function fileOperation(text3, run) {
     fileOperations += 1;
-    notice2(text2);
+    notice2(text3);
     treeMount?.setAttribute("aria-busy", "true");
     viewMount?.setAttribute("aria-busy", "true");
     try {
@@ -14745,7 +19978,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     try {
       await state.mkdirFile(where + "/" + nm);
     } catch (e) {
-      notice2("\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg12(e), "err");
+      notice2("\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e), "err");
       return false;
     }
     expandTo(where + "/" + nm);
@@ -14881,12 +20114,12 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     const docs = nodes.get(DOCS_NODE);
     if (docs) treeMount.appendChild(treeRow(toTreeNode(docs, 0), 0, spec3));
     const hiddenN = data.areas.reduce((n, a) => n + (a.hidden ?? 0), 0) + data.areas.filter((a) => !DEFAULT_AREAS.has(a.area)).reduce((n, a) => n + a.count, 0);
-    const toggle = el("button", {
+    const toggle2 = el("button", {
       class: "ghost tiny" + (showInternal ? " on" : ""),
       title: "AI \uB0B4\uBD80 \uC601\uC5ED(hina/: \uC784\uC2DC\xB7\uC2A4\uD06C\uB9BD\uD2B8), \uC810(.) \uD3F4\uB354, \uB9E4 \uC2E4\uD589 \uC7AC\uC0DD\uC131\uB418\uB294 \uBA38\uC2DC\uB108\uB9AC\uB97C \uD568\uAED8 \uBCF4\uC774\uAC70\uB098 \uC228\uAE41\uB2C8\uB2E4",
       text: showInternal ? "\uC228\uAE40 \uD30C\uC77C \uD45C\uC2DC \uC911" : `\uC228\uAE40 \uD30C\uC77C \uD45C\uC2DC (${hiddenN})`
     });
-    toggle.addEventListener("click", () => {
+    toggle2.addEventListener("click", () => {
       showInternal = !showInternal;
       void refresh();
     });
@@ -14904,9 +20137,9 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     });
     treeMount.appendChild(el("div", { class: "treefoot" }, [
       mineBtn,
-      toggle,
+      toggle2,
       buildCleanupButton(),
-      el("div", { class: "hint", text: `\uC804\uCCB4 ${fmtSize3(data.totalSize)}` })
+      el("div", { class: "hint", text: `\uC804\uCCB4 ${fmtSize4(data.totalSize)}` })
     ]));
     if (hadFocus) {
       const row = treeMount.querySelector(".treebranch.on") ?? treeMount;
@@ -14917,13 +20150,13 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     }
   }
   function buildCleanupButton() {
-    const button2 = el("button", {
+    const button3 = el("button", {
       class: "ghost tiny",
       text: "\uC784\uC2DC\uD30C\uC77C \uC815\uB9AC",
       title: "AI \uC791\uC5C5 \uC601\uC5ED(hina/)\uC758 \uC784\uC2DC \uD30C\uC77C\xB7\uCE90\uC2DC\xB7\uC2E4\uD589 \uC2A4\uD06C\uB9BD\uD2B8\uB97C \uCC3E\uC544 \uC9C0\uC6C1\uB2C8\uB2E4. \uD504\uB85C\uC81D\uD2B8\xB7\uC774\uBBF8\uC9C0\xB7\uC2A4\uD0AC\uC740 \uAC74\uB4DC\uB9AC\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
     });
-    button2.addEventListener("click", async () => {
-      button2.disabled = true;
+    button3.addEventListener("click", async () => {
+      button3.disabled = true;
       try {
         const plan = await transport.post("/files/cleanup-ai", {});
         if (!plan.count) {
@@ -14938,7 +20171,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
 \uC678 ${plan.more}\uAC1C` : ""), style: { maxHeight: "220px", overflow: "auto", whiteSpace: "pre-wrap" } })
         ]);
         const close = modal("\uC784\uC2DC\uD30C\uC77C \uC815\uB9AC", el("div", {}, [
-          el("p", { text: `\uC784\uC2DC \uD30C\uC77C\xB7\uCE90\uC2DC ${plan.count}\uAC1C (${fmtSize3(plan.bytes)})\uB97C \uCC3E\uC558\uC2B5\uB2C8\uB2E4. \uB418\uB3CC\uB9B4 \uC218 \uC5C6\uC774 \uC0AD\uC81C\uD569\uB2C8\uB2E4.` }),
+          el("p", { text: `\uC784\uC2DC \uD30C\uC77C\xB7\uCE90\uC2DC ${plan.count}\uAC1C (${fmtSize4(plan.bytes)})\uB97C \uCC3E\uC558\uC2B5\uB2C8\uB2E4. \uB418\uB3CC\uB9B4 \uC218 \uC5C6\uC774 \uC0AD\uC81C\uD569\uB2C8\uB2E4.` }),
           el("p", { class: "hint", text: "AI \uC791\uC5C5 \uC601\uC5ED(hina/)\uC758 scratch\xB7\uCE90\uC2DC\xB7\uC2E4\uD589 \uC2A4\uD06C\uB9BD\uD2B8\xB7.tmp \uB9CC \uB300\uC0C1\uC785\uB2C8\uB2E4. \uD504\uB85C\uC81D\uD2B8\xB7\uC774\uBBF8\uC9C0\xB7\uC2A4\uD0AC\xB7Git\xB7\uC124\uC815 \uD30C\uC77C\uC740 \uC81C\uC678\uD569\uB2C8\uB2E4." }),
           list2,
           apply,
@@ -14953,21 +20186,21 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
             state.touchFiles();
             await refresh();
             notice2(
-              `${result.removed}\uAC1C\uB97C \uC9C0\uC6CC ${fmtSize3(result.freed)}\uB97C \uBE44\uC6E0\uC2B5\uB2C8\uB2E4.` + (result.failed.length ? ` \uC2E4\uD328 ${result.failed.length}\uAC1C` : ""),
+              `${result.removed}\uAC1C\uB97C \uC9C0\uC6CC ${fmtSize4(result.freed)}\uB97C \uBE44\uC6E0\uC2B5\uB2C8\uB2E4.` + (result.failed.length ? ` \uC2E4\uD328 ${result.failed.length}\uAC1C` : ""),
               result.failed.length ? "err" : "ok"
             );
           } catch (e) {
-            status.textContent = msg12(e);
+            status.textContent = msg20(e);
             apply.disabled = false;
           }
         });
       } catch (e) {
-        notice2("\uC815\uB9AC \uB300\uC0C1\uC744 \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg12(e), "err");
+        notice2("\uC815\uB9AC \uB300\uC0C1\uC744 \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e), "err");
       } finally {
-        button2.disabled = false;
+        button3.disabled = false;
       }
     });
-    return button2;
+    return button3;
   }
   function toTreeNode(n, depth) {
     const [, why] = AREA_LABEL[n.area.area] ?? ["", ""];
@@ -15128,9 +20361,9 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       zipAll.disabled = true;
       try {
         const bytes = await state.downloadZip([n.path], n.name);
-        notice2(`${fmtSize3(bytes)} zip \uC744 \uBE0C\uB77C\uC6B0\uC800 \uB2E4\uC6B4\uB85C\uB4DC\uB85C \uB118\uACBC\uC2B5\uB2C8\uB2E4.`, "ok");
+        notice2(`${fmtSize4(bytes)} zip \uC744 \uBE0C\uB77C\uC6B0\uC800 \uB2E4\uC6B4\uB85C\uB4DC\uB85C \uB118\uACBC\uC2B5\uB2C8\uB2E4.`, "ok");
       } catch (e) {
-        notice2("\uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg12(e), "err");
+        notice2("\uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e), "err");
       } finally {
         zipAll.disabled = false;
       }
@@ -15384,7 +20617,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         el("span", { text: e.name }),
         isNew(e) ? el("span", { class: "newdot", title: "\uC0C8 \uD30C\uC77C" }) : null
       ]),
-      el("span", { class: "fsize", text: e.file ? fmtSize3(e.file.size) : `${countFiles2(e.node)}\uAC1C` }),
+      el("span", { class: "fsize", text: e.file ? fmtSize4(e.file.size) : `${countFiles2(e.node)}\uAC1C` }),
       el("span", { class: "ftime", text: e.file ? fmtWhen(e.file.modified) : "" })
     ]);
     box.addEventListener("click", (ev) => {
@@ -15558,7 +20791,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       const r = await fileOperation(`${paths.length}\uAC1C \uC0AD\uC81C \uC911\u2026`, () => state.deleteFiles(paths));
       notice2(r.failed.length ? `${r.done}\uAC1C\uB97C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4. ${r.failed.length}\uAC1C \uC2E4\uD328 \u2014 ${r.failed[0].error}` : `${r.done}\uAC1C\uB97C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4.`, r.failed.length ? "err" : "ok");
     } catch (e) {
-      notice2("\uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg12(e), "err");
+      notice2("\uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e), "err");
     }
     treeSel.clear();
     state.touchFiles();
@@ -15568,9 +20801,9 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     const name = paths.length === 1 ? paths[0].split("/").pop() ?? "files" : "files";
     try {
       const bytes = await state.downloadZip(paths, name);
-      notice2(`${fmtSize3(bytes)} zip \uC744 \uBE0C\uB77C\uC6B0\uC800 \uB2E4\uC6B4\uB85C\uB4DC\uB85C \uB118\uACBC\uC2B5\uB2C8\uB2E4.`, "ok");
+      notice2(`${fmtSize4(bytes)} zip \uC744 \uBE0C\uB77C\uC6B0\uC800 \uB2E4\uC6B4\uB85C\uB4DC\uB85C \uB118\uACBC\uC2B5\uB2C8\uB2E4.`, "ok");
     } catch (e) {
-      notice2("\uB0B4\uB824\uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg12(e), "err");
+      notice2("\uB0B4\uB824\uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e), "err");
     }
   }
   function treeNewFolder(where) {
@@ -15600,7 +20833,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           state.touchFiles();
           await refresh();
         } catch (err) {
-          notice2("\uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg12(err), "err");
+          notice2("\uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(err), "err");
         }
       }
     });
@@ -15621,7 +20854,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       if (!r) return;
       notice2(batchText(r, target, clip.op === "copy" ? "\uBCF5\uC0AC" : "\uC774\uB3D9"), r.failed.length ? "err" : "ok");
     } catch (e) {
-      notice2("\uCC98\uB9AC \uACB0\uACFC\uB97C \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg12(e) + " \xB7 \uD604\uC7AC \uBAA9\uB85D\uC744 \uB2E4\uC2DC \uD655\uC778\uD569\uB2C8\uB2E4.", "err");
+      notice2("\uCC98\uB9AC \uACB0\uACFC\uB97C \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e) + " \xB7 \uD604\uC7AC \uBAA9\uB85D\uC744 \uB2E4\uC2DC \uD655\uC778\uD569\uB2C8\uB2E4.", "err");
     }
     if (clip.op === "cut") {
       selection.clear();
@@ -15635,35 +20868,35 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       const r = await fileOperation(`${list2.length}\uAC1C \uC774\uB3D9 \uC911\u2026`, () => state.moveFiles(list2, target));
       notice2(batchText(r, target, "\uC774\uB3D9"), r.failed.length ? "err" : "ok");
     } catch (e) {
-      notice2("\uC62E\uAE30\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg12(e), "err");
+      notice2("\uC62E\uAE30\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e), "err");
     }
     selection.clear();
     previewPath = "";
     state.touchFiles();
     await refresh();
   }
-  function armedIcon(button2, iconHtml, confirmLabel, run) {
+  function armedIcon(button3, iconHtml, confirmLabel, run) {
     let armedNow = false;
     let timer2;
     const disarm = () => {
       if (timer2) clearTimeout(timer2);
       armedNow = false;
-      button2.innerHTML = iconHtml;
-      button2.classList.remove("danger");
+      button3.innerHTML = iconHtml;
+      button3.classList.remove("danger");
     };
     const arm = () => {
       if (timer2) clearTimeout(timer2);
       armedNow = true;
-      button2.textContent = confirmLabel;
-      button2.classList.add("danger");
+      button3.textContent = confirmLabel;
+      button3.classList.add("danger");
       timer2 = setTimeout(disarm, 4e3);
     };
     const fire = () => {
       disarm();
       run();
     };
-    button2.innerHTML = iconHtml;
-    button2.addEventListener("click", () => {
+    button3.innerHTML = iconHtml;
+    button3.addEventListener("click", () => {
       if (!armedNow) arm();
       else fire();
     });
@@ -15689,7 +20922,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     const cell2 = el("div", { class: "fcell" + (selection.has(e.path) ? " sel" : "") + clipClass(e.path), title: e.path }, [
       pic,
       el("div", { class: "fname" }, [el("span", { text: e.name }), isNew(e) ? el("span", { class: "newdot", title: "\uC0C8 \uD30C\uC77C" }) : null]),
-      el("div", { class: "fsize", text: e.file ? fmtSize3(e.file.size) : `\uD3F4\uB354 \xB7 ${countFiles2(e.node)}\uAC1C` })
+      el("div", { class: "fsize", text: e.file ? fmtSize4(e.file.size) : `\uD3F4\uB354 \xB7 ${countFiles2(e.node)}\uAC1C` })
     ]);
     if (e.node) {
       const peek = firstImage(e.node);
@@ -15769,9 +21002,9 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       out.textContent = "\uBC1B\uB294 \uC911\uC785\uB2C8\uB2E4\u2026";
       try {
         const bytes = await state.downloadFile(f.path);
-        out.textContent = `${fmtSize3(bytes)} \uB97C \uBE0C\uB77C\uC6B0\uC800 \uB2E4\uC6B4\uB85C\uB4DC\uB85C \uB118\uACBC\uC2B5\uB2C8\uB2E4.`;
+        out.textContent = `${fmtSize4(bytes)} \uB97C \uBE0C\uB77C\uC6B0\uC800 \uB2E4\uC6B4\uB85C\uB4DC\uB85C \uB118\uACBC\uC2B5\uB2C8\uB2E4.`;
       } catch (e) {
-        out.textContent = "\uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg12(e);
+        out.textContent = "\uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e);
       } finally {
         save.disabled = false;
       }
@@ -15780,7 +21013,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       back,
       el("span", { class: "filecrumb", text: f.path }),
       copyPathButton(f.path),
-      el("span", { class: "hint", text: `${fmtSize3(f.size)} \xB7 ${fmtWhen(f.modified)} \xB7 ${AREA_LABEL[n.area.area]?.[0] ?? n.area.area}` }),
+      el("span", { class: "hint", text: `${fmtSize4(f.size)} \xB7 ${fmtWhen(f.modified)} \xB7 ${AREA_LABEL[n.area.area]?.[0] ?? n.area.area}` }),
       el("span", { class: "spacer" }),
       save,
       out
@@ -15805,7 +21038,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         body.append(detail, img);
       } catch (e) {
         clear(body);
-        body.appendChild(el("div", { class: "notice err", text: msg12(e) }));
+        body.appendChild(el("div", { class: "notice err", text: msg20(e) }));
       }
       return;
     }
@@ -15843,7 +21076,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
                 revision = result.revision;
                 status.textContent = "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4.";
               } catch (error) {
-                status.textContent = msg12(error);
+                status.textContent = msg20(error);
               } finally {
                 save2.disabled = false;
               }
@@ -15856,7 +21089,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
             );
             done.addEventListener("click", close);
           } catch (error) {
-            notice2(msg12(error), "err");
+            notice2(msg20(error), "err");
           } finally {
             edit.disabled = false;
           }
@@ -15878,7 +21111,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       }
     } catch (e) {
       clear(body);
-      body.appendChild(el("div", { class: "notice err", text: msg12(e) }));
+      body.appendChild(el("div", { class: "notice err", text: msg20(e) }));
     }
   }
   async function runDelete(n) {
@@ -15889,7 +21122,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       if (paths.includes(previewPath)) previewPath = "";
       notice2(r.failed.length ? `${r.done}\uAC1C\uB97C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4. ${r.failed.length}\uAC1C \uC2E4\uD328 \u2014 ${r.failed[0].error}` : `${r.done}\uAC1C\uB97C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4.`, r.failed.length ? "err" : "ok");
     } catch (e) {
-      notice2("\uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg12(e), "err");
+      notice2("\uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e), "err");
     }
     selection.clear();
     state.touchFiles();
@@ -15911,7 +21144,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           const r = await fileOperation(`${paths.length}\uAC1C \uC774\uB3D9 \uC911\u2026`, () => state.moveFiles(paths, target));
           notice2(batchText(r, target, "\uC774\uB3D9"), r.failed.length ? "err" : "ok");
         } catch (e) {
-          notice2("\uC62E\uAE30\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg12(e), "err");
+          notice2("\uC62E\uAE30\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e), "err");
         }
         selection.clear();
         previewPath = "";
@@ -15928,15 +21161,15 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     try {
       if (single) {
         const bytes2 = await state.downloadFile(single.path);
-        notice2(`${single.name} \xB7 ${fmtSize3(bytes2)} \uB97C \uBE0C\uB77C\uC6B0\uC800 \uB2E4\uC6B4\uB85C\uB4DC\uB85C \uB118\uACBC\uC2B5\uB2C8\uB2E4.`, "ok");
+        notice2(`${single.name} \xB7 ${fmtSize4(bytes2)} \uB97C \uBE0C\uB77C\uC6B0\uC800 \uB2E4\uC6B4\uB85C\uB4DC\uB85C \uB118\uACBC\uC2B5\uB2C8\uB2E4.`, "ok");
         return;
       }
       const name = paths.length === 1 ? paths[0].slice(paths[0].lastIndexOf("/") + 1) : `${state.workspace?.characterName || "files"}-${n.name}`;
       notice2("zip \uC744 \uB9CC\uB4DC\uB294 \uC911\uC785\uB2C8\uB2E4\u2026");
       const bytes = await state.downloadZip(paths, name);
-      notice2(`${paths.length}\uAC1C \xB7 ${fmtSize3(bytes)} zip \uC744 \uBE0C\uB77C\uC6B0\uC800 \uB2E4\uC6B4\uB85C\uB4DC\uB85C \uB118\uACBC\uC2B5\uB2C8\uB2E4.`, "ok");
+      notice2(`${paths.length}\uAC1C \xB7 ${fmtSize4(bytes)} zip \uC744 \uBE0C\uB77C\uC6B0\uC800 \uB2E4\uC6B4\uB85C\uB4DC\uB85C \uB118\uACBC\uC2B5\uB2C8\uB2E4.`, "ok");
     } catch (e) {
-      notice2("\uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg12(e), "err");
+      notice2("\uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e), "err");
     }
   }
   var upPanel = null;
@@ -15968,16 +21201,16 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     upPanel = panel2;
     return {
       ask,
-      set(sentBytes, totalBytes, text2) {
-        num.textContent = text2;
+      set(sentBytes, totalBytes, text3) {
+        num.textContent = text3;
         fill2.style.width = totalBytes ? `${Math.min(100, sentBytes / totalBytes * 100).toFixed(1)}%` : "0%";
       },
-      error(text2) {
+      error(text3) {
         errs.style.display = "";
-        errs.appendChild(el("div", { text: text2 }));
+        errs.appendChild(el("div", { text: text3 }));
       },
-      finish(ok, text2) {
-        num.textContent = text2;
+      finish(ok, text3) {
+        num.textContent = text3;
         fill2.style.width = "100%";
         fill2.style.background = ok ? "#10b981" : "#ef4444";
         panel2.classList.add(ok ? "done" : "failed");
@@ -16039,7 +21272,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       ui8.set(
         sentBytes,
         totalBytes,
-        extraNote || `${done + failed}/${todo.length} \xB7 ${fmtSize3(sentBytes)}/${fmtSize3(totalBytes)} \xB7 ${secs}\uCD08`
+        extraNote || `${done + failed}/${todo.length} \xB7 ${fmtSize4(sentBytes)}/${fmtSize4(totalBytes)} \xB7 ${secs}\uCD08`
       );
     };
     paint2();
@@ -16085,7 +21318,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       } catch (e) {
         failed += 1;
         sentBytes = before + file.size;
-        ui8.error(`${name}: ` + msg12(e));
+        ui8.error(`${name}: ` + msg20(e));
       }
       paint2();
     };
@@ -16111,7 +21344,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
             if (r.extracted) extracted += r.extracted;
           } catch (e2) {
             failed += 1;
-            ui8.error(`${file.name}: ` + msg12(e2));
+            ui8.error(`${file.name}: ` + msg20(e2));
           }
           sentBytes += file.size;
         }
@@ -16153,7 +21386,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     if (i <= 0 || i === name.length - 1) return "\u2014";
     return name.slice(i + 1).toLowerCase().slice(0, 5);
   }
-  function fmtSize3(n) {
+  function fmtSize4(n) {
     if (!n) return "0B";
     if (n < 1024) return `${n}B`;
     if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)}KB`;
@@ -16170,7 +21403,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       return "";
     }
   }
-  function msg12(e) {
+  function msg20(e) {
     return e instanceof Error ? e.message : String(e);
   }
 
@@ -16186,8 +21419,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     const openFolders4 = /* @__PURE__ */ new Set();
     let filterText5 = "";
     let ui8 = null;
-    function notice10(text2, kind = "") {
-      ui8?.notice(text2, kind);
+    function notice10(text3, kind = "") {
+      ui8?.notice(text3, kind);
     }
     async function refreshNow7() {
       if (!treeMount5) return;
@@ -16200,7 +21433,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         }
       } catch (e) {
         clear(treeMount5);
-        treeMount5.appendChild(el("div", { class: "notice err", text: msg13(e) }));
+        treeMount5.appendChild(el("div", { class: "notice err", text: msg21(e) }));
         return;
       }
       drawTree5();
@@ -16301,7 +21534,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           notice10(savedText("\uD3F4\uB354\uB97C"), "ok");
           await refreshNow7();
         } catch (err) {
-          notice10("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg13(err), "err");
+          notice10("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg21(err), "err");
         } finally {
           save.disabled = false;
         }
@@ -16313,7 +21546,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           if (opts.scope === "global") void state.refreshBotChanges();
           await refreshNow7();
         } catch (err) {
-          notice10("\uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg13(err), "err");
+          notice10("\uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg21(err), "err");
         }
       });
       const del = el("button", { class: "ghost" });
@@ -16325,7 +21558,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           if (viewMount6) clear(viewMount6);
           await refreshNow7();
         } catch (err) {
-          notice10("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg13(err), "err");
+          notice10("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg21(err), "err");
         }
       });
       clear(viewMount6);
@@ -16344,7 +21577,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           await state.moveLore(e.id, all.findIndex((x) => x.id === neighbor.id));
           await refreshNow7();
         } catch (err) {
-          notice10("\uC21C\uC11C\uB97C \uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg13(err), "err");
+          notice10("\uC21C\uC11C\uB97C \uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg21(err), "err");
         }
       };
       const row = listRow({
@@ -16436,7 +21669,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           if (opts.scope === "global") void state.refreshBotChanges();
           await refreshNow7();
         } catch (err) {
-          notice10("\uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg13(err), "err");
+          notice10("\uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg21(err), "err");
         }
       });
       const save = el("button", { class: "primary", text: "\uC800\uC7A5" });
@@ -16458,7 +21691,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           notice10(savedText("\uB85C\uC5B4\uBD81 \uD56D\uBAA9\uC744"), "ok");
           await refreshNow7();
         } catch (err) {
-          notice10("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg13(err), "err");
+          notice10("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg21(err), "err");
         } finally {
           save.disabled = false;
         }
@@ -16472,7 +21705,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
           if (viewMount6) clear(viewMount6);
           await refreshNow7();
         } catch (err) {
-          notice10("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg13(err), "err");
+          notice10("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg21(err), "err");
         }
       });
       const orig = e.origin === "edited" && e.original ? e.original : null;
@@ -16533,7 +21766,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const made = entries.find((e) => e.id === id);
         if (made) open4(made);
       } catch (e) {
-        notice10("\uD3F4\uB354\uB97C \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg13(e), "err");
+        notice10("\uD3F4\uB354\uB97C \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg21(e), "err");
       }
     }
     async function create2() {
@@ -16547,7 +21780,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const made = entries.find((e) => e.id === id);
         if (made) open4(made);
       } catch (e) {
-        notice10("\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg13(e), "err");
+        notice10("\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg21(e), "err");
       }
     }
     return makeTab({
@@ -16605,7 +21838,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   function shortId(id) {
     return id.length > 10 ? `\uD3F4\uB354 ${id.slice(0, 6)}\u2026` : `\uD3F4\uB354 ${id}`;
   }
-  function msg13(e) {
+  function msg21(e) {
     return e instanceof Error ? e.message : String(e);
   }
 
@@ -16623,7 +21856,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   // src/ui/tab-memory.ts
   init_dom();
   init_state();
-  var KIND_LABEL = {
+  var KIND_LABEL2 = {
     hypaV3Data: "HypaV3",
     hypaV2Data: "HypaV2",
     supaMemoryData: "SupaMemory",
@@ -16637,8 +21870,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   var items = [];
   var filter = "";
   var ui2 = null;
-  function notice3(text2, kind = "") {
-    ui2?.notice(text2, kind);
+  function notice3(text3, kind = "") {
+    ui2?.notice(text3, kind);
   }
   var renderMemoryTab = makeTab({
     gate: "chat",
@@ -16687,7 +21920,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       drawTree2();
     } catch (e) {
       clear(treeMount2);
-      treeMount2.appendChild(el("div", { class: "notice err", text: msg14(e) }));
+      treeMount2.appendChild(el("div", { class: "notice err", text: msg22(e) }));
     }
   }
   function syncCount() {
@@ -16727,7 +21960,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       const group = shown.filter((i) => i.kind === kind);
       treeMount2.appendChild(el("div", {
         class: "treescope",
-        text: `${KIND_LABEL[kind] ?? kind} \xB7 ${group.length}`
+        text: `${KIND_LABEL2[kind] ?? kind} \xB7 ${group.length}`
       }));
       for (const item of group) treeMount2.appendChild(itemRow(item));
     }
@@ -16767,7 +22000,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         const fresh = items.find((i) => i.id === item.id);
         if (fresh) open(fresh);
       } catch (e) {
-        notice3("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg14(e), "err");
+        notice3("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg22(e), "err");
       } finally {
         save.disabled = false;
       }
@@ -16786,15 +22019,15 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         if (viewMount2) clear(viewMount2);
         await refreshNow();
       } catch (e) {
-        notice3("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg14(e), "err");
+        notice3("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg22(e), "err");
       }
     });
     clear(viewMount2);
     viewMount2.appendChild(el("div", { class: "card" }, [
       el("h2", {}, [
-        el("span", { text: `${KIND_LABEL[item.kind] ?? item.kind} \xB7 ${item.seq}\uBC88 \uD56D\uBAA9` }),
+        el("span", { text: `${KIND_LABEL2[item.kind] ?? item.kind} \xB7 ${item.seq}\uBC88 \uD56D\uBAA9` }),
         el("span", { class: "spacer" }),
-        focusButton(body, `${KIND_LABEL[item.kind] ?? item.kind} \xB7 ${item.seq}\uBC88 \uD56D\uBAA9`)
+        focusButton(body, `${KIND_LABEL2[item.kind] ?? item.kind} \xB7 ${item.seq}\uBC88 \uD56D\uBAA9`)
       ]),
       el("div", { class: "hint", style: { marginBottom: "8px" } }, [
         "\uC774 \uC694\uC57D\uC774 \uBAA8\uB378\uC774 \uC2E4\uC81C\uB85C \uC77D\uB294 \u201C\uC61B\uB0A0 \uC77C\u201D\uC785\uB2C8\uB2E4. \uC5EC\uAE30 \uD2C0\uB9B0 \uC0AC\uC2E4\uC774 \uC788\uC73C\uBA74 \uC774\uD6C4 \uB2F5\uBCC0\uC774 \uACC4\uC18D \uADF8 \uC704\uC5D0 \uC313\uC785\uB2C8\uB2E4."
@@ -16817,10 +22050,10 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       await refreshNow();
       open(made);
     } catch (e) {
-      notice3("\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg14(e), "err");
+      notice3("\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg22(e), "err");
     }
   }
-  function msg14(e) {
+  function msg22(e) {
     return e instanceof Error ? e.message : String(e);
   }
 
@@ -16832,8 +22065,8 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
   var items2 = [];
   var filter2 = "";
   var ui3 = null;
-  function notice4(text2, kind = "") {
-    ui3?.notice(text2, kind);
+  function notice4(text3, kind = "") {
+    ui3?.notice(text3, kind);
   }
   var renderVarsTab = makeTab({
     gate: "chat",
@@ -16864,7 +22097,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         draw();
       } catch (e) {
         clear(listMount);
-        listMount.appendChild(el("div", { class: "notice err", text: msg15(e) }));
+        listMount.appendChild(el("div", { class: "notice err", text: msg23(e) }));
       }
     }
   });
@@ -16873,7 +22106,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       const r = await state.memory();
       items2 = r.items.filter((i) => i.kind === KIND2);
     } catch (e) {
-      notice4(msg15(e), "err");
+      notice4(msg23(e), "err");
     }
     draw();
   }
@@ -16942,7 +22175,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         notice4(savedText(`${item.title} \uC744(\uB97C)`), "ok");
         await refreshNow2();
       } catch (e) {
-        notice4("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg15(e), "err");
+        notice4("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(e), "err");
         save.disabled = false;
       }
     };
@@ -16958,7 +22191,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         await state.saveMemory(item.id, item.original);
         await refreshNow2();
       } catch (e) {
-        notice4("\uB418\uB3CC\uB9AC\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg15(e), "err");
+        notice4("\uB418\uB3CC\uB9AC\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(e), "err");
       }
     });
     const del = el("button", { class: "ghost tiny" });
@@ -16968,7 +22201,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         notice4(`${item.title} \uC744(\uB97C) \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4. \uBC18\uC601\uD558\uBA74 RisuAI\uC5D0\uC11C\uB3C4 \uC0AC\uB77C\uC9D1\uB2C8\uB2E4.`, "ok");
         await refreshNow2();
       } catch (e) {
-        notice4("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg15(e), "err");
+        notice4("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(e), "err");
       }
     });
     const badge = item.isNew ? el("span", { class: "badge ok", text: "\uCD94\uAC00" }) : item.changed ? el("span", { class: "badge warn", text: "\uC218\uC815" }) : el("span");
@@ -16997,4157 +22230,15 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
         notice4(`${k} \uC744(\uB97C) \uCD94\uAC00\uD588\uC2B5\uB2C8\uB2E4.`, "ok");
         await refreshNow2();
       } catch (e) {
-        notice4("\uCD94\uAC00\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg15(e), "err");
+        notice4("\uCD94\uAC00\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(e), "err");
       } finally {
         add.disabled = false;
       }
     });
     return el("div", { class: "varadd row", style: { marginTop: "10px" } }, [key, value, add]);
   }
-  function msg15(e) {
+  function msg23(e) {
     return e instanceof Error ? e.message : String(e);
-  }
-
-  // src/ui/tab-settings.ts
-  init_dom();
-  init_state();
-
-  // src/ui/presets.ts
-  init_dom();
-
-  // src/ui/pickers.ts
-  init_dom();
-  function pickerRow(current3, opts) {
-    const open4 = el("button", { class: "ghost chev", text: "\u203A", title: opts.title });
-    open4.addEventListener("click", () => opts.onOpen());
-    if (!current3) {
-      return el("div", { class: "presetnow" }, [
-        el("div", { class: "grow" }, [el("div", { class: "hint", text: opts.emptyHint })]),
-        open4
-      ]);
-    }
-    return el("div", { class: "presetnow" }, [
-      el("div", { class: "grow" }, [
-        el("div", { class: "presetnow-name" }, [
-          el("span", { text: current3.name }),
-          ...(current3.badges ?? []).map((b) => el("span", { class: "badge " + (b.cls ?? ""), style: { marginLeft: "6px" }, text: b.text }))
-        ]),
-        current3.hint ? el("div", { class: "hint", text: current3.hint }) : null
-      ]),
-      open4
-    ]);
-  }
-  var foldedFolders = /* @__PURE__ */ new Map();
-  function openListPicker(spec3) {
-    const listMount2 = el("div");
-    const body = el("div", {}, [
-      el("div", { class: "hint", style: { marginBottom: "8px" }, text: spec3.hint ?? "\uC120\uD0DD\uD558\uBA74 \uBC14\uB85C \uC801\uC6A9\uB429\uB2C8\uB2E4." }),
-      listMount2
-    ]);
-    const close = modal(spec3.title, body);
-    const selectedLabel = spec3.selectedLabel ?? "\uC0AC\uC6A9 \uC911";
-    const draw2 = async () => {
-      clear(listMount2);
-      listMount2.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
-      try {
-        const entries = await spec3.load();
-        clear(listMount2);
-        if (spec3.folders) drawFolders(entries, spec3.folders);
-        else for (const entry of entries) listMount2.appendChild(row(entry));
-        const actions = el("div", { class: "row", style: { marginTop: "10px", gap: "6px" } });
-        if (spec3.onCreate) {
-          const add = el("button", { class: "primary", text: spec3.createLabel ?? "\uC0C8\uB85C \uCD94\uAC00" });
-          add.addEventListener("click", () => {
-            close();
-            spec3.onCreate?.();
-          });
-          actions.appendChild(add);
-        }
-        if (spec3.folders) {
-          const folders = spec3.folders;
-          const addFolder = el("button", { class: "ghost", text: "\uFF0B \uD3F4\uB354" });
-          addFolder.addEventListener("click", async () => {
-            try {
-              if (await folders.create(addFolder)) await draw2();
-            } catch (e) {
-              complain(e);
-            }
-          });
-          actions.appendChild(addFolder);
-        }
-        if (actions.childElementCount) listMount2.appendChild(actions);
-      } catch (e) {
-        clear(listMount2);
-        listMount2.appendChild(el("div", { class: "notice err", text: msg16(e) }));
-      }
-    };
-    const folded2 = foldedFolders.get(spec3.title) ?? /* @__PURE__ */ new Set();
-    foldedFolders.set(spec3.title, folded2);
-    const drawFolders = (entries, folders) => {
-      const names = [.../* @__PURE__ */ new Set([...folders.list(), ...entries.map((e) => e.group ?? "")])].filter(Boolean).sort((a, b) => a.localeCompare(b));
-      for (const entry of entries.filter((e) => !e.group)) listMount2.appendChild(row(entry));
-      for (const name of names) {
-        const inside = entries.filter((e) => e.group === name);
-        const open4 = !folded2.has(name);
-        const head = el("div", { class: "row secthead pickfolder", style: { cursor: "pointer", padding: "6px 2px 2px" } }, [
-          el("span", { class: "hint", text: open4 ? "\u25BE" : "\u25B8" }),
-          el("span", { class: "sectiontitle grow", text: name }),
-          el("span", { class: "hint", text: String(inside.length) })
-        ]);
-        head.addEventListener("click", () => {
-          if (folded2.has(name)) folded2.delete(name);
-          else folded2.add(name);
-          void draw2();
-        });
-        if (folders.createIn) {
-          const addHere = el("button", { class: "ghost tiny", text: "\uFF0B", title: "\uC774 \uD3F4\uB354\uC5D0 \uCD94\uAC00" });
-          addHere.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            close();
-            folders.createIn?.(name);
-          });
-          head.appendChild(addHere);
-        }
-        listMount2.appendChild(head);
-        if (!open4) continue;
-        if (!inside.length) {
-          listMount2.appendChild(el("div", { class: "hint", style: { padding: "0 8px 4px" }, text: "(\uBE44\uC5B4 \uC788\uC74C)" }));
-          continue;
-        }
-        for (const entry of inside) listMount2.appendChild(row(entry));
-      }
-    };
-    const moveButton = (entry, folders) => {
-      const b = el("button", { class: "ghost tiny", text: "\uC774\uB3D9", title: "\uB2E4\uB978 \uD3F4\uB354\uB85C \uC62E\uAE41\uB2C8\uB2E4" });
-      b.addEventListener("click", () => {
-        const body2 = el("div", { class: "applypop" });
-        const closePop = popover(b, body2);
-        const targets2 = ["", ...new Set(folders.list())].filter((t, i, a) => a.indexOf(t) === i);
-        for (const t of targets2) {
-          const go = el("button", { class: "ghost tiny", text: t || "(\uCD5C\uC0C1\uC704)" });
-          go.disabled = t === (entry.group ?? "");
-          go.addEventListener("click", async () => {
-            closePop();
-            try {
-              await folders.move(entry, t);
-              await draw2();
-            } catch (e) {
-              complain(e);
-            }
-          });
-          body2.appendChild(go);
-        }
-      });
-      return b;
-    };
-    const complain = (e) => {
-      clear(listMount2);
-      listMount2.appendChild(el("div", { class: "notice err", text: msg16(e) }));
-      setTimeout(() => void draw2(), 2500);
-    };
-    const row = (entry) => {
-      const pickArea = el("div", { class: "grow" }, [
-        el("div", { class: "pickname" }, [
-          el("span", { text: entry.name }),
-          entry.selected ? el("span", { class: "badge ok", text: selectedLabel }) : null,
-          ...(entry.badges ?? []).map((b) => el("span", { class: "badge " + (b.cls ?? ""), text: b.text }))
-        ]),
-        entry.hint ? el("div", { class: "hint", text: entry.hint }) : null
-      ]);
-      const select2 = el("button", { class: "primary tiny", text: entry.selected ? selectedLabel : "\uC120\uD0DD" });
-      select2.disabled = !!entry.selected;
-      select2.addEventListener("click", async () => {
-        try {
-          await spec3.onSelect(entry);
-          close();
-        } catch (e) {
-          complain(e);
-        }
-      });
-      const cells2 = [pickArea, select2];
-      if (spec3.onEdit) {
-        const edit = el("button", { class: "ghost tiny", text: "\uC218\uC815" });
-        edit.addEventListener("click", () => {
-          close();
-          spec3.onEdit?.(entry);
-        });
-        cells2.push(edit);
-      }
-      if (spec3.folders) cells2.push(moveButton(entry, spec3.folders));
-      if (spec3.onDelete && !entry.noDelete) {
-        const del = el("button", { class: "ghost tiny" });
-        armed(del, "\uC0AD\uC81C", "\uD55C \uBC88 \uB354", async () => {
-          try {
-            await spec3.onDelete?.(entry);
-            await draw2();
-          } catch (e) {
-            complain(e);
-          }
-        });
-        cells2.push(del);
-      }
-      return el("div", { class: "pickrow" + (entry.selected ? " on" : "") }, cells2);
-    };
-    void draw2();
-  }
-  function msg16(e) {
-    return e instanceof Error ? e.message : String(e);
-  }
-
-  // src/ui/presets.ts
-  init_state();
-  init_transport();
-  var MAX_OUTPUT_SANE = 65536;
-  var KIND_LABEL2 = { general: "\uC77C\uBC18 \uC5D0\uC774\uC804\uD2B8", search: "\uAC80\uC0C9 \uC5D0\uC774\uC804\uD2B8" };
-  var REASONING_LABEL = {
-    "": "\uBCF4\uB0B4\uC9C0 \uC54A\uC74C",
-    none: "none",
-    minimal: "minimal",
-    low: "low",
-    medium: "medium",
-    high: "high",
-    xhigh: "xhigh",
-    max: "max"
-  };
-  var CODEX_KEY = "__codex__";
-  function codexOffered() {
-    return true;
-  }
-  function buildPresetsCard(opts) {
-    const generalMount = el("div");
-    const out = el("div");
-    const say = (text2, kind = "") => {
-      clear(out);
-      out.appendChild(el("div", { class: "notice " + kind, text: text2 }));
-    };
-    const load = async () => {
-      clear(generalMount);
-      generalMount.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
-      try {
-        const r = await state.presets();
-        clear(generalMount);
-        const general = r.presets.filter((p) => p.kind === "general");
-        generalMount.appendChild(currentRow("general", r.selected, general.length));
-      } catch (e) {
-        clear(generalMount);
-        generalMount.appendChild(el("div", { class: "notice err", text: msg17(e) }));
-      }
-    };
-    const refresh3 = async () => {
-      await load();
-      await opts.onChanged();
-    };
-    const currentRow = (kind, p, total) => {
-      const onOpen = () => openPicker(kind, refresh3, say);
-      if (!p) {
-        return pickerRow(null, {
-          title: total ? `\uC800\uC7A5\uB41C \uD504\uB9AC\uC14B ${total}\uAC1C \u2014 \uC120\uD0DD \xB7 \uCD94\uAC00` : "\uD504\uB9AC\uC14B \uCD94\uAC00",
-          emptyHint: total ? "\uC120\uD0DD\uB41C \uD504\uB9AC\uC14B \uC5C6\uC74C \u2014 \u203A \uC5D0\uC11C \uACE0\uB974\uC138\uC694" : "\uD504\uB9AC\uC14B\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \u203A \uC5D0\uC11C \uD558\uB098 \uB9CC\uB4E4\uC5B4 \uC8FC\uC138\uC694.",
-          onOpen
-        });
-      }
-      return pickerRow({ name: p.name, hint: summarise(p), badges: keyBadges(p) }, {
-        title: `\uC800\uC7A5\uB41C \uD504\uB9AC\uC14B ${total}\uAC1C \u2014 \uC120\uD0DD \xB7 \uC218\uC815 \xB7 \uC0AD\uC81C \xB7 \uCD94\uAC00`,
-        emptyHint: "",
-        onOpen
-      });
-    };
-    const testButton = (kind, box) => {
-      const testBtn = el("button", { class: "ghost", text: "\uC5F0\uACB0 \uD14C\uC2A4\uD2B8" });
-      testBtn.addEventListener("click", async () => {
-        testBtn.disabled = true;
-        clear(box);
-        box.appendChild(el("div", { class: "hint", text: "\uD14C\uC2A4\uD2B8 \uC911\uC785\uB2C8\uB2E4\u2026 (\uCD5C\uB300 4\uBD84)" }));
-        try {
-          const r = await state.testAgent(kind);
-          clear(box);
-          if (r.ok) {
-            const u = r.usage ?? {};
-            box.appendChild(el("div", { class: "notice ok" }, [
-              el("div", { text: `\uC815\uC0C1 \uB3D9\uC791\uD569\uB2C8\uB2E4 \xB7 ${r.model}` }),
-              el("div", { class: "hint", text: `\uD234 \uD638\uCD9C ${r.toolCalls}\uAC74 \xB7 \uD1A0\uD070 in ${u.in} / out ${u.out}` })
-            ]));
-          } else {
-            box.appendChild(el("div", { class: "notice err" }, [
-              el("div", { text: `\uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4 (${r.stage})` }),
-              el("div", { class: "hint", text: String(r.error ?? "") })
-            ]));
-          }
-        } catch (e) {
-          clear(box);
-          box.appendChild(el("div", { class: "notice err", text: msg17(e) }));
-        } finally {
-          testBtn.disabled = false;
-        }
-      });
-      return testBtn;
-    };
-    opts.onMount?.(load);
-    void load();
-    return el("div", {}, [
-      el("div", { class: "card" }, [
-        el("h2", { text: "\uC77C\uBC18 \uC5D0\uC774\uC804\uD2B8" }),
-        el("div", { class: "hint", style: { marginBottom: "8px" }, text: "\uCC57\xB7\uCE74\uB4DC\uB97C \uC77D\uACE0 \uACE0\uCE58\uB294 \uC5D0\uC774\uC804\uD2B8\uC785\uB2C8\uB2E4. \uD234\uACFC \uD30C\uC774\uC36C \uC2A4\uD06C\uB9BD\uD2B8\uB97C \uC501\uB2C8\uB2E4. \uD56D\uC0C1 \uD558\uB098\uAC00 \uC120\uD0DD\uB418\uC5B4 \uC788\uC2B5\uB2C8\uB2E4." }),
-        generalMount,
-        el("div", { class: "row", style: { marginTop: "8px" } }, [testButton("general", out)]),
-        out,
-        el("div", { class: "hint", style: { marginTop: "8px" } }, [
-          "\uD14C\uC2A4\uD2B8\uB294 \uC77C\uBC18 \uC751\uB2F5\uACFC \uD234 \uD638\uCD9C\uC744 \uB530\uB85C \uD655\uC778\uD569\uB2C8\uB2E4. \uD234 \uD638\uCD9C\uC774 \uC548 \uB418\uBA74 \uC5D0\uC774\uC804\uD2B8\uAC00 \uB3D9\uC791\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."
-        ])
-      ]),
-      buildWebsearchCard(),
-      buildVisionCard()
-    ]);
-  }
-  function foldableCard(id, title, body) {
-    const key = "hina.foldCard." + id;
-    let open4 = false;
-    try {
-      open4 = localStorage.getItem(key) === "1";
-    } catch {
-    }
-    const caret = el("span", { class: "foldcaret", text: open4 ? "\u25BE" : "\u25B8" });
-    const head = el("h2", { class: "foldhead", title: "\uC811\uAE30/\uD3BC\uCE58\uAE30" }, [caret, el("span", { text: title })]);
-    const box = el("div", { class: "foldbody" }, body);
-    box.style.display = open4 ? "" : "none";
-    head.addEventListener("click", () => {
-      open4 = !open4;
-      box.style.display = open4 ? "" : "none";
-      caret.textContent = open4 ? "\u25BE" : "\u25B8";
-      try {
-        localStorage.setItem(key, open4 ? "1" : "0");
-      } catch {
-      }
-    });
-    return el("div", { class: "card foldable" + (open4 ? "" : " folded"), id }, [head, box]);
-  }
-  var ADV_FIELDS = [
-    {
-      key: "pruneKeepTurns",
-      label: "\uD234 \uACB0\uACFC \uADF8\uB300\uB85C \uB450\uB294 \uD134 \uC218",
-      def: 2,
-      unit: "\uD134",
-      help: "\uCD5C\uADFC \uC774 \uD134 \uC218 \uC548\uC758 \uD234 \uACB0\uACFC(\uC2A4\uD06C\uB9BD\uD2B8 \uCD9C\uB825\xB7\uC77D\uC740 \uD30C\uC77C\xB7\uC0DD\uC131 \uC2A4\uD399)\uB294 \uADF8\uB300\uB85C \uB450\uACE0, \uB354 \uC624\uB798\uB41C \uAC83\uC740 \uC544\uB798 \uAE00\uC790 \uC218\uB85C \uC790\uB985\uB2C8\uB2E4. \uC790\uB978 \uACB0\uACFC\uAC00 \uD544\uC694\uD558\uBA74 \uD788\uB098\uAC00 \uD234\uC744 \uB2E4\uC2DC \uBD80\uB985\uB2C8\uB2E4."
-    },
-    {
-      key: "pruneClipChars",
-      label: "\uC624\uB798\uB41C \uD234 \uACB0\uACFC \uC790\uB974\uAE30",
-      def: 600,
-      unit: "\uC790",
-      help: "\uC624\uB798\uB41C \uD234 \uACB0\uACFC \uD558\uB098\uB97C \uB0A8\uAE38 \uAE38\uC774. 100 \uC544\uB798\uB85C\uB294 \uB0B4\uB824\uAC00\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
-    },
-    {
-      key: "maxRequestsPerTurn",
-      label: "\uD134\uB2F9 \uCD5C\uB300 \uBAA8\uB378 \uC694\uCCAD",
-      def: 40,
-      unit: "\uD68C",
-      zeroMeansOff: true,
-      help: "\uD55C \uBC88\uC758 \uB300\uD654 \uD134\uC5D0\uC11C \uBAA8\uB378\uC744 \uBD80\uB974\uB294 \uD69F\uC218 \uC0C1\uD55C. \uD234\uC744 \uD55C \uBC88 \uC4F8 \uB54C\uB9C8\uB2E4 \uD55C \uBC88 \uB354 \uBD80\uB974\uACE0, \uB9E4\uBC88 \uAE30\uB85D \uC804\uCCB4\uB97C \uB2E4\uC2DC \uBCF4\uB0C5\uB2C8\uB2E4. \uB118\uC73C\uBA74 \uD134\uC774 \uBA48\uCD94\uACE0 \uC774\uC720\uB97C \uB9D0\uD569\uB2C8\uB2E4. 0 = \uC81C\uD55C \uC5C6\uC74C."
-    },
-    {
-      key: "maxToolCallsPerTurn",
-      label: "\uD134\uB2F9 \uCD5C\uB300 \uD234 \uD638\uCD9C",
-      def: 60,
-      unit: "\uD68C",
-      zeroMeansOff: true,
-      help: "\uD55C \uD134\uC5D0\uC11C \uD234(\uC2A4\uD06C\uB9BD\uD2B8\xB7\uD30C\uC77C\xB7\uC0DD\uC131\xB7\uBE44\uC804)\uC744 \uBD80\uB974\uB294 \uD69F\uC218 \uC0C1\uD55C. 0 = \uC81C\uD55C \uC5C6\uC74C."
-    },
-    {
-      key: "maxInputTokensPerTurn",
-      label: "\uD134\uB2F9 \uC785\uB825 \uD1A0\uD070 \uC0C1\uD55C",
-      def: 0,
-      unit: "\uD1A0\uD070",
-      zeroMeansOff: true,
-      help: "\uD55C \uD134\uC5D0 \uBCF4\uB0B8 \uC785\uB825 \uD1A0\uD070\uC758 \uD569\uACC4\uAC00 \uC774 \uAC12\uC744 \uB118\uC73C\uBA74 \uBA48\uCDA5\uB2C8\uB2E4. \uBE44\uC6A9\uC744 \uC9C1\uC811 \uB9C9\uB294 \uC548\uC804\uC7A5\uCE58. 0 = \uC81C\uD55C \uC5C6\uC74C (\uAD8C\uC7A5: \uC608\uC0C1 \uCD5C\uB300\uCE58\uC758 1.5\uBC30, \uC608 800000)."
-    }
-  ];
-  var FIXED_PROMPT_TOKENS = 15e3;
-  function fmtN(n) {
-    return Math.round(n).toLocaleString();
-  }
-  function buildAdvancedCard(memorySection) {
-    const inputs = /* @__PURE__ */ new Map();
-    const status = el("div", { class: "hint" });
-    const sim = el("div", { class: "advsim" });
-    const measured = el("div", { class: "hint", style: { marginTop: "6px" } });
-    let usage = null;
-    let contextWindow = 22e4;
-    let outputTokens = 32e3;
-    const val = (f) => {
-      const raw = (inputs.get(f.key)?.value ?? "").trim();
-      if (raw === "") return f.def;
-      const n = Number(raw);
-      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : f.def;
-    };
-    const drawSim = () => {
-      const field2 = (key) => val(ADV_FIELDS.find((f) => f.key === key));
-      const req = field2("maxRequestsPerTurn");
-      const calls = field2("maxToolCallsPerTurn");
-      const capTok = field2("maxInputTokensPerTurn");
-      const histTok = Math.max(2e3, Math.min(
-        Math.floor(contextWindow * 0.9) - FIXED_PROMPT_TOKENS - Math.min(outputTokens, 12e3),
-        contextWindow - FIXED_PROMPT_TOKENS - outputTokens - 1024
-      ));
-      const perReq = FIXED_PROMPT_TOKENS + histTok;
-      const reqUsed = req > 0 ? req : 50;
-      const worst = perReq * reqUsed;
-      const typical = perReq * Math.min(reqUsed, usage?.avgRequests || 8);
-      clear(sim);
-      sim.append(
-        el("div", { class: "sectiontitle", text: "\uC608\uC0C1 \uC2DC\uBBAC\uB808\uC774\uC158" }),
-        el("div", { text: `\uC694\uCCAD 1\uD68C \u2248 \uACE0\uC815 \uD504\uB86C\uD504\uD2B8 ${fmtN(FIXED_PROMPT_TOKENS)} + \uAE30\uB85D ${fmtN(histTok)} = \uC57D ${fmtN(perReq)} \uD1A0\uD070` }),
-        el("div", { text: `\uBCF4\uD1B5 \uD134 (\uC694\uCCAD ${fmtN(Math.min(reqUsed, usage?.avgRequests || 8))}\uD68C) \u2248 ${fmtN(typical)} \uD1A0\uD070` }),
-        el("div", { text: `\uCD5C\uC545 \uD134 (\uC694\uCCAD ${req > 0 ? fmtN(req) : "50(\uB77C\uC774\uBE0C\uB7EC\uB9AC \uAE30\uBCF8)"}\uD68C) \u2248 ${fmtN(worst)} \uD1A0\uD070` + (calls > 0 ? ` \xB7 \uD234 \uD638\uCD9C ${fmtN(calls)}\uD68C\uC5D0\uC11C\uB3C4 \uBA48\uCDA4` : "") }),
-        el("div", { text: capTok > 0 ? capTok < typical ? `\u26A0 \uC785\uB825 \uC0C1\uD55C ${fmtN(capTok)} \uC774 \uBCF4\uD1B5 \uD134\uBCF4\uB2E4 \uC791\uC2B5\uB2C8\uB2E4 - \uB300\uBD80\uBD84\uC758 \uD134\uC774 \uC911\uAC04\uC5D0 \uBA48\uCDA5\uB2C8\uB2E4.` : `\uC785\uB825 \uC0C1\uD55C ${fmtN(capTok)}: \uCD5C\uC545 \uD134\uC758 ${fmtN(capTok / worst * 100)}% \uC9C0\uC810\uC5D0\uC11C \uBA48\uCDA5\uB2C8\uB2E4.` : "\uC785\uB825 \uC0C1\uD55C \uC5C6\uC74C: \uCD5C\uC545 \uD134\uAE4C\uC9C0 \uD5C8\uC6A9\uD569\uB2C8\uB2E4." }),
-        el("div", { class: "hint", text: `\uAE30\uB85D\uC740 \uC790\uB3D9 \uC694\uC57D \uAE30\uC900 ${fmtN(contextWindow)}\uD1A0\uD070\uC758 90%\uC5D0\uC11C \uACE0\uC815 \uD504\uB86C\uD504\uD2B8 \uC57D 1.5\uB9CC \uD1A0\uD070\uACFC \uCD9C\uB825 \uC608\uC57D(\uCD5C\uB300 1.2\uB9CC)\uC744 \uBE80 \uC608\uC0B0\uC73C\uB85C \uACC4\uC0B0\uD558\uB418, \uCD5C\uB300 \uCD9C\uB825 ${fmtN(outputTokens)}\uD1A0\uD070\uC744 \uC804\uBD80 \uBE80 \uD55C\uB3C4\uB294 \uB118\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uC2E4\uC81C \uC694\uCCAD\uC758 \uC9C0\uCE68\xB7\uB3C4\uAD6C \uD06C\uAE30\uC5D0 \uB530\uB77C \uB2EC\uB77C\uC9C0\uBA70, \uCE90\uC2DC \uD560\uC778\uC740 \uBC18\uC601\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.` })
-      );
-    };
-    const drawMeasured = () => {
-      if (!usage || !usage.turns) {
-        measured.textContent = "\uC2E4\uCE21: \uC544\uC9C1 \uAE30\uB85D\uB41C \uD134\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.";
-        return;
-      }
-      const since = new Date(usage.since * 1e3);
-      measured.textContent = `\uC2E4\uCE21 (\uCD5C\uADFC ${usage.turns}\uD134, ${since.getMonth() + 1}/${since.getDate()} ${String(since.getHours()).padStart(2, "0")}:${String(since.getMinutes()).padStart(2, "0")} \uC774\uD6C4): \uD134\uB2F9 \uC785\uB825 \uD3C9\uADE0 ${fmtN(usage.avgInput)} \xB7 \uCD5C\uB300 ${fmtN(usage.maxInput)} \xB7 \uC694\uCCAD \uD3C9\uADE0 ${usage.avgRequests}\uD68C(\uCD5C\uB300 ${usage.maxRequests}) \xB7 \uC694\uCCAD\uB2F9 ${fmtN(usage.avgPerRequest)} \uD1A0\uD070 \xB7 \uD234 \uD638\uCD9C \uD3C9\uADE0 ${usage.avgToolCalls}\uD68C \xB7 \uCE90\uC2DC ${Math.round((usage.cacheShare || 0) * 100)}%`;
-    };
-    const rows = ADV_FIELDS.map((f) => {
-      const input2 = el("input", { type: "number", min: "0", placeholder: `${f.def.toLocaleString()} (\uAD8C\uC7A5)` });
-      input2.addEventListener("input", drawSim);
-      inputs.set(f.key, input2);
-      return el("div", { class: "advfield" }, [
-        el("label", { class: "field" }, [el("span", { text: `${f.label} (${f.unit})` }), input2]),
-        el("div", { class: "hint", text: f.help + (f.zeroMeansOff ? "" : " \uBE44\uC6B0\uBA74 \uAD8C\uC7A5\uAC12\uC744 \uC501\uB2C8\uB2E4.") })
-      ]);
-    });
-    const load = async () => {
-      try {
-        const [{ config }, u] = await Promise.all([
-          state.getConfig(),
-          transport.get("/agent/usage", { turns: "30" }).catch(() => null)
-        ]);
-        const a = config.agent ?? {};
-        contextWindow = Math.max(8e3, Number(a.contextWindowTokens) || 22e4);
-        outputTokens = Math.max(1, Number(a.maxTokens) || 32e3);
-        for (const f of ADV_FIELDS) {
-          const v = a[f.key];
-          const inp = inputs.get(f.key);
-          inp.value = v === void 0 || v === null || Number(v) === f.def ? "" : String(v);
-        }
-        usage = u;
-        drawMeasured();
-        drawSim();
-      } catch (e) {
-        status.textContent = "\uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + (e instanceof Error ? e.message : String(e));
-      }
-    };
-    const save = el("button", { class: "primary tiny", text: "\uC800\uC7A5" });
-    save.addEventListener("click", async () => {
-      save.disabled = true;
-      const patch = {};
-      for (const f of ADV_FIELDS) patch[f.key] = val(f);
-      try {
-        await state.setConfig({ agent: patch });
-        status.textContent = "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uB2E4\uC74C \uD134\uBD80\uD130 \uC801\uC6A9\uB429\uB2C8\uB2E4.";
-        await load();
-      } catch (e) {
-        status.textContent = "\uC800\uC7A5 \uC2E4\uD328: " + (e instanceof Error ? e.message : String(e));
-      } finally {
-        save.disabled = false;
-      }
-    });
-    const reset = el("button", { class: "ghost tiny", text: "\uAD8C\uC7A5\uAC12\uC73C\uB85C" });
-    reset.addEventListener("click", () => {
-      for (const inp of inputs.values()) inp.value = "";
-      drawSim();
-    });
-    void load();
-    memorySection?.addEventListener("contextsettingschange", () => void load());
-    return foldableCard("agent-advanced-card", "\uACE0\uAE09 \uC124\uC815 (\uACF5\uD1B5)", [
-      el("div", {
-        class: "hint",
-        style: { marginBottom: "8px" },
-        text: "\uBAA8\uB4E0 \uD504\uB9AC\uC14B\uC5D0 \uACF5\uD1B5\uC778 \uD134\uB2F9 \uBE44\uC6A9 \uC870\uC808\uC785\uB2C8\uB2E4. \uD55C \uD134 = \uC0AC\uC6A9\uC790\uC758 \uB9D0 \uD55C \uBC88\uC5D0 \uD788\uB098\uAC00 \uD234\uC744 \uC624\uAC00\uBA70 \uB2F5\uC744 \uB05D\uB0B4\uB294 \uAC83. \uD234\uC744 \uBD80\uB97C \uB54C\uB9C8\uB2E4 \uBAA8\uB378\uC744 \uB2E4\uC2DC \uBD80\uB974\uACE0 \uAE30\uB85D \uC804\uCCB4\uB97C \uB2E4\uC2DC \uBCF4\uB0B4\uBBC0\uB85C, \uD134 \uBE44\uC6A9 = \uC694\uCCAD \uC218 \xD7 (\uACE0\uC815 \uD504\uB86C\uD504\uD2B8 + \uAE30\uB85D)\uC785\uB2C8\uB2E4."
-      }),
-      ...rows,
-      sim,
-      measured,
-      el("div", { class: "row", style: { marginTop: "8px" } }, [save, reset, status]),
-      memorySection ?? null
-    ]);
-  }
-  function buildVisionCard() {
-    const modeSel = el("select");
-    const modeNote = el("div", { class: "hint", style: { margin: "4px 0 10px" } });
-    const status = el("div", { class: "hint", style: { marginBottom: "8px" } });
-    const out = el("div", { class: "outbox" });
-    let st = null;
-    let keep = "__keep__";
-    let keyList = [];
-    const nativeInfo = el("div", { class: "hint" });
-    const nativePane = el("div", { class: "wsmode" }, [nativeInfo]);
-    const hUrl = el("input", { placeholder: "https://generativelanguage.googleapis.com/v1beta/openai \uB610\uB294 http://127.0.0.1:11434/v1" });
-    const hModel = el("input", { placeholder: "gemini-2.5-flash" });
-    const hKeySel = el("select");
-    const hKey = el("input", { type: "password", placeholder: "API \uD0A4 (\uB85C\uCEEC Ollama \uB294 \uBE44\uC6CC \uB460)" });
-    const hKeyRow = el("label", { class: "field" }, [el("span", { text: "API \uD0A4 \uC9C1\uC811 \uC785\uB825" }), hKey]);
-    const hInstr = el("textarea", { rows: "4" });
-    const hReset = el("button", { class: "ghost tiny", text: "\uAE30\uBCF8 \uC9C0\uCE68\uC73C\uB85C" });
-    hReset.addEventListener("click", () => {
-      hInstr.value = st?.helper.defaultInstructions ?? "";
-    });
-    const hUrlRow = el("label", { class: "field" }, [el("span", { text: "\uC8FC\uC18C (baseUrl)" }), hUrl]);
-    const hUrlNote = el("div", { class: "hint", style: { display: "none" }, text: "\uC8FC\uC18C\uB294 \uC120\uD0DD\uD55C API \uD0A4\uC5D0 \uC800\uC7A5\uB41C \uAC83\uC744 \uC501\uB2C8\uB2E4." });
-    const syncHelperKey = () => {
-      const ref = !!selectedValue(hKeySel);
-      hKeyRow.style.display = ref ? "none" : "";
-      hUrlRow.style.display = ref ? "none" : "";
-      hUrlNote.style.display = ref ? "" : "none";
-    };
-    hKeySel.addEventListener("change", syncHelperKey);
-    const helperPane = el("div", { class: "wsmode" }, [
-      el("div", {
-        class: "hint",
-        style: { marginBottom: "8px" },
-        text: 'OpenAI \uD638\uD658 chat/completions \uC5D0 \uADF8\uB9BC\uC744 \uC2E4\uC5B4 \uBCF4\uB0C5\uB2C8\uB2E4. \uC131\uC778 \uC774\uBBF8\uC9C0\uAC00 \uB9CE\uB2E4\uBA74 \uBB34\uAC80\uC5F4/\uB85C\uCEEC \uBAA8\uB378(\uC608: Ollama \uC758 llava\xB7qwen2.5-vl, \uC8FC\uC18C http://127.0.0.1:11434/v1)\uC744 \uAD8C\uD569\uB2C8\uB2E4 \u2014 \uC678\uBD80 API \uB294 \uAC70\uC808\uD560 \uC218 \uC788\uACE0, \uAC70\uC808\uB418\uBA74 \uD234\uC774 "VISION REFUSED" \uB85C \uC54C\uB9BD\uB2C8\uB2E4.'
-      }),
-      hUrlRow,
-      hUrlNote,
-      el("label", { class: "field" }, [el("span", { text: "\uBAA8\uB378" }), hModel]),
-      el("label", { class: "field" }, [el("span", { text: "API \uD0A4 (\uD0A4 \uBAA9\uB85D\uC5D0\uC11C)" }), hKeySel]),
-      hKeyRow,
-      el("label", { class: "field" }, [el("span", { text: "\uBE44\uC804 \uBAA8\uB378 \uC9C0\uCE68" }), hInstr]),
-      el("div", { class: "row" }, [hReset])
-    ]);
-    const offPane = el("div", { class: "wsmode" }, [
-      el("div", { class: "hint", text: "\uBAA8\uB378 \uC5C6\uC774 \uC218\uCE58(\uD06C\uAE30\xB7\uBC1D\uAE30\xB7\uC120\uBA85\uB3C4\xB7\uB808\uD130\uBC15\uC2A4\xB7\uC911\uBCF5)\uB9CC \uC7BD\uB2C8\uB2E4. \uC5D0\uC774\uC804\uD2B8\uB294 \uADF8\uB9BC\uC758 \uB0B4\uC6A9\uC744 \uD310\uB2E8\uD558\uC9C0 \uBABB\uD558\uACE0 \uADF8\uB807\uB2E4\uACE0 \uB9D0\uD569\uB2C8\uB2E4." })
-    ]);
-    const maxW = el("input", { type: "number", min: "128", max: "2048", step: "64", value: "768" });
-    const detail = el("select");
-    for (const [v, t] of [["auto", "auto"], ["low", "low (\uC2F8\uACE0 \uBE60\uB984)"], ["high", "high (\uC138\uBC00)"]]) detail.appendChild(el("option", { value: v, text: t }));
-    const maxCalls = el("input", { type: "number", min: "1", max: "100", value: "12" });
-    const commonPane = el("div", { class: "row", style: { flexWrap: "wrap", gap: "10px", marginTop: "6px" } }, [
-      el("label", { class: "field" }, [el("span", { text: "\uCD5C\uB300 \uBCC0 \uAE38\uC774 (px)" }), maxW]),
-      el("label", { class: "field" }, [el("span", { text: "\uB514\uD14C\uC77C" }), detail]),
-      el("label", { class: "field" }, [el("span", { text: "\uD134\uB2F9 \uCD5C\uB300 \uD638\uCD9C" }), maxCalls])
-    ]);
-    const panes = { native: nativePane, helper: helperPane, off: offPane };
-    const syncMode = () => {
-      const m = selectedValue(modeSel);
-      for (const [id, pane] of Object.entries(panes)) pane.style.display = id === m ? "" : "none";
-      commonPane.style.display = m === "off" ? "none" : "";
-      modeNote.textContent = st?.modes.find((x) => x.id === m)?.note ?? "";
-    };
-    modeSel.addEventListener("change", syncMode);
-    const load = async () => {
-      try {
-        const [r, k] = await Promise.all([state.vision(), state.apiKeys().catch(() => ({ keys: [] }))]);
-        st = r;
-        keep = r.keepSentinel || keep;
-        keyList = k.keys ?? [];
-        clear(modeSel);
-        for (const m of r.modes) modeSel.appendChild(el("option", { value: m.id, text: `${r.modes.indexOf(m) + 1}. ${m.name}` }));
-        setSelected(modeSel, r.mode);
-        clear(nativeInfo);
-        nativeInfo.appendChild(el("div", { text: `\uC77C\uBC18 \uC5D0\uC774\uC804\uD2B8: ${r.agent.model || "(\uBAA8\uB378 \uC5C6\uC74C)"} @ ${r.agent.host || "(\uC8FC\uC18C \uC5C6\uC74C)"}` }));
-        const p = r.nativeProbe || {};
-        nativeInfo.appendChild(el("div", { class: r.nativeProbeStale || p.model && !p.ok ? "diff-del-n" : "", text: !p.model ? "\uC544\uC9C1 \uD655\uC778 \uC548 \uB428 \u2014 \uD14C\uC2A4\uD2B8\uB97C \uB204\uB974\uBA74 \uB450 \uC0C9 \uADF8\uB9BC\uC744 \uBCF4\uB0B4 \uC774 \uBAA8\uB378\uC774 \uC2E4\uC81C\uB85C \uBCF4\uB294\uC9C0 \uD655\uC778\uD558\uACE0 \uAE30\uC5B5\uD569\uB2C8\uB2E4." : r.nativeProbeStale ? `\uBAA8\uB378\uC774 \uBC14\uB00C\uC5C8\uC2B5\uB2C8\uB2E4 (\uD655\uC778\uB41C \uAC83: ${p.model}) \u2014 \uB2E4\uC2DC \uD14C\uC2A4\uD2B8\uD558\uC138\uC694.` : p.ok ? `\uD655\uC778\uB428 ${p.at || ""} \xB7 ${p.model}` : `\uC774 \uBAA8\uB378\uC740 \uC774\uBBF8\uC9C0\uB97C \uBCF4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (${p.error || ""}) \u2014 \uBCF4\uC870 \uBE44\uC804 \uBAA8\uB378\uC744 \uC4F0\uC138\uC694.` }));
-        hUrl.value = r.helper.baseUrl || "";
-        hModel.value = r.helper.model === r.helper.defaultModel ? "" : r.helper.model;
-        hModel.placeholder = r.helper.defaultModel;
-        clear(hKeySel);
-        hKeySel.appendChild(el("option", { value: "", text: r.helper.apiKeySet ? "(\uC9C1\uC811 \uC785\uB825\uD55C \uD0A4 \uC0AC\uC6A9)" : "(\uC9C1\uC811 \uC785\uB825 / \uC5C6\uC74C)" }));
-        for (const key of keyList) hKeySel.appendChild(el("option", { value: key.id, text: `${key.name}${key.provider ? " \xB7 " + key.provider : ""}` }));
-        setSelected(hKeySel, r.helper.keyRef);
-        hKey.placeholder = r.helper.apiKeySet ? "(\uC800\uC7A5\uB41C \uD0A4 \uC720\uC9C0 \u2014 \uBC14\uAFB8\uB824\uBA74 \uC785\uB825)" : "API \uD0A4 (\uB85C\uCEEC Ollama \uB294 \uBE44\uC6CC \uB460)";
-        hInstr.value = r.helper.instructions;
-        hInstr.placeholder = r.helper.defaultInstructions;
-        syncHelperKey();
-        maxW.value = String(r.maxWidth || 768);
-        setSelected(detail, r.detail || "auto");
-        maxCalls.value = String(r.maxCallsPerTurn || 12);
-        syncMode();
-        status.textContent = (r.ready ? `\uC9C0\uAE08: ${r.modes.find((m) => m.id === r.mode)?.name ?? r.mode} \u2014 \uC0AC\uC6A9 \uAC00\uB2A5` : `\uC0AC\uC6A9 \uBD88\uAC00: ${r.whyNot}`) + (r.pillow ? "" : " \xB7 Pillow \uC5C6\uC74C: \uC218\uCE58 \uBD84\uC11D\uC774 \uC81C\uD55C\uB429\uB2C8\uB2E4");
-        status.className = "hint " + (r.ready ? "" : "diff-del-n");
-      } catch (e) {
-        status.textContent = msg17(e);
-      }
-    };
-    const patch = () => {
-      const m = selectedValue(modeSel);
-      const p = { mode: m };
-      if (m === "helper") {
-        p.helperBaseUrl = selectedValue(hKeySel) ? "" : hUrl.value.trim();
-        p.helperModel = hModel.value.trim();
-        p.helperKeyRef = selectedValue(hKeySel);
-        p.helperApiKey = hKey.value ? hKey.value : st?.helper.apiKeySet ? keep : "";
-        p.helperInstructions = hInstr.value.trim();
-      }
-      if (m !== "off") {
-        p.maxWidth = Math.max(128, Math.min(2048, Number(maxW.value) || 768));
-        p.detail = selectedValue(detail) || "auto";
-        p.maxCallsPerTurn = Math.max(1, Math.min(100, Number(maxCalls.value) || 12));
-      }
-      return p;
-    };
-    const save = el("button", { class: "primary", text: "\uC800\uC7A5" });
-    save.addEventListener("click", async () => {
-      save.disabled = true;
-      try {
-        await state.saveVision(patch());
-        hKey.value = "";
-        await load();
-        clear(out);
-        out.appendChild(el("div", { class: "notice ok", text: "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4." }));
-      } catch (e) {
-        clear(out);
-        out.appendChild(el("div", { class: "notice err", text: msg17(e) }));
-      } finally {
-        save.disabled = false;
-      }
-    });
-    const path = el("input", { placeholder: "\uD14C\uC2A4\uD2B8 \uC774\uBBF8\uC9C0 \uACBD\uB85C (\uBE44\uC6B0\uBA74 \uB0B4\uC7A5 \uB450 \uC0C9 \uADF8\uB9BC) \u2014 studio/output/\u2026/x.png" });
-    const test = el("button", { class: "ghost", text: "\uD14C\uC2A4\uD2B8" });
-    test.addEventListener("click", async () => {
-      test.disabled = true;
-      clear(out);
-      out.appendChild(el("div", { class: "hint", text: "\uC800\uC7A5\uD558\uACE0 \uBCF4\uB294 \uC911\uC785\uB2C8\uB2E4\u2026 (\uBA54\uC778 \uBAA8\uB378 \uD655\uC778\uC740 \uD55C \uBC88\uC758 \uC2E4\uC81C \uD638\uCD9C\uC785\uB2C8\uB2E4)" }));
-      try {
-        await state.saveVision(patch());
-        hKey.value = "";
-        const r = await state.testVision(path.value.trim(), "");
-        await load();
-        clear(out);
-        const head = r.ok ? `\uBD05\uB2C8\uB2E4 \xB7 ${r.detail} \xB7 ${(r.ms / 1e3).toFixed(1)}\uCD08` : r.refused ? `\uAC70\uC808\uB428 \u2014 \uC774 \uBAA8\uB378\uC740 \uC774 \uADF8\uB9BC\uC744 \uBB18\uC0AC\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uBB34\uAC80\uC5F4/\uB85C\uCEEC \uBAA8\uB378\uB85C \uBC14\uAFB8\uAC70\uB098 \uB2E4\uB978 \uC774\uBBF8\uC9C0\uB97C \uC2DC\uB3C4\uD558\uC138\uC694.` : `\uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4${r.detail ? " \xB7 " + r.detail : ""}`;
-        out.appendChild(el("div", { class: "notice " + (r.ok ? "ok" : "err") }, [
-          el("div", { text: head }),
-          el("pre", { class: "mono", style: { maxHeight: "220px" }, text: r.text || r.error || "" }),
-          r.metrics ? el("pre", { class: "mono hint", style: { maxHeight: "140px" }, text: JSON.stringify(r.metrics, null, 1) }) : null
-        ]));
-      } catch (e) {
-        clear(out);
-        out.appendChild(el("div", { class: "notice err", text: msg17(e) }));
-      } finally {
-        test.disabled = false;
-      }
-    });
-    void load();
-    return foldableCard("vision-card", "\uBE44\uC804 \uD234", [
-      el("div", { class: "hint", style: { marginBottom: "8px" }, text: "\uC77C\uBC18 \uC5D0\uC774\uC804\uD2B8\uAC00 \uC774\uBBF8\uC9C0\uB97C \uC9C1\uC811 \uBCF4\uACE0 \uD310\uB2E8\xB7\uAC80\uC218\xB7\uC870\uC815\uD560 \uB54C \uC4F0\uB294 view_image \xB7 compare_images \xB7 review_folder \uD234\uC785\uB2C8\uB2E4. \uB204\uAC00 \uBCFC\uC9C0 \uD558\uB098\uB97C \uACE0\uB985\uB2C8\uB2E4." }),
-      status,
-      el("label", { class: "field" }, [el("span", { text: "\uBCF4\uAE30 \uC635\uC158" }), modeSel]),
-      modeNote,
-      nativePane,
-      helperPane,
-      offPane,
-      commonPane,
-      el("div", { class: "row", style: { marginTop: "8px" } }, [save, path, test]),
-      out
-    ]);
-  }
-  function buildWebsearchCard() {
-    const modeSel = el("select");
-    const modeNote = el("div", { class: "hint", style: { margin: "4px 0 10px" } });
-    const status = el("div", { class: "hint", style: { marginBottom: "8px" } });
-    const out = el("div", { class: "outbox" });
-    let st = null;
-    let keep = "__keep__";
-    let keyList = [];
-    const nativeInfo = el("div", { class: "hint" });
-    const nativePane = el("div", { class: "wsmode" }, [nativeInfo]);
-    const gModel = el("input", { placeholder: "gemini-3.7-flash" });
-    const gKeySel = el("select");
-    const gKey = el("input", { type: "password", placeholder: "Google AI Studio API \uD0A4" });
-    const gKeyRow = el("label", { class: "field" }, [el("span", { text: "API \uD0A4 \uC9C1\uC811 \uC785\uB825" }), gKey]);
-    const gInstr = el("textarea", { rows: "4" });
-    const gReset = el("button", { class: "ghost tiny", text: "\uAE30\uBCF8 \uC9C0\uCE68\uC73C\uB85C" });
-    gReset.addEventListener("click", () => {
-      gInstr.value = st?.gemini.defaultInstructions ?? "";
-    });
-    const syncGeminiKey = () => {
-      gKeyRow.style.display = selectedValue(gKeySel) ? "none" : "";
-    };
-    gKeySel.addEventListener("change", syncGeminiKey);
-    const geminiPane = el("div", { class: "wsmode" }, [
-      el("div", { class: "hint", style: { marginBottom: "8px" }, text: "Google AI Studio \uD0A4\uB098 Vertex AI \uD0A4\uB85C Gemini \uAC00 Google \uAC80\uC0C9\uC73C\uB85C \uCC3E\uACE0 \uC77D\uC5B4 \uCD9C\uCC98\uAC00 \uBD99\uC740 \uB2F5\uC744 \uB3CC\uB824\uC90D\uB2C8\uB2E4. \uD0A4 \uBAA9\uB85D\uC5D0\uB294 \uC774 \uB450 \uC885\uB958\uB9CC \uB098\uC635\uB2C8\uB2E4 \u2014 OpenRouter \uB4F1 \uB2E4\uB978 \uD0A4\uB85C \uAC80\uC0C9\uD558\uB824\uBA74 \uC704\uC5D0\uC11C '\uBA54\uC778 \uC5D0\uC774\uC804\uD2B8 \uB0B4\uC7A5 \uAC80\uC0C9\uD234 \uC0AC\uC6A9'\uC744 \uACE0\uB974\uC138\uC694." }),
-      el("label", { class: "field" }, [el("span", { text: "\uBAA8\uB378" }), gModel]),
-      el("label", { class: "field" }, [el("span", { text: "API \uD0A4 (\uD0A4 \uBAA9\uB85D\uC5D0\uC11C)" }), gKeySel]),
-      gKeyRow,
-      el("label", { class: "field" }, [el("span", { text: "\uC5D0\uC774\uC804\uD2B8 \uC9C0\uCE68" }), gInstr]),
-      el("div", { class: "row" }, [gReset])
-    ]);
-    const pSel = el("select");
-    const pKey = el("input", { type: "password", placeholder: "API \uD0A4" });
-    const pUrl = el("input", { placeholder: "https://searx.example.com" });
-    const pMax = el("input", { type: "number", min: "1", max: "8", value: "5" });
-    const pKeyRow = el("label", { class: "field" }, [el("span", { text: "API \uD0A4" }), pKey]);
-    const pUrlRow = el("label", { class: "field" }, [el("span", { text: "\uC8FC\uC18C (baseUrl)" }), pUrl]);
-    const pNote = el("div", { class: "hint" });
-    const syncProvider = () => {
-      const p = st?.providers.find((x) => x.id === selectedValue(pSel));
-      pKeyRow.style.display = p?.needsKey ? "" : "none";
-      pUrlRow.style.display = p?.needsUrl ? "" : "none";
-      pKey.placeholder = st?.apiKeySet ? "(\uC800\uC7A5\uB41C \uD0A4 \uC720\uC9C0 \u2014 \uBC14\uAFB8\uB824\uBA74 \uC785\uB825)" : "API \uD0A4";
-      pNote.textContent = p?.note ?? "";
-    };
-    pSel.addEventListener("change", syncProvider);
-    const providerPane = el("div", { class: "wsmode" }, [
-      el("label", { class: "field" }, [el("span", { text: "\uC81C\uACF5\uC790" }), pSel]),
-      pNote,
-      pKeyRow,
-      pUrlRow,
-      el("label", { class: "field" }, [el("span", { text: "\uACB0\uACFC \uC218 (1\u20138)" }), pMax])
-    ]);
-    const panes = { native: nativePane, gemini: geminiPane, provider: providerPane };
-    const syncMode = () => {
-      const m = selectedValue(modeSel);
-      for (const [id, pane] of Object.entries(panes)) pane.style.display = id === m ? "" : "none";
-      modeNote.textContent = st?.modes.find((x) => x.id === m)?.note ?? "";
-    };
-    modeSel.addEventListener("change", syncMode);
-    const load = async () => {
-      try {
-        const [r, k] = await Promise.all([state.websearch(), state.apiKeys().catch(() => ({ keys: [] }))]);
-        st = r;
-        keep = r.keepSentinel || keep;
-        keyList = k.keys ?? [];
-        clear(modeSel);
-        for (const m of r.modes) modeSel.appendChild(el("option", { value: m.id, text: `${r.modes.indexOf(m) + 1}. ${m.name}` }));
-        setSelected(modeSel, r.mode);
-        clear(nativeInfo);
-        nativeInfo.appendChild(el("div", { text: `\uC77C\uBC18 \uC5D0\uC774\uC804\uD2B8: ${r.agent.model || "(\uBAA8\uB378 \uC5C6\uC74C)"} @ ${r.agent.host || "(\uC8FC\uC18C \uC5C6\uC74C)"}` }));
-        nativeInfo.appendChild(el("div", { text: r.nativeShape ? `\uAE30\uC5B5\uD55C \uBC29\uC2DD: ${r.nativeShapeLabel || r.nativeShape} \u2014 \uD14C\uC2A4\uD2B8\uB85C \uB2E4\uC2DC \uCC3E\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4.` : "\uC544\uC9C1 \uD14C\uC2A4\uD2B8\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uD14C\uC2A4\uD2B8\uAC00 \uC5EC\uB7EC \uBC29\uC2DD\uC744 \uCC28\uB840\uB85C \uC2DC\uB3C4\uD574 \uB418\uB294 \uAC83\uC744 \uAE30\uC5B5\uD569\uB2C8\uB2E4 (\uCD5C\uB300 \uBA87 \uBD84)." }));
-        gModel.value = r.gemini.model === r.gemini.defaultModel ? "" : r.gemini.model;
-        gModel.placeholder = r.gemini.defaultModel;
-        clear(gKeySel);
-        gKeySel.appendChild(el("option", { value: "", text: r.gemini.apiKeySet ? "(\uC9C1\uC811 \uC785\uB825\uD55C \uD0A4 \uC0AC\uC6A9)" : "(\uC9C1\uC811 \uC785\uB825)" }));
-        const kinds = r.gemini.keyKinds;
-        for (const key of keyList) {
-          const kind = kinds ? kinds[key.id] : "aistudio";
-          if (!kind && key.id !== r.gemini.keyRef) continue;
-          const label2 = kind === "vertex" ? "Vertex" : kind === "aistudio" ? "AI Studio" : "\uC774 \uC6A9\uB3C4\uC5D0 \uC4F8 \uC218 \uC5C6\uB294 \uD0A4";
-          gKeySel.appendChild(el("option", { value: key.id, text: `${key.name} \xB7 ${label2}` }));
-        }
-        setSelected(gKeySel, r.gemini.keyRef);
-        gKey.placeholder = r.gemini.apiKeySet ? "(\uC800\uC7A5\uB41C \uD0A4 \uC720\uC9C0 \u2014 \uBC14\uAFB8\uB824\uBA74 \uC785\uB825)" : "Google AI Studio API \uD0A4";
-        gInstr.value = r.gemini.instructions;
-        gInstr.placeholder = r.gemini.defaultInstructions;
-        syncGeminiKey();
-        clear(pSel);
-        for (const p of r.providers) pSel.appendChild(el("option", { value: p.id, text: p.name }));
-        setSelected(pSel, r.provider);
-        pUrl.value = r.baseUrl || "";
-        pMax.value = String(r.maxResults || 5);
-        syncProvider();
-        syncMode();
-        status.textContent = r.ready ? `\uC9C0\uAE08: ${r.modes.find((m) => m.id === r.mode)?.name ?? r.mode} \u2014 \uAC80\uC0C9 \uAC00\uB2A5` : `\uAC80\uC0C9 \uBD88\uAC00: ${r.whyNot}`;
-        status.className = "hint " + (r.ready ? "" : "diff-del-n");
-      } catch (e) {
-        status.textContent = msg17(e);
-      }
-    };
-    const patch = () => {
-      const m = selectedValue(modeSel);
-      const p = { mode: m };
-      if (m === "gemini") {
-        p.geminiModel = gModel.value.trim();
-        p.geminiKeyRef = selectedValue(gKeySel);
-        p.geminiApiKey = gKey.value ? gKey.value : st?.gemini.apiKeySet ? keep : "";
-        p.geminiInstructions = gInstr.value.trim();
-      } else if (m === "provider") {
-        p.provider = selectedValue(pSel);
-        p.apiKey = pKey.value ? pKey.value : st?.apiKeySet ? keep : "";
-        p.baseUrl = pUrl.value.trim();
-        p.maxResults = Math.max(1, Math.min(8, Number(pMax.value) || 5));
-      }
-      return p;
-    };
-    const save = el("button", { class: "primary", text: "\uC800\uC7A5" });
-    save.addEventListener("click", async () => {
-      save.disabled = true;
-      try {
-        await state.saveWebsearch(patch());
-        gKey.value = "";
-        pKey.value = "";
-        await load();
-        clear(out);
-        out.appendChild(el("div", { class: "notice ok", text: "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4." }));
-      } catch (e) {
-        clear(out);
-        out.appendChild(el("div", { class: "notice err", text: msg17(e) }));
-      } finally {
-        save.disabled = false;
-      }
-    });
-    const q = el("input", { placeholder: "\uD14C\uC2A4\uD2B8 \uC9C8\uBB38", value: "RisuAI \uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4 \uBC84\uC804" });
-    const test = el("button", { class: "ghost", text: "\uD14C\uC2A4\uD2B8" });
-    test.addEventListener("click", async () => {
-      test.disabled = true;
-      clear(out);
-      out.appendChild(el("div", { class: "hint", text: "\uC800\uC7A5\uD558\uACE0 \uAC80\uC0C9\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026 (\uB0B4\uC7A5 \uAC80\uC0C9\uC740 \uC5EC\uB7EC \uBC29\uC2DD\uC744 \uC2DC\uB3C4\uD558\uBBC0\uB85C \uBA87 \uBD84 \uAC78\uB9B4 \uC218 \uC788\uC2B5\uB2C8\uB2E4)" }));
-      try {
-        await state.saveWebsearch(patch());
-        gKey.value = "";
-        pKey.value = "";
-        const r = await state.testWebsearch(q.value.trim() || "RisuAI \uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4 \uBC84\uC804");
-        await load();
-        clear(out);
-        out.appendChild(el("div", { class: "notice " + (r.ok ? "ok" : "err") }, [
-          el("div", { text: r.ok ? `\uAC80\uC0C9\uB429\uB2C8\uB2E4 \xB7 ${r.detail} \xB7 ${(r.ms / 1e3).toFixed(1)}\uCD08` : `\uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4${r.detail ? " \xB7 " + r.detail : ""}` }),
-          el("pre", { class: "mono", style: { maxHeight: "260px" }, text: r.text || r.error || "" })
-        ]));
-      } catch (e) {
-        clear(out);
-        out.appendChild(el("div", { class: "notice err", text: msg17(e) }));
-      } finally {
-        test.disabled = false;
-      }
-    });
-    void load();
-    return foldableCard("websearch-card", "\uC6F9 \uAC80\uC0C9 \uD234", [
-      el("div", { class: "hint", style: { marginBottom: "8px" }, text: "\uC77C\uBC18 \uC5D0\uC774\uC804\uD2B8\uAC00 \uC678\uBD80 \uC0AC\uC2E4\uC774 \uD544\uC694\uD560 \uB54C \uC4F0\uB294 web_search \uD234\uC785\uB2C8\uB2E4. \uB204\uAC00 \uAC80\uC0C9\uD560\uC9C0 \uD558\uB098\uB97C \uACE0\uB985\uB2C8\uB2E4." }),
-      status,
-      el("label", { class: "field" }, [el("span", { text: "\uAC80\uC0C9 \uC635\uC158" }), modeSel]),
-      modeNote,
-      nativePane,
-      geminiPane,
-      providerPane,
-      el("div", { class: "row", style: { marginTop: "8px" } }, [save, q, test]),
-      out
-    ]);
-  }
-  function summarise(p) {
-    const bits = [p.model || "\uBAA8\uB378 \uBBF8\uC124\uC815"];
-    if (p.provider === "codex") bits.push("ChatGPT \uC694\uAE08\uC81C");
-    else if (p.keyRef) bits.push("API \uD0A4 \uD0ED\uC758 \uD0A4");
-    if (p.reasoning) bits.push("reasoning " + p.reasoning);
-    if (p.cache) bits.push("\uCE90\uC2DC");
-    if (p.flex) bits.push("Flex");
-    bits.push(`${p.maxTokens.toLocaleString()} \uD1A0\uD070`);
-    if (p.params) bits.push("\uD30C\uB77C\uBBF8\uD130 JSON");
-    if (p.instructions) bits.push("\uAE30\uBCF8\uC9C0\uCE68 \uC788\uC74C");
-    return bits.join(" \xB7 ");
-  }
-  function keyBadges(p) {
-    return !p.apiKey?.set && !p.keyRef && p.provider !== "codex" ? [{ text: "\uD0A4 \uC5C6\uC74C", cls: "warn" }] : [];
-  }
-  function openPicker(kind, refresh3, say) {
-    openListPicker({
-      title: `${KIND_LABEL2[kind]} \uD504\uB9AC\uC14B \uC120\uD0DD`,
-      load: async () => {
-        const r = await state.presets();
-        const mine = r.presets.filter((p) => p.kind === kind);
-        return mine.map((p) => ({
-          id: p.id,
-          name: p.name,
-          hint: summarise(p),
-          selected: !!p.selected,
-          badges: keyBadges(p),
-          // The backend refuses to delete the last general one; hiding the
-          // button states the rule instead of surfacing a refusal.
-          noDelete: kind === "general" && mine.length <= 1
-        }));
-      },
-      onSelect: async (entry) => {
-        await state.selectPreset(entry.id);
-        await refresh3();
-        say(`\u201C${entry.name}\u201D \uC744(\uB97C) \uC4F0\uAE30 \uC2DC\uC791\uD588\uC2B5\uB2C8\uB2E4.`, "ok");
-      },
-      onEdit: (entry) => openEditor(kind, entry.id, refresh3, say),
-      onDelete: async (entry) => {
-        await state.deletePreset(entry.id);
-        await refresh3();
-      },
-      onCreate: () => openEditor(kind, null, refresh3, say),
-      createLabel: "\uC0C8 \uD504\uB9AC\uC14B \uCD94\uAC00"
-    });
-  }
-  function openEditor(kind, id, refresh3, say) {
-    const name = el("input", { placeholder: kind === "search" ? "\uD504\uB9AC\uC14B \uC774\uB984 (\uC608: Gemini \uAC80\uC0C9)" : "\uD504\uB9AC\uC14B \uC774\uB984 (\uC608: \uC815\uBC00 \xB7 \uC800\uB834\uC774)" });
-    const agentName = el("input", { placeholder: "\uD788\uB098" });
-    const baseUrl = el("input", { placeholder: kind === "search" ? "https://generativelanguage.googleapis.com/v1beta/openai" : "https://ai-gateway.vercel.sh/v1" });
-    const model = el("input", { placeholder: kind === "search" ? "gemini-2.5-flash" : "google/gemini-3.7-flash" });
-    const keySel = el("select");
-    const apiKey = el("input", { type: "password", placeholder: "(\uBCC0\uACBD\uD560 \uB54C\uB9CC \uC785\uB825)" });
-    const keyNote = el("span", { class: "hint" });
-    const ownKeyRow = el("label", { class: "field" }, [el("span", { text: "API Key (\uC9C1\uC811 \uC785\uB825)" }), apiKey, keyNote]);
-    const maxTokens = el("input", { placeholder: kind === "search" ? "16000" : "32000" });
-    const maxWarn = el("div", { class: "hint warn", style: { display: "none", marginTop: "-4px", marginBottom: "6px" } });
-    const syncMaxWarn = () => {
-      const n = Number(maxTokens.value);
-      const big = Number.isFinite(n) && n > MAX_OUTPUT_SANE;
-      maxWarn.style.display = big ? "" : "none";
-      maxWarn.textContent = big ? `${n.toLocaleString()} \uC740 \uB108\uBB34 \uD07D\uB2C8\uB2E4. \uBAA8\uB378\uC774 \uC2E4\uC81C\uB85C \uC4F0\uB294 \uCD9C\uB825\uC740 \uB300\uBD80\uBD84 6\uB9CC 5\uCC9C \uD1A0\uD070 \uC774\uD558\uB77C \uB354 \uB298\uC9C0 \uC54A\uACE0, \uC774 \uAC12\uB9CC\uD07C \uB300\uD654 \uAE30\uB85D \uC608\uC0B0\uC774 \uC904\uC5B4\uB4E4\uBA70(\uC790\uB3D9 \uC694\uC57D \uAE30\uC900\uBCF4\uB2E4 \uD06C\uBA74 \uB300\uD654\uB97C \uAC70\uC758 \uBABB \uBCF4\uB0C5\uB2C8\uB2E4) OpenRouter \uAC19\uC740 \uC120\uBD88 \uC81C\uACF5\uC790\uB294 \uC694\uCCAD\uB9C8\uB2E4 \uC774\uB9CC\uD07C\uC758 \uAE08\uC561\uC744 \uBBF8\uB9AC \uC7A1\uC2B5\uB2C8\uB2E4. 32000 \uC744 \uAD8C\uC7A5\uD569\uB2C8\uB2E4.` : "";
-    };
-    maxTokens.addEventListener("input", syncMaxWarn);
-    const temperature = el("input", { placeholder: "(\uBE44\uC6C0 = \uBCF4\uB0B4\uC9C0 \uC54A\uC74C)" });
-    const reasoning = reasoningSelect();
-    const params = el("textarea", {
-      placeholder: '{"reasoning_effort": "medium", "temperature": null}',
-      style: { minHeight: "64px", fontFamily: "ui-monospace, Menlo, Consolas, monospace", fontSize: "12px" }
-    });
-    const paramsNote = el("div", { class: "hint", style: { marginTop: "-4px", marginBottom: "10px" } });
-    const provBox = el("div", { class: "notice", style: { marginBottom: "10px", display: "none" } });
-    let providers = [];
-    const cache2 = el("input", { type: "checkbox" });
-    const flex = el("input", { type: "checkbox" });
-    const instructions = el("textarea", {
-      placeholder: kind === "search" ? "\uAC80\uC0C9 \uC5D0\uC774\uC804\uD2B8\uAC00 \uC9C0\uD0AC \uC9C0\uCE68 (\uC608: \uD55C\uAD6D\uC5B4 \uC790\uB8CC \uC6B0\uC120, \uCD9C\uCC98 3\uAC1C \uC774\uC0C1). \uBE44\uC6CC \uB450\uC154\uB3C4 \uB429\uB2C8\uB2E4." : "\uC5D0\uC774\uC804\uD2B8\uAC00 \uD56D\uC0C1 \uC9C0\uD0AC \uC9C0\uCE68\uC744 \uC801\uC5B4 \uC8FC\uC138\uC694. \uBE44\uC6CC \uB450\uC154\uB3C4 \uB429\uB2C8\uB2E4.",
-      style: { minHeight: "110px" }
-    });
-    const instCount = el("div", { class: "hint" });
-    const out = el("div");
-    let keepSentinel = "__keep__";
-    let keys = [];
-    const keyRow = el("label", { class: "field" }, [el("span", { text: "API \uD0A4" }), keySel]);
-    const keyHint = el("div", { class: "hint", style: { marginTop: "-4px", marginBottom: "10px" } }, [
-      "API \uD0A4/\uC778\uC99D \uD0ED\uC758 \uD0A4\uB97C \uACE0\uB974\uAC70\uB098 \uC9C1\uC811 \uC785\uB825\uD569\uB2C8\uB2E4. \uD0A4\uB97C \uACE0\uB974\uBA74 \uC8FC\uC18C\uB3C4 \uB530\uB77C\uC635\uB2C8\uB2E4."
-    ]);
-    const urlRow = el("label", { class: "field" }, [el("span", { text: "Base URL" }), baseUrl]);
-    const codexBox = buildCodexBox(model, false);
-    const isCodex = () => selectedValue(keySel) === CODEX_KEY;
-    const syncCount2 = () => {
-      instCount.textContent = `${instructions.value.length}\uC790`;
-    };
-    instructions.addEventListener("input", syncCount2);
-    syncCount2();
-    const syncKeyRow = () => {
-      const codex = isCodex();
-      const fromKeyPage = !codex && !!selectedValue(keySel);
-      urlRow.style.display = codex || fromKeyPage ? "none" : "";
-      ownKeyRow.style.display = codex || fromKeyPage ? "none" : "";
-      codexBox.root.style.display = codex ? "" : "none";
-      if (codex) void codexBox.refresh();
-    };
-    keySel.addEventListener("change", syncKeyRow);
-    const profileFor = () => {
-      if (isCodex()) return null;
-      const k = keys.find((x) => x.id === selectedValue(keySel));
-      const url = (baseUrl.value || k?.baseUrl || "").toLowerCase().replace(/^https?:\/\//, "");
-      const byUrl = url ? providers.find((p) => p.hosts.some((h) => url.includes(h))) : null;
-      if (byUrl) return byUrl;
-      const pv = (k?.provider || "").trim().toLowerCase();
-      return pv ? providers.find((p) => p.id === pv || p.name.toLowerCase() === pv) ?? null : null;
-    };
-    const syncProvider = () => {
-      const p = profileFor();
-      clear(provBox);
-      provBox.style.display = p ? "" : "none";
-      if (!p) return;
-      const fill2 = el("button", { class: "ghost tiny", text: "\uC608\uC2DC JSON \uCC44\uC6B0\uAE30" });
-      fill2.addEventListener("click", () => {
-        let cur = {};
-        try {
-          cur = params.value.trim() ? JSON.parse(params.value) : {};
-        } catch {
-          cur = {};
-        }
-        params.value = JSON.stringify({ ...p.template, ...cur }, null, 1).replace(/\n\s*/g, " ");
-      });
-      provBox.appendChild(el("div", {}, [
-        el("b", { text: p.name }),
-        el("span", { class: "dim", text: ` \xB7 ${p.endpoint === "responses" ? "Responses API" : "Chat Completions"} \xB7 \uCD9C\uB825 \uC0C1\uD55C ${p.capField}` })
-      ]));
-      if (p.note) provBox.appendChild(el("div", { class: "hint", text: p.note }));
-      for (const n of p.modelNotes) provBox.appendChild(el("div", { class: "hint", text: "\xB7 " + n }));
-      if (p.unsupported.length) provBox.appendChild(el("div", { class: "hint", text: "\uBCF4\uB0B4\uC9C0 \uC54A\uB294 \uD544\uB4DC: " + p.unsupported.join(", ") }));
-      if (p.modelExample) provBox.appendChild(el("div", { class: "hint", text: "\uBAA8\uB378 \uC774\uB984 \uC608: " + p.modelExample }));
-      const row = el("div", { class: "row", style: { marginTop: "4px" } }, [
-        Object.keys(p.template).length ? fill2 : null,
-        p.docs ? el("a", { href: p.docs, target: "_blank", rel: "noopener", class: "hint", text: "\uBB38\uC11C \u2197" }) : null
-      ]);
-      provBox.appendChild(row);
-    };
-    keySel.addEventListener("change", syncProvider);
-    baseUrl.addEventListener("input", syncProvider);
-    model.addEventListener("input", syncProvider);
-    const catalogBtn = el("button", { class: "ghost tiny", text: "\uCE74\uD0C8\uB85C\uADF8\uC5D0\uC11C \uCC3E\uAE30", title: "models.dev \uC5D0\uC11C \uD504\uB85C\uBC14\uC774\uB354\xB7\uBAA8\uB378\uC744 \uCC3E\uC544 \uCC44\uC6C1\uB2C8\uB2E4" });
-    catalogBtn.addEventListener("click", () => openCatalogPicker(catalogBtn, (m, api) => {
-      model.value = m.id;
-      if (api && !baseUrl.value) baseUrl.value = api;
-    }));
-    const load = async () => {
-      try {
-        const r = await state.presets();
-        keepSentinel = r.keepSentinel || keepSentinel;
-        keys = r.keys ?? [];
-        providers = r.providers ?? [];
-        paramsNote.textContent = `\uC694\uCCAD \uD544\uB4DC \uC774\uB984 \uADF8\uB300\uB85C, null \uC740 "\uBCF4\uB0B4\uC9C0 \uC54A\uC74C". \uC704 \uCE78\uB4E4\uBCF4\uB2E4 \uC6B0\uC120\uD569\uB2C8\uB2E4. \uC624\uB958 \uBA54\uC2DC\uC9C0\uAC00 \uC54C\uB824\uC8FC\uB294 JSON \uC744 \uC5EC\uAE30\uC5D0 \uBD99\uC785\uB2C8\uB2E4. (${r.maxParams ?? 4e3}\uC790\uAE4C\uC9C0)`;
-        clear(keySel);
-        keySel.appendChild(el("option", { value: "", text: "\uC9C1\uC811 \uC785\uB825" }));
-        for (const k of keys) keySel.appendChild(el("option", { value: k.id, text: `${k.name}${k.provider ? " \xB7 " + k.provider : ""}` }));
-        if (codexOffered()) {
-          keySel.appendChild(el("option", { value: CODEX_KEY, text: "ChatGPT \uC694\uAE08\uC81C (Sign in with ChatGPT)" }));
-        }
-        const p = id ? r.presets.find((x) => x.id === id) : null;
-        if (!p) {
-          agentName.value = r.defaultAgentName || "\uD788\uB098";
-          instructions.value = r.defaultInstructions?.[kind] || "";
-          syncCount2();
-          keyNote.textContent = "\uC124\uC815\uB418\uC9C0 \uC54A\uC74C";
-          syncKeyRow();
-          syncProvider();
-          return;
-        }
-        agentName.value = p.agentName || r.defaultAgentName || "\uD788\uB098";
-        name.value = p.name;
-        baseUrl.value = p.baseUrl;
-        model.value = p.model;
-        maxTokens.value = String(p.maxTokens);
-        syncMaxWarn();
-        temperature.value = p.temperature === null || p.temperature === void 0 ? "" : String(p.temperature);
-        params.value = p.params || "";
-        setSelected(reasoning, p.reasoning || "");
-        setSelected(keySel, p.provider === "codex" ? CODEX_KEY : p.keyRef || "");
-        cache2.checked = p.cache;
-        flex.checked = p.flex;
-        instructions.value = p.instructions || "";
-        syncCount2();
-        syncKeyRow();
-        syncProvider();
-        keyNote.textContent = p.apiKey?.set ? `\uC124\uC815\uB428 (${p.apiKey.length}\uC790) \u2014 \uBC14\uAFB8\uB824\uBA74 \uC0C8\uB85C \uC785\uB825` : "\uC124\uC815\uB418\uC9C0 \uC54A\uC74C";
-      } catch (e) {
-        keyNote.textContent = msg17(e);
-      }
-    };
-    const save = el("button", { class: "primary", text: "\uC800\uC7A5" });
-    const cancel = el("button", { class: "ghost", text: "\uCDE8\uC18C" });
-    const body = el("div", {}, [
-      el("label", { class: "field" }, [el("span", { text: "\uD504\uB9AC\uC14B \uC774\uB984" }), name]),
-      kind === "general" ? el("label", { class: "field" }, [el("span", { text: "\uC5D0\uC774\uC804\uD2B8 \uC774\uB984 (\uB300\uD654\uC5D0\uC11C \uBD80\uB974\uB294 \uC774\uB984)" }), agentName]) : null,
-      keyRow,
-      keyHint,
-      codexOffered() ? codexBox.root : null,
-      ownKeyRow,
-      urlRow,
-      el("label", { class: "field" }, [
-        el("span", {}, [el("span", { text: "Model " }), catalogBtn]),
-        model
-      ]),
-      kind === "search" ? el("div", { class: "notice", style: { marginBottom: "10px" }, text: "\uAC80\uC0C9 \uC5D0\uC774\uC804\uD2B8\uC5D0\uB294 \uAC80\uC0C9\uC5D0 \uAC15\uD558\uACE0 \uC800\uB834\uD55C \uBAA8\uB378\uC744 \uAD8C\uD569\uB2C8\uB2E4 \u2014 Google Gemini(\uC608: gemini-2.5-flash, OpenAI \uD638\uD658 \uC5D4\uB4DC\uD3EC\uC778\uD2B8 \u2026/v1beta/openai). \uC2E4\uC81C \uAC80\uC0C9\uC740 \uC5D0\uC774\uC804\uD2B8 \uD0ED \uC544\uB798 \u201C\uAC80\uC0C9 \uC81C\uACF5\uC790\u201D \uCE74\uB4DC\uB85C \uD569\uB2C8\uB2E4." }) : null,
-      el("div", { class: "row" }, [
-        el("label", { class: "field grow" }, [el("span", { text: "\uCD5C\uB300 \uCD9C\uB825 \uD1A0\uD070" }), maxTokens]),
-        el("label", { class: "field grow" }, [el("span", { text: "temperature" }), temperature])
-      ]),
-      maxWarn,
-      el("div", { class: "hint", style: { marginTop: "-4px", marginBottom: "10px" } }, [
-        "\uC0AC\uACE0 \uBAA8\uB378\uC740 \uC0DD\uAC01\uD55C \uD1A0\uD070\uB3C4 \uCD9C\uB825\uC5D0 \uD3EC\uD568\uB418\uBBC0\uB85C \uB108\uBB34 \uC791\uAC8C \uC7A1\uC9C0 \uB9C8\uC138\uC694 \u2014 32000 \uAD8C\uC7A5(\uB300\uBD80\uBD84 \uC774\uAC83\uC73C\uB85C \uCDA9\uBD84\uD558\uACE0, \uBAA8\uB378 \uD55C\uB3C4\uBCF4\uB2E4 \uD06C\uAC8C \uB123\uC5B4\uB3C4 \uB298\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4). temperature \uB294 \uBE44\uC6B0\uBA74 \uBCF4\uB0B4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
-      ]),
-      el("label", { class: "field" }, [el("span", { text: "Reasoning" }), reasoning]),
-      el("div", { class: "row", style: { marginBottom: "8px" } }, [
-        el(
-          "label",
-          { class: "checkrow", title: "\uAC19\uC740 \uC9C0\uC2DC\uBB38\xB7\uD234 \uC815\uC758\uB97C \uB2E4\uC2DC \uBCF4\uB0BC \uB54C \uCE90\uC2DC\uB97C \uD0DC\uC6C1\uB2C8\uB2E4" },
-          [cache2, el("span", { text: "\uD504\uB86C\uD504\uD2B8 \uCE90\uC2DC" })]
-        ),
-        el(
-          "label",
-          { class: "checkrow", title: "\uC2F8\uC9C0\uB9CC \uB290\uB9BD\uB2C8\uB2E4. \uB300\uAE30\uAC00 \uAE38\uC5B4\uC9C8 \uC218 \uC788\uC2B5\uB2C8\uB2E4" },
-          [flex, el("span", { text: "Flex \uD2F0\uC5B4" })]
-        )
-      ]),
-      el("div", { class: "hint", style: { marginBottom: "12px" } }, [
-        "\uD504\uB85C\uBC14\uC774\uB354\uC5D0 \uB530\uB77C \uC9C0\uC6D0\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uC624\uB958\uAC00 \uB098\uBA74 \uBA3C\uC800 \uAEBC \uBCF4\uC138\uC694."
-      ]),
-      provBox,
-      el("label", { class: "field" }, [el("span", { text: "\uD30C\uB77C\uBBF8\uD130 JSON (\uC120\uD0DD)" }), params]),
-      paramsNote,
-      el("label", { class: "field" }, [
-        el("span", { text: "\uAE30\uBCF8\uC9C0\uCE68" }),
-        instructions,
-        instCount
-      ]),
-      el("div", { class: "hint", style: { marginTop: "-4px", marginBottom: "12px" } }, [
-        "\uAE30\uBCF8 \uADDC\uCE59 \uB4A4\uC5D0 \uB367\uBD99\uC2B5\uB2C8\uB2E4. \u201C\uC804\uC0AC\uC5D0 \uC9C1\uC811 \uC4F0\uC9C0 \uC54A\uB294\uB2E4\u201D \uAC19\uC740 \uC548\uC804 \uADDC\uCE59\uC740 \uC5EC\uAE30\uC11C \uB4A4\uC9D1\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."
-      ]),
-      out,
-      el("div", { class: "row" }, [save, cancel])
-    ]);
-    const close = modal(`${KIND_LABEL2[kind]} \u2014 ${id ? "\uD504\uB9AC\uC14B \uC218\uC815" : "\uC0C8 \uD504\uB9AC\uC14B"}`, body, { wide: true, sticky: true });
-    cancel.addEventListener("click", close);
-    save.addEventListener("click", async () => {
-      save.disabled = true;
-      try {
-        const saved2 = await state.savePreset(name.value, {
-          kind,
-          provider: isCodex() ? "codex" : "",
-          keyRef: isCodex() ? "" : selectedValue(keySel),
-          baseUrl: baseUrl.value,
-          model: model.value,
-          // Leave the stored key alone unless a new one was typed.
-          apiKey: apiKey.value ? apiKey.value : keepSentinel,
-          maxTokens: maxTokens.value === "" ? void 0 : Number(maxTokens.value),
-          // '' is a value here: "do not send". undefined would keep the old one.
-          temperature: temperature.value.trim() === "" ? "" : Number(temperature.value),
-          params: params.value.trim(),
-          reasoning: selectedValue(reasoning),
-          cache: cache2.checked,
-          flex: flex.checked,
-          instructions: instructions.value,
-          agentName: agentName.value.trim() || void 0
-        }, id ?? void 0);
-        close();
-        await refresh3();
-        say(saved2.selected ? "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4." : `\u201C${saved2.name}\u201D \uC744(\uB97C) \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uC4F0\uB824\uBA74 \uC544\uB798\uC5D0\uC11C \uC120\uD0DD\uD558\uC138\uC694.`, "ok");
-        openPicker(kind, refresh3, say);
-      } catch (e) {
-        clear(out);
-        out.appendChild(el("div", { class: "notice err", text: msg17(e) }));
-      } finally {
-        save.disabled = false;
-      }
-    });
-    void load();
-  }
-  function buildCodexBox(modelInput, withLogin) {
-    const line = el("div", { class: "hint" });
-    const notes = el("div");
-    const out = el("div", { class: "outbox" });
-    const login = el("button", { class: "primary tiny", text: "Continue with ChatGPT" });
-    const logout = el("button", { class: "ghost tiny", text: "\uB85C\uADF8\uC544\uC6C3" });
-    const addAccount = el("button", { class: "ghost tiny", text: "\uB2E4\uB978 \uACC4\uC815 \uCD94\uAC00" });
-    const accountSel = el("select", { class: "tiny" });
-    const switchBtn = el("button", { class: "ghost tiny", text: "\uC774 \uACC4\uC815\uC73C\uB85C \uB85C\uADF8\uC778" });
-    const switchRow = el("div", { class: "row", style: { marginTop: "6px" } }, [accountSel, switchBtn]);
-    const usage = el("a", { href: "https://chatgpt.com/settings/usage", target: "_blank", rel: "noopener", text: "\uC0AC\uC6A9\uB7C9 \uAD00\uB9AC" });
-    const paste = el("input", { placeholder: "\uCF5C\uBC31 \uC8FC\uC18C \uC804\uCCB4\uB97C \uBD99\uC5EC\uB123\uAE30 (127.0.0.1:\u2026/auth/callback?code=\u2026)", autocomplete: "off", spellcheck: "false" });
-    const finish = el("button", { class: "ghost tiny", text: "\uBD99\uC5EC\uB123\uC740 \uC8FC\uC18C\uB85C \uC644\uB8CC" });
-    const pasteRow = el("div", { class: "row" }, [paste, finish]);
-    pasteRow.style.display = "none";
-    const models = el("div", { class: "row" });
-    let pendingState = "";
-    let poll = null;
-    const stopPoll = () => {
-      if (poll) {
-        poll();
-        poll = null;
-      }
-    };
-    const refresh3 = async () => {
-      try {
-        const s2 = await state.codexStatus();
-        if (s2.usageUrl) usage.setAttribute("href", s2.usageUrl);
-        const who = s2.email || "\uACC4\uC815";
-        line.textContent = s2.loggedIn ? `ChatGPT \uC694\uAE08\uC81C \uC0AC\uC6A9 \uC911 \xB7 ${who}` : s2.signedIn && !s2.planEnabled ? `\uB85C\uADF8\uC778\uB428 \xB7 ${who} \xB7 \uC694\uAE08\uC81C \uC0AC\uC6A9\uC774 \uD5C8\uC6A9\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4` : "\uB85C\uADF8\uC778\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. ChatGPT \uACC4\uC815\uC73C\uB85C \uACC4\uC18D\uD558\uBA74 \uC5D0\uC774\uC804\uD2B8\uAC00 ChatGPT \uC694\uAE08\uC81C\uB85C \uB3D9\uC791\uD569\uB2C8\uB2E4.";
-        clear(notes);
-        if (s2.legacy && !s2.registered) {
-          notes.appendChild(el("div", {
-            class: "notice warn",
-            style: { marginBottom: "6px" },
-            text: "\uC608\uC804 \uBC29\uC2DD(Codex CLI \uB85C\uADF8\uC778)\uC740 \uB354 \uC774\uC0C1 \uC4F0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. OpenAI \uACF5\uC2DD \uBC29\uC2DD\uC73C\uB85C \uD55C \uBC88 \uB2E4\uC2DC \uB85C\uADF8\uC778\uD574 \uC8FC\uC138\uC694."
-          }));
-        }
-        if (s2.signedIn && !s2.planEnabled && withLogin) {
-          const allow = el("button", { class: "primary tiny", text: "\uC694\uAE08\uC81C \uC0AC\uC6A9 \uD5C8\uC6A9" });
-          allow.addEventListener("click", () => void begin("", true));
-          notes.appendChild(el("div", { class: "notice warn", style: { marginBottom: "6px" } }, [
-            el("div", { text: "\uB85C\uADF8\uC778\uC5D0 ChatGPT \uC694\uAE08\uC81C \uC0AC\uC6A9 \uAD8C\uD55C\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uD5C8\uC6A9\uD558\uAC70\uB098, API \uD0A4 \uD0ED\uC5D0\uC11C \uB2E4\uB978 \uD0A4\uB97C \uC4F0\uC138\uC694." }),
-            el("div", { style: { marginTop: "4px" } }, [allow])
-          ]));
-        }
-        if (s2.welcome && withLogin) {
-          const ok = el("button", { class: "primary tiny", text: "\uD655\uC778" });
-          ok.addEventListener("click", () => {
-            void state.codexWelcomeSeen().then(refresh3, () => void 0);
-          });
-          notes.appendChild(el("div", { class: "notice", style: { marginBottom: "6px" } }, [
-            el("strong", { text: "ChatGPT \uC694\uAE08\uC81C\uB97C \uC0AC\uC6A9 \uC911\uC785\uB2C8\uB2E4" }),
-            el("div", { text: "Risu Hina \uC5D0\uC774\uC804\uD2B8\uC758 \uC694\uCCAD\uC740 \uC774\uC81C ChatGPT \uC694\uAE08\uC81C \uC0AC\uC6A9\uB7C9\uC73C\uB85C \uCC98\uB9AC\uB429\uB2C8\uB2E4. \uC0AC\uC6A9\uB7C9\uACFC \uC774 \uC571\uC758 \uD55C\uB3C4\uB294 ChatGPT \uC124\uC815\uC5D0\uC11C \uAD00\uB9AC\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4." }),
-            el("div", { class: "row", style: { marginTop: "4px" } }, [ok])
-          ]));
-        }
-        login.style.display = s2.loggedIn || s2.signedIn && !s2.planEnabled ? "none" : "";
-        logout.style.display = s2.signedIn ? "" : "none";
-        addAccount.style.display = s2.registered ? "" : "none";
-        const others = s2.accounts.filter((a) => !a.active);
-        switchRow.style.display = others.length ? "" : "none";
-        clear(accountSel);
-        for (const a of others) accountSel.appendChild(el("option", { value: a.clientId, text: a.email || a.clientId.slice(0, 16) }));
-        if (s2.loggedIn) {
-          pasteRow.style.display = "none";
-          stopPoll();
-        }
-        clear(models);
-        if (modelInput) {
-          if (s2.modelsError) models.appendChild(el("span", { class: "hint", text: "\uBAA8\uB378 \uBAA9\uB85D\uC744 \uBABB \uAC00\uC838\uC654\uC2B5\uB2C8\uB2E4: " + s2.modelsError }));
-          for (const m of s2.models) {
-            const b = el("button", { class: "ghost tiny", text: s2.modelNames?.[m] || m, title: m });
-            b.addEventListener("click", () => {
-              modelInput.value = m;
-            });
-            models.appendChild(b);
-          }
-        }
-      } catch (e) {
-        line.textContent = msg17(e);
-      }
-    };
-    const begin = async (account, consent = false) => {
-      login.disabled = true;
-      clear(out);
-      try {
-        const r = await state.codexLoginStart(account, consent);
-        pendingState = r.state;
-        const a = el("a", { href: r.url, target: "_blank", rel: "noopener", text: "\uBE0C\uB77C\uC6B0\uC800\uC5D0\uC11C ChatGPT \uB85C\uADF8\uC778 \uC5F4\uAE30" });
-        const urlBox = el("input", { value: r.url, readonly: "readonly", class: "mono" });
-        urlBox.addEventListener("focus", () => {
-          try {
-            urlBox.select();
-          } catch {
-          }
-        });
-        const copy = el("button", { class: "ghost tiny", text: "\uBCF5\uC0AC" });
-        copy.addEventListener("click", () => {
-          try {
-            urlBox.select();
-            document.execCommand("copy");
-            copy.textContent = "\uBCF5\uC0AC\uB428";
-          } catch {
-            copy.textContent = "\uAE38\uAC8C \uB20C\uB7EC \uBCF5\uC0AC";
-          }
-        });
-        const where = r.redirectUri.replace(/^https?:\/\//, "").replace(/\/auth\/callback$/, "");
-        out.appendChild(el("div", { class: "notice" }, [
-          el("div", {}, [a]),
-          el("div", { class: "row", style: { marginTop: "6px" } }, [urlBox, copy]),
-          el("ol", { class: "hint steps" }, [
-            el("li", { text: r.newAccount ? "\uC704 \uC8FC\uC18C\uB97C \uC5F4\uC5B4 ChatGPT \uACC4\uC815\uC73C\uB85C \uB85C\uADF8\uC778\uD558\uACE0, Risu Hina \uB97C \uC5D0\uC774\uC804\uD2B8\uB85C \uB4F1\uB85D\xB7\uC694\uAE08\uC81C \uC0AC\uC6A9\uC744 \uD5C8\uC6A9\uD569\uB2C8\uB2E4 (\uB2E4\uB978 \uAE30\uAE30\uC5EC\uB3C4 \uB429\uB2C8\uB2E4)." : "\uC704 \uC8FC\uC18C\uB97C \uC5F4\uC5B4 ChatGPT \uACC4\uC815\uC73C\uB85C \uB85C\uADF8\uC778\uD569\uB2C8\uB2E4 (\uB2E4\uB978 \uAE30\uAE30\uC5EC\uB3C4 \uB429\uB2C8\uB2E4)." }),
-            el("li", { text: r.listening ? "\uBC31\uC5D4\uB4DC\uC640 \uAC19\uC740 PC \uC758 \uBE0C\uB77C\uC6B0\uC800\uBA74 \uC790\uB3D9\uC73C\uB85C \uC644\uB8CC\uB429\uB2C8\uB2E4." : "(\uCF5C\uBC31 \uD3EC\uD2B8\uB97C \uC5F4\uC9C0 \uBABB\uD574 \uC790\uB3D9 \uC644\uB8CC\uB294 \uC548 \uB429\uB2C8\uB2E4.)" }),
-            el("li", { text: `\uB2E4\uB978 \uAE30\uAE30\uBA74 \uB9C8\uC9C0\uB9C9\uC5D0 "\uC5F0\uACB0\uD560 \uC218 \uC5C6\uC74C" \uD398\uC774\uC9C0(${where}/\u2026)\uAC00 \uB739\uB2C8\uB2E4 \u2014 \uC815\uC0C1. \uADF8 \uC8FC\uC18C \uC804\uCCB4\uB97C \uC544\uB798\uC5D0 \uBD99\uC5EC\uB123\uACE0 \uC644\uB8CC.` })
-          ])
-        ]));
-        pasteRow.style.display = "";
-        try {
-          window.open(r.url, "_blank", "noopener");
-        } catch {
-        }
-        stopPoll();
-        poll = pollWhileVisible(() => {
-          if (!out.isConnected) {
-            stopPoll();
-            return;
-          }
-          void (async () => {
-            try {
-              const st = await state.codexLoginStatus(pendingState);
-              if (st.done || st.loggedIn) {
-                stopPoll();
-                clear(out);
-                await refresh3();
-              } else if (st.error) {
-                stopPoll();
-                out.appendChild(el("div", { class: "notice err", text: st.error }));
-              }
-            } catch {
-            }
-          })();
-        }, 2e3);
-      } catch (e) {
-        out.appendChild(el("div", { class: "notice err", text: msg17(e) }));
-      } finally {
-        login.disabled = false;
-      }
-    };
-    login.addEventListener("click", () => void begin(""));
-    addAccount.addEventListener("click", () => void begin("new"));
-    switchBtn.addEventListener("click", () => {
-      const id = selectedValue(accountSel);
-      if (id) void begin(id);
-    });
-    finish.addEventListener("click", async () => {
-      finish.disabled = true;
-      try {
-        await state.codexLoginComplete(paste.value.trim(), pendingState);
-        clear(out);
-        paste.value = "";
-        await refresh3();
-      } catch (e) {
-        clear(out);
-        out.appendChild(el("div", { class: "notice err", text: msg17(e) }));
-      } finally {
-        finish.disabled = false;
-      }
-    });
-    logout.addEventListener("click", async () => {
-      try {
-        const r = await state.codexLogout();
-        await refresh3();
-        if (!r.revoked) {
-          out.appendChild(el("div", { class: "notice warn", text: "\uC774 \uAE30\uAE30\uC5D0\uC11C\uB294 \uB85C\uADF8\uC544\uC6C3\uD588\uC9C0\uB9CC OpenAI \uCABD \uC138\uC158 \uD574\uC9C0\uB294 \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uD544\uC694\uD558\uBA74 ChatGPT \uC124\uC815\uC5D0\uC11C \uC774 \uC571\uC758 \uC5F0\uACB0\uC744 \uB04A\uC5B4 \uC8FC\uC138\uC694." }));
-        }
-      } catch (e) {
-        out.appendChild(el("div", { class: "notice err", text: msg17(e) }));
-      }
-    });
-    const root2 = withLogin ? el("div", { class: "card codexbox" }, [
-      el("h2", { text: "ChatGPT \uC694\uAE08\uC81C" }),
-      el("div", { class: "hint", style: { marginBottom: "6px" } }, [
-        el("span", { text: 'ChatGPT \uACC4\uC815\uC73C\uB85C \uB85C\uADF8\uC778\uD574 Risu Hina \uB97C \uC5D0\uC774\uC804\uD2B8\uB85C \uB4F1\uB85D\uD558\uBA74, \uC5D0\uC774\uC804\uD2B8 \uC694\uCCAD\uC774 API \uD0A4 \uB300\uC2E0 ChatGPT \uC694\uAE08\uC81C(\uB610\uB294 \uD06C\uB808\uB527) \uC0AC\uC6A9\uB7C9\uC73C\uB85C \uCC98\uB9AC\uB429\uB2C8\uB2E4. OpenAI \uACF5\uC2DD "Sign in with ChatGPT" \uBC29\uC2DD\uC785\uB2C8\uB2E4. \uB85C\uADF8\uC778\uD574 \uB450\uBA74 \uC5D0\uC774\uC804\uD2B8 \uD504\uB9AC\uC14B\uC758 API \uD0A4 \uC120\uD0DD\uC5D0\uC11C "ChatGPT \uC694\uAE08\uC81C" \uB97C \uACE0\uB97C \uC218 \uC788\uC2B5\uB2C8\uB2E4. ' }),
-        usage
-      ]),
-      // OpenAI's SIWC docs state no logging/training policy for this path
-      // (checked 2026-09-30); the user asked for this caveat.
-      el("div", {
-        class: "notice warn",
-        style: { marginBottom: "6px" },
-        text: "Sign in with ChatGPT\uB294 \uB85C\uAE45 \uBC0F \uD559\uC2B5\uC5D0 \uAD00\uD55C \uACF5\uAC1C\uB41C \uC815\uCC45\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uC790\uC2E0\uC758 \uCC45\uC784 \uD558\uC5D0 \uC0AC\uC6A9\uD574 \uC8FC\uC138\uC694."
-      }),
-      notes,
-      line,
-      el("div", { class: "row", style: { marginTop: "6px" } }, [login, logout, addAccount]),
-      switchRow,
-      pasteRow,
-      out
-    ]) : el("div", { class: "codexbox", style: { marginBottom: "10px" } }, [
-      el("div", { class: "notice" }, [
-        line,
-        el("div", { class: "hint", style: { marginTop: "4px" } }, [
-          el("span", { text: "Base URL\xB7API \uD0A4\uB294 \uC4F0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uB85C\uADF8\uC778\xB7\uB85C\uADF8\uC544\uC6C3\uC740 API \uD0A4 \uD0ED\uC5D0\uC11C \uD569\uB2C8\uB2E4. " }),
-          usage
-        ])
-      ]),
-      el("div", { class: "hint", text: "\uC774 \uACC4\uC815\uC5D0\uC11C \uC4F8 \uC218 \uC788\uB294 \uBAA8\uB378 (\uB204\uB974\uBA74 \uCC44\uC6CC\uC9D1\uB2C8\uB2E4):" }),
-      models
-    ]);
-    root2.style.display = "none";
-    return { root: root2, refresh: refresh3 };
-  }
-  function openCatalogPicker(anchor, onPick) {
-    const input2 = el("input", { placeholder: "\uD504\uB85C\uBC14\uC774\uB354\uB098 \uBAA8\uB378 \uC774\uB984 (\uC608: gemini, anthropic, gpt-5)" });
-    const list2 = el("div", { class: "cataloglist" });
-    const body = el("div", { class: "applypop catalogpop" }, [el("div", { class: "row" }, [input2]), list2]);
-    const close = popover(anchor, body);
-    let timer2 = null;
-    const run = async () => {
-      const q = input2.value.trim();
-      clear(list2);
-      if (q.length < 2) {
-        list2.appendChild(el("div", { class: "hint", text: "\uB450 \uAE00\uC790 \uC774\uC0C1 \uC785\uB825\uD558\uC138\uC694." }));
-        return;
-      }
-      list2.appendChild(el("div", { class: "hint", text: "\uCC3E\uB294 \uC911\u2026" }));
-      try {
-        const r = await state.modelCatalog(q);
-        clear(list2);
-        const apiOf = new Map(r.providers.map((p) => [p.id, p.api]));
-        if (!r.models.length) list2.appendChild(el("div", { class: "hint", text: "\uC5C6\uC2B5\uB2C8\uB2E4." }));
-        for (const m of r.models.slice(0, 40)) {
-          const b = el("button", { class: "catrow" }, [
-            el("span", { class: "grow", text: `${m.id}` }),
-            el("span", { class: "hint", text: `${m.provider}${m.context ? " \xB7 " + Math.round(m.context / 1e3) + "k" : ""}${m.costIn != null ? " \xB7 $" + m.costIn + "/" + m.costOut : ""}` })
-          ]);
-          b.addEventListener("click", () => {
-            onPick(m, apiOf.get(m.provider) || "");
-            close();
-          });
-          list2.appendChild(b);
-        }
-        if (r.truncated) list2.appendChild(el("div", { class: "hint", text: "\uB354 \uC788\uC2B5\uB2C8\uB2E4 \u2014 \uAC80\uC0C9\uC5B4\uB97C \uC881\uD600 \uC8FC\uC138\uC694." }));
-      } catch (e) {
-        clear(list2);
-        list2.appendChild(el("div", { class: "notice err", text: msg17(e) }));
-      }
-    };
-    input2.addEventListener("input", () => {
-      if (timer2) clearTimeout(timer2);
-      timer2 = setTimeout(() => void run(), 300);
-    });
-    setTimeout(() => input2.focus(), 0);
-  }
-  function reasoningSelect() {
-    const sel = el("select");
-    for (const [value, label2] of Object.entries(REASONING_LABEL)) {
-      sel.appendChild(el("option", { value, text: label2 }));
-    }
-    return sel;
-  }
-  function msg17(e) {
-    return e instanceof Error ? e.message : String(e);
-  }
-
-  // src/ui/skills.ts
-  init_dom();
-  init_state();
-  init_transport();
-  function buildSkillsCard(opts = {}) {
-    const listMount2 = el("div");
-    const out = el("div", { class: "outbox" });
-    const budget = el("div", { class: "hint" });
-    let maxBody = 4e4;
-    let maxDesc = 400;
-    const say = (text2, kind = "") => {
-      clear(out);
-      out.appendChild(el("div", { class: "notice " + kind, text: text2 }));
-    };
-    const refresh3 = async () => {
-      clear(listMount2);
-      listMount2.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
-      try {
-        const r = await state.skills();
-        maxBody = r.maxBodyChars || maxBody;
-        maxDesc = r.maxDescriptionChars || maxDesc;
-        budget.textContent = `\uB9E4 \uC694\uCCAD\uC5D0 \uC2E4\uB9AC\uB294 \uAC83\uC740 \uC774 \uBAA9\uB85D(\uC774\uB984\xB7\uC124\uBA85)\uBFD0\uC785\uB2C8\uB2E4: ${r.catalogChars.toLocaleString()}\uC790 / \uD55C\uB3C4 ${r.catalogLimit.toLocaleString()}\uC790. \uBCF8\uBB38\uC740 \uC5D0\uC774\uC804\uD2B8\uAC00 \uB9DE\uB294 \uC791\uC5C5\uC744 \uB9CC\uB098\uBA74 load_skill \uB85C \uADF8\uB54C \uBD88\uB7EC\uC635\uB2C8\uB2E4.`;
-        clear(listMount2);
-        if (!r.skills.length) {
-          listMount2.appendChild(el("div", { class: "hint", text: "\uB4F1\uB85D\uB41C \uC2A4\uD0AC\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." }));
-          return;
-        }
-        for (const s2 of r.skills) listMount2.appendChild(row(s2));
-      } catch (e) {
-        clear(listMount2);
-        listMount2.appendChild(el("div", { class: "notice err", text: msg18(e) }));
-      }
-    };
-    const row = (s2) => {
-      const toggle = el("input", { type: "checkbox", checked: s2.enabled, title: "\uCF1C\uBA74 \uBAA9\uB85D\uC5D0 \uC2E4\uB824 \uC5D0\uC774\uC804\uD2B8\uAC00 \uBD88\uB7EC\uC62C \uC218 \uC788\uC2B5\uB2C8\uB2E4" });
-      toggle.addEventListener("change", async () => {
-        try {
-          await state.toggleSkill(s2.id, toggle.checked);
-          await refresh3();
-        } catch (e) {
-          toggle.checked = !toggle.checked;
-          say(msg18(e), "err");
-        }
-      });
-      const editBtn = el("button", { class: "ghost tiny", text: "\uC218\uC815" });
-      editBtn.addEventListener("click", () => void openEditor2(s2.id, refresh3, say, { maxBody, maxDesc }));
-      const del = el("button", { class: "ghost tiny" });
-      armed(del, "\uC0AD\uC81C", "\uD3F4\uB354\uC9F8 \uC9C0\uC6C1\uB2C8\uB2E4", async () => {
-        try {
-          await state.deleteSkill(s2.id);
-          await refresh3();
-        } catch (e) {
-          say(msg18(e), "err");
-        }
-      });
-      const files = s2.files?.length ? ` \xB7 \uD30C\uC77C ${s2.files.length}` : "";
-      return el("div", { class: "pickrow" + (s2.enabled ? "" : " off") }, [
-        toggle,
-        el("div", { class: "grow" }, [
-          el("div", { class: "pickname" }, [
-            el("span", { text: s2.name }),
-            s2.always ? el("span", { class: "badge warn", text: "\uD56D\uC0C1" }) : null,
-            s2.files?.some((f) => f.path.startsWith("scripts/")) ? el("span", { class: "badge", text: "PY" }) : null,
-            s2.enabled ? null : el("span", { class: "badge", text: "\uAEBC\uC9D0" })
-          ]),
-          el("div", { class: "hint", text: s2.description || "(\uC124\uBA85 \uC5C6\uC74C)" }),
-          el("div", { class: "hint dim", text: `skills/${s2.id} \xB7 \uBCF8\uBB38 ${s2.bodyChars.toLocaleString()}\uC790${files}` })
-        ]),
-        editBtn,
-        del
-      ]);
-    };
-    const addBtn = el("button", { class: "primary", text: "\uC2A4\uD0AC \uCD94\uAC00" });
-    addBtn.addEventListener("click", () => void openEditor2(null, refresh3, say, { maxBody, maxDesc }));
-    const picker = el("input", { type: "file", accept: ".md,.txt,.py,.zip", style: { display: "none" } });
-    picker.addEventListener("change", async () => {
-      const file = picker.files?.[0];
-      if (!file) return;
-      try {
-        const skill = await state.uploadSkill(file);
-        await refresh3();
-        say(`\u201C${skill.name}\u201D \uC2A4\uD0AC\uC744 \uB9CC\uB4E4\uC5C8\uC2B5\uB2C8\uB2E4 (skills/${skill.id}). \uC124\uBA85\uC744 \uB2E4\uB4EC\uC5B4 \uB450\uBA74 \uC5D0\uC774\uC804\uD2B8\uAC00 \uB354 \uC815\uD655\uD788 \uACE0\uB985\uB2C8\uB2E4.`, "ok");
-      } catch (e) {
-        say("\uC5C5\uB85C\uB4DC\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg18(e), "err");
-      } finally {
-        picker.value = "";
-      }
-    });
-    const uploadBtn = el("button", { class: "ghost", text: "\uAC00\uC838\uC624\uAE30 (.md \xB7 .py \xB7 .zip)" });
-    uploadBtn.addEventListener("click", () => picker.click());
-    const previewBtn = el("button", { class: "ghost", text: "\uBCF4\uB0B4\uB294 \uB0B4\uC6A9 \uBCF4\uAE30" });
-    previewBtn.addEventListener("click", async () => {
-      previewBtn.disabled = true;
-      try {
-        const r = await state.skillPrompt();
-        modal(`\uC2E4\uC81C\uB85C \uBD99\uB294 \uB0B4\uC6A9 \xB7 ${r.chars.toLocaleString()}\uC790`, el("div", {}, [
-          el("div", {
-            class: "hint",
-            style: { marginBottom: "8px" },
-            text: "\uC774 \uBE14\uB85D\uC774 \uB9E4 \uC694\uCCAD\uC758 \uC9C0\uCE68 \uB05D\uC5D0 \uBD99\uC2B5\uB2C8\uB2E4. \uBCF8\uBB38\uC740 \uC5D0\uC774\uC804\uD2B8\uAC00 load_skill \uC744 \uBD80\uB97C \uB54C \uB530\uB85C \uC804\uB2EC\uB429\uB2C8\uB2E4."
-          }),
-          el("pre", { class: "mono filepreview", text: r.prompt || "(\uCF1C \uB454 \uC2A4\uD0AC\uC774 \uC5C6\uC2B5\uB2C8\uB2E4)" })
-        ]), { wide: true });
-      } catch (e) {
-        say(msg18(e), "err");
-      } finally {
-        previewBtn.disabled = false;
-      }
-    });
-    const updateBtn = el("button", {
-      class: "ghost skillupdate",
-      text: "\uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8",
-      title: "\uC911\uC559 \uC800\uC7A5\uC18C \uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4\uC758 \uAE30\uBCF8 \uC2A4\uD0AC\uACFC \uBE44\uAD50\uD574 \uACE0\uB978 \uAC83\uB9CC \uBC1B\uC2B5\uB2C8\uB2E4"
-    });
-    let updateSource = "release";
-    const checkUpdates = async () => {
-      let found = null;
-      for (const source of ["release", "server"]) {
-        try {
-          const listing = await state.skillBundle(source);
-          if (listing.items.some((i) => i.status === "new" || i.status === "update")) {
-            found = listing;
-            break;
-          }
-          if (source === "release") break;
-        } catch {
-        }
-      }
-      const pending3 = found ? found.items.filter((i) => i.status === "new" || i.status === "update") : [];
-      updateBtn.classList.toggle("hasupdate", pending3.length > 0);
-      clear(updateBtn);
-      updateBtn.appendChild(document.createTextNode("\uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8"));
-      if (found && pending3.length) {
-        updateSource = found.source;
-        updateBtn.appendChild(el("span", { class: "updcount", text: String(pending3.length) }));
-        updateBtn.title = `${found.source === "release" ? "\uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4" : "\uC774 \uC11C\uBC84"} ${found.tag} \uC5D0 \uBC1B\uC744 \uC2A4\uD0AC ${pending3.length}\uAC1C: ` + pending3.map((i) => i.name).join(", ");
-      } else {
-        updateSource = "release";
-        updateBtn.title = "\uC911\uC559 \uC800\uC7A5\uC18C \uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4\uC758 \uAE30\uBCF8 \uC2A4\uD0AC\uACFC \uBE44\uAD50\uD574 \uACE0\uB978 \uAC83\uB9CC \uBC1B\uC2B5\uB2C8\uB2E4";
-      }
-    };
-    updateBtn.addEventListener("click", () => openSkillUpdate(
-      async () => {
-        await refresh3();
-        void checkUpdates();
-      },
-      say,
-      updateSource
-    ));
-    void checkUpdates();
-    void refresh3();
-    opts.onMount?.(refresh3);
-    return el("div", { class: "card" }, [
-      el("h2", { text: "\uC2A4\uD0AC" }),
-      el("div", { class: "hint", style: { marginBottom: "8px" } }, [
-        "\uC790\uC8FC \uC2DC\uD0A4\uB294 \uC791\uC5C5\uC758 \uC808\uCC28\uB97C \uD3F4\uB354\uB85C \uB461\uB2C8\uB2E4. \uC774\uB984\uACFC \u201C\uC5B8\uC81C \uC4F0\uB294\uC9C0\u201D \uD55C \uC904\uB9CC \uD504\uB86C\uD504\uD2B8\uC5D0 \uC2E4\uB9AC\uACE0, \uC5D0\uC774\uC804\uD2B8\uB294 \uB9DE\uB294 \uC791\uC5C5\uC774 \uC624\uBA74 load_skill \uB85C \uBCF8\uBB38\uC744 \uBD88\uB7EC\uC635\uB2C8\uB2E4 \u2014 \uB300\uD654\uCC3D\uC5D0 \uD234 \uD638\uCD9C\uB85C \uBCF4\uC785\uB2C8\uB2E4."
-      ]),
-      listMount2,
-      el("div", { class: "row", style: { marginTop: "10px" } }, [addBtn, uploadBtn, previewBtn, updateBtn]),
-      picker,
-      budget,
-      out
-    ]);
-  }
-  var BUNDLE_STATUS = {
-    new: { text: "\uC0C8 \uC2A4\uD0AC", cls: "ok", title: "\uC124\uCE58\uB418\uC5B4 \uC788\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4 \u2014 \uBC1B\uC73C\uBA74 \uC0C8\uB85C \uCD94\uAC00\uB429\uB2C8\uB2E4" },
-    current: { text: "\uCD5C\uC2E0", cls: "", title: "\uC124\uCE58\uB41C \uB0B4\uC6A9\uC774 \uC774 \uBC84\uC804\uACFC \uAC19\uC2B5\uB2C8\uB2E4" },
-    update: { text: "\uC5C5\uB370\uC774\uD2B8 \uC788\uC74C", cls: "ok", title: "\uC774 \uBC84\uC804\uACFC \uB2E4\uB974\uACE0, \uC9C1\uC811 \uACE0\uCE5C \uD754\uC801\uC740 \uC5C6\uC2B5\uB2C8\uB2E4" },
-    modified: {
-      text: "\uC9C1\uC811 \uC218\uC815\uB428",
-      cls: "warn",
-      title: "\uC124\uCE58\uB41C \uC2A4\uD0AC\uC744 \uC9C1\uC811 \uACE0\uCCE4\uC2B5\uB2C8\uB2E4 \u2014 \uC5C5\uB370\uC774\uD2B8\uD558\uBA74 \uBCF8\uBB38\xB7\uC124\uBA85\xB7\uAE30\uBCF8 \uD30C\uC77C\uC774 \uC774 \uBC84\uC804\uC73C\uB85C \uBC14\uB01D\uB2C8\uB2E4"
-    }
-  };
-  function openSkillUpdate(refreshCard, sayCard, initialSource = "release") {
-    let source = initialSource;
-    let listing = null;
-    const picked = /* @__PURE__ */ new Set();
-    const sourceSel = el("select");
-    sourceSel.appendChild(el("option", { value: "release", text: "\uC911\uC559 \uC800\uC7A5\uC18C \uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4", selected: source === "release" }));
-    sourceSel.appendChild(el("option", { value: "server", text: "\uC774 \uC11C\uBC84\uC5D0 \uD3EC\uD568\uB41C \uBC84\uC804", selected: source === "server" }));
-    const reload = el("button", { class: "ghost tiny", text: "\uB2E4\uC2DC \uD655\uC778" });
-    const head = el("div", { class: "hint", style: { margin: "6px 0" } });
-    const list2 = el("div");
-    const note = el("div");
-    const applyBtn3 = el("button", { class: "primary", text: "\uC120\uD0DD\uD55C \uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8" });
-    const allBtn = el("button", { class: "ghost tiny", text: "\uC5C5\uB370\uC774\uD2B8 \uAC00\uB2A5 \uBAA8\uB450 \uC120\uD0DD" });
-    const tell = (text2, kind = "") => {
-      clear(note);
-      if (text2) note.appendChild(el("div", { class: "notice " + kind, text: text2 }));
-    };
-    const syncApply = () => {
-      const n = picked.size;
-      applyBtn3.disabled = n === 0;
-      const risky = listing?.items.some((i) => picked.has(i.name) && i.status === "modified");
-      applyBtn3.textContent = n === 0 ? "\uC120\uD0DD\uD55C \uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8" : risky ? `${n}\uAC1C \uC5C5\uB370\uC774\uD2B8 (\uC9C1\uC811 \uACE0\uCE5C \uB0B4\uC6A9 \uB36E\uC5B4\uC500)` : `${n}\uAC1C \uC5C5\uB370\uC774\uD2B8`;
-      applyBtn3.classList.toggle("danger", !!risky);
-    };
-    const draw2 = () => {
-      clear(list2);
-      if (!listing) return;
-      const L = listing;
-      head.textContent = `${L.source === "release" ? "\uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4" : "\uC774 \uC11C\uBC84"} ${L.tag} \xB7 \uBC31\uC5D4\uB4DC v${L.backendVersion}`;
-      if (L.newerThanBackend) {
-        tell("\uC774 \uB9B4\uB9AC\uC2A4\uB294 \uC9C0\uAE08 \uBC31\uC5D4\uB4DC\uBCF4\uB2E4 \uC0C8 \uBC84\uC804\uC785\uB2C8\uB2E4. \uC0C8 \uC2A4\uD0AC\uC774 \uC544\uC9C1 \uC5C6\uB294 \uB3C4\uAD6C\uB97C \uC548\uB0B4\uD560 \uC218 \uC788\uC73C\uB2C8 \uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8\uB3C4 \uAD8C\uD569\uB2C8\uB2E4.", "warn");
-      }
-      for (const it of L.items) {
-        const st = BUNDLE_STATUS[it.status];
-        const box = el("input", { type: "checkbox" });
-        box.checked = picked.has(it.name);
-        box.disabled = it.status === "current";
-        box.addEventListener("change", () => {
-          if (box.checked) picked.add(it.name);
-          else picked.delete(it.name);
-          syncApply();
-        });
-        list2.appendChild(el("label", { class: "row", style: { alignItems: "flex-start", gap: "8px", margin: "6px 0" } }, [
-          box,
-          el("div", { class: "grow" }, [
-            el("div", {}, [
-              el("b", { text: it.name }),
-              " ",
-              el("span", { class: "badge " + st.cls, text: st.text, title: st.title }),
-              it.slug && !it.enabled ? el("span", { class: "badge", text: "\uAEBC\uC9D0", title: "\uAEBC \uB454 \uC2A4\uD0AC\uC740 \uBC1B\uC544\uB3C4 \uAEBC\uC9C4 \uCC44\uB85C \uC788\uC2B5\uB2C8\uB2E4" }) : ""
-            ]),
-            el("div", { class: "hint dim", text: it.description })
-          ])
-        ]));
-      }
-      syncApply();
-    };
-    const load = async (refresh3 = false) => {
-      reload.disabled = true;
-      applyBtn3.disabled = true;
-      clear(list2);
-      tell("");
-      list2.appendChild(el("div", { class: "hint", text: source === "release" ? "\uCD5C\uC2E0 \uB9B4\uB9AC\uC2A4\uB97C \uD655\uC778\uD558\uB294 \uC911\u2026" : "\uC77D\uB294 \uC911\u2026" }));
-      try {
-        listing = await state.skillBundle(source, refresh3);
-        picked.clear();
-        for (const it of listing.items) if (it.status === "new" || it.status === "update") picked.add(it.name);
-        draw2();
-        const todo = listing.items.filter((i) => i.status !== "current").length;
-        if (!todo) tell("\uBAA8\uB4E0 \uAE30\uBCF8 \uC2A4\uD0AC\uC774 \uC774 \uBC84\uC804\uACFC \uAC19\uC2B5\uB2C8\uB2E4.", "ok");
-      } catch (e) {
-        listing = null;
-        clear(list2);
-        tell(msg18(e), "err");
-      } finally {
-        reload.disabled = false;
-      }
-    };
-    sourceSel.addEventListener("change", () => {
-      source = sourceSel.value;
-      void load();
-    });
-    reload.addEventListener("click", () => void load(true));
-    allBtn.addEventListener("click", () => {
-      for (const it of listing?.items ?? []) if (it.status === "new" || it.status === "update") picked.add(it.name);
-      draw2();
-    });
-    let confirmRisky = false;
-    applyBtn3.addEventListener("click", async () => {
-      if (!listing || !picked.size) return;
-      const chosen = listing.items.filter((i) => picked.has(i.name));
-      if (chosen.some((i) => i.status === "modified") && !confirmRisky) {
-        confirmRisky = true;
-        applyBtn3.textContent = "\uD55C \uBC88 \uB354 \uB204\uB974\uBA74 \uC9C1\uC811 \uACE0\uCE5C \uB0B4\uC6A9\uC744 \uB36E\uC5B4\uC501\uB2C8\uB2E4";
-        setTimeout(() => {
-          confirmRisky = false;
-          syncApply();
-        }, 4e3);
-        return;
-      }
-      confirmRisky = false;
-      applyBtn3.disabled = true;
-      applyBtn3.textContent = "\uC5C5\uB370\uC774\uD2B8 \uC911\u2026";
-      try {
-        const r = await state.applySkillBundle(
-          listing.source,
-          listing.tag,
-          chosen.map((i) => ({ name: i.name, hash: i.hash }))
-        );
-        const text2 = `${r.tag} \uC2A4\uD0AC ${r.applied.length}\uAC1C\uB97C \uBC1B\uC558\uC2B5\uB2C8\uB2E4 (\uAC31\uC2E0 ${r.updated} \xB7 \uCD94\uAC00 ${r.created}). \uB2E4\uC74C \uC5D0\uC774\uC804\uD2B8 \uC2E4\uD589\uBD80\uD130 \uC801\uC6A9\uB429\uB2C8\uB2E4.`;
-        await refreshCard();
-        sayCard(text2, "ok");
-        await load();
-        tell(text2, "ok");
-      } catch (e) {
-        tell("\uC5C5\uB370\uC774\uD2B8\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg18(e), "err");
-        syncApply();
-      }
-    });
-    modal("\uC2A4\uD0AC \uC5C5\uB370\uC774\uD2B8", el("div", {}, [
-      el("p", { class: "hint", text: "\uAE30\uBCF8 \uC2A4\uD0AC\uC744 \uC911\uC559 \uC800\uC7A5\uC18C \uB9B4\uB9AC\uC2A4\uC758 \uBC84\uC804\uACFC \uBE44\uAD50\uD569\uB2C8\uB2E4. \uACE0\uB978 \uC2A4\uD0AC\uB9CC \uBC1B\uACE0, \uCF1C\uAE30/\uB044\uAE30\xB7\uC0C1\uC2DC \uC801\uC6A9\xB7\uC21C\uC11C\uC640 \uC9C1\uC811 \uCD94\uAC00\uD55C \uC2A4\uD0AC\uC740 \uADF8\uB300\uB85C \uB461\uB2C8\uB2E4. \uC11C\uBC84 \uD504\uB85C\uADF8\uB7A8\uC740 \uBC14\uB00C\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4." }),
-      el("div", { class: "row" }, [sourceSel, reload, allBtn]),
-      head,
-      note,
-      list2,
-      el("div", { class: "row", style: { marginTop: "10px" } }, [applyBtn3])
-    ]), { wide: true });
-    void load();
-  }
-  async function openEditor2(id, refresh3, say, caps) {
-    let skill = null;
-    if (id) {
-      try {
-        skill = await state.skill(id);
-      } catch (e) {
-        say(msg18(e), "err");
-        return;
-      }
-    }
-    const name = el("input", { placeholder: "\uC2A4\uD0AC \uC774\uB984", value: skill?.name ?? "" });
-    const description = el("textarea", {
-      value: skill?.description ?? "",
-      placeholder: '\uC5B8\uC81C \uC4F0\uB294 \uC2A4\uD0AC\uC778\uC9C0 \uD55C\uB450 \uBB38\uC7A5. \uC608: "\uD55C \uC778\uBB3C\uC758 \uB9D0\uD22C\uB97C \uCC57 \uC804\uCCB4\uC5D0\uC11C \uB9DE\uCD9C \uB54C. \uB9D0\uD22C \uD1B5\uC77C\xB7\uBC18\uB9D0\uB85C \uBC14\uAFD4 \uAC19\uC740 \uC694\uCCAD."',
-      style: { minHeight: "56px" }
-    });
-    const descCount = el("div", { class: "hint" });
-    const always = el("input", { type: "checkbox", checked: !!skill?.always });
-    const body = el("textarea", {
-      value: skill?.body ?? "",
-      placeholder: "\uC774 \uC791\uC5C5\uC744 \uD560 \uB54C \uC5B4\uB5A4 \uC21C\uC11C\uB85C \uD574\uC57C \uD558\uB294\uC9C0. \uC5D0\uC774\uC804\uD2B8\uAC00 load_skill \uB85C \uBD88\uB7EC \uC77D\uC2B5\uB2C8\uB2E4.",
-      style: { minHeight: "220px" }
-    });
-    const bodyCount = el("div", { class: "hint" });
-    const out = el("div", { class: "outbox" });
-    const sync = () => {
-      descCount.textContent = `${description.value.length} / ${caps.maxDesc}\uC790 \u2014 \uC774 \uC904\uC774 \uB9E4 \uC694\uCCAD\uC5D0 \uC2E4\uB9AC\uACE0, \uC5D0\uC774\uC804\uD2B8\uAC00 \uC2A4\uD0AC\uC744 \uACE0\uB974\uB294 \uADFC\uAC70\uC785\uB2C8\uB2E4`;
-      bodyCount.textContent = `${body.value.length.toLocaleString()} / ${caps.maxBody.toLocaleString()}\uC790` + (always.checked ? " \u2014 \u201C\uD56D\uC0C1 \uC801\uC6A9\u201D\uC774\uB77C \uB9E4 \uC694\uCCAD\uC5D0 \uC2E4\uB9BD\uB2C8\uB2E4" : " \u2014 \uBD88\uB7EC\uC62C \uB54C\uB9CC \uC804\uB2EC\uB429\uB2C8\uB2E4");
-    };
-    description.addEventListener("input", sync);
-    body.addEventListener("input", sync);
-    always.addEventListener("change", sync);
-    sync();
-    const save = el("button", { class: "primary", text: "\uC800\uC7A5" });
-    const cancel = el("button", { class: "ghost", text: "\uCDE8\uC18C" });
-    const form = el("div", {}, [
-      el("label", { class: "field" }, [el("span", { text: "\uC774\uB984" }), name]),
-      el("label", { class: "field" }, [el("span", { text: "\uC124\uBA85 \u2014 \uC5B8\uC81C \uC4F0\uB294\uC9C0 (\uD2B8\uB9AC\uAC70)" }), description, descCount]),
-      el("label", { class: "checkrow" }, [always, el("span", { text: "\uD56D\uC0C1 \uC801\uC6A9 \u2014 \uBCF8\uBB38\uC744 \uB9E4 \uC694\uCCAD\uC5D0 \uD568\uAED8 \uBCF4\uB0C5\uB2C8\uB2E4 (\uBAA8\uB4E0 \uB300\uD654\uC5D0 \uC801\uC6A9\uB420 \uADDC\uCE59\uC5D0\uB9CC)" })]),
-      el("label", { class: "field" }, [el("span", { text: "\uBCF8\uBB38 \u2014 \uC808\uCC28" }), body, bodyCount])
-    ]);
-    if (skill) {
-      form.appendChild(buildFiles(skill, say));
-      const history = el("button", { class: "ghost", text: "\uBCC0\uACBD \uAE30\uB85D / \uB418\uB3CC\uB9AC\uAE30" });
-      const versions = el("div");
-      history.addEventListener("click", async () => {
-        try {
-          const data = await transport.get(
-            "/skills/revisions",
-            { id: skill.id }
-          );
-          clear(versions);
-          for (const rev of data.revisions) {
-            const restore = el("button", { class: "ghost", text: "\uC774 \uBC84\uC804\uC73C\uB85C \uB418\uB3CC\uB9AC\uAE30" });
-            restore.addEventListener("click", async () => {
-              restore.disabled = true;
-              try {
-                await transport.post("/skills/restore", { id: skill.id, revision: rev.revision });
-                close();
-                await refresh3();
-                say("\uC774\uC804 \uBC84\uC804\uC73C\uB85C \uB418\uB3CC\uB838\uC2B5\uB2C8\uB2E4.", "ok");
-              } catch (e) {
-                out.textContent = msg18(e);
-                restore.disabled = false;
-              }
-            });
-            versions.appendChild(el("details", {}, [
-              el("summary", { text: new Date(rev.updatedAt * 1e3).toLocaleString() + " \xB7 " + (rev.meta?.learned_evidence || "\uC774\uC804 \uBCF8\uBB38") }),
-              el("pre", { text: rev.body, style: { whiteSpace: "pre-wrap" } }),
-              restore
-            ]));
-          }
-          if (!data.revisions.length) versions.textContent = "\uC544\uC9C1 \uBCC0\uACBD \uAE30\uB85D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.";
-        } catch (e) {
-          out.textContent = msg18(e);
-        }
-      });
-      form.appendChild(el("div", {}, [history, versions]));
-    }
-    form.appendChild(out);
-    form.appendChild(el("div", { class: "row" }, [save, cancel]));
-    const close = modal(skill ? `\uC2A4\uD0AC \uC218\uC815 \xB7 skills/${skill.id}` : "\uC0C8 \uC2A4\uD0AC", form, { wide: true });
-    cancel.addEventListener("click", close);
-    save.addEventListener("click", async () => {
-      save.disabled = true;
-      try {
-        await state.saveSkill({
-          id: skill?.id,
-          name: name.value,
-          description: description.value,
-          body: body.value,
-          always: always.checked
-        });
-        close();
-        await refresh3();
-        say("\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4.", "ok");
-      } catch (e) {
-        clear(out);
-        out.appendChild(el("div", { class: "notice err", text: msg18(e) }));
-      } finally {
-        save.disabled = false;
-      }
-    });
-  }
-  function buildFiles(skill, say) {
-    const list2 = el("div", { class: "skillfiles" });
-    const out = el("div", { class: "outbox" });
-    let files = skill.files ?? [];
-    const draw2 = () => {
-      clear(list2);
-      if (!files.length) {
-        list2.appendChild(el("div", { class: "hint", text: "\uD30C\uC77C\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uC790\uB8CC(.md)\uB098 \uC2A4\uD06C\uB9BD\uD2B8(.py)\uB97C \uB123\uC73C\uBA74 \uBCF8\uBB38\uC5D0\uC11C \uAC00\uB9AC\uD0AC \uC218 \uC788\uC2B5\uB2C8\uB2E4." }));
-        return;
-      }
-      for (const f of files) {
-        const del = el("button", { class: "ghost tiny" });
-        armed(del, "\xD7", "\uC9C0\uC6B8\uAE4C\uC694?", async () => {
-          try {
-            await state.deleteSkillFile(skill.id, f.path);
-            files = files.filter((x) => x.path !== f.path);
-            draw2();
-          } catch (e) {
-            clear(out);
-            out.appendChild(el("div", { class: "notice err", text: msg18(e) }));
-          }
-        });
-        list2.appendChild(el("div", { class: "pickrow" }, [
-          el("span", { class: "mono grow", text: `skills/${skill.id}/${f.path}` }),
-          el("span", { class: "hint", text: fmtSize4(f.size) }),
-          del
-        ]));
-      }
-    };
-    draw2();
-    const picker = el("input", { type: "file", style: { display: "none" } });
-    const sub = el("select");
-    sub.appendChild(el("option", { value: "references", text: "references/ (\uC790\uB8CC)" }));
-    sub.appendChild(el("option", { value: "scripts", text: "scripts/ (\uC2A4\uD06C\uB9BD\uD2B8)" }));
-    sub.appendChild(el("option", { value: "", text: "\uD3F4\uB354 \uBC14\uB85C \uC544\uB798" }));
-    picker.addEventListener("change", async () => {
-      const file = picker.files?.[0];
-      if (!file) return;
-      try {
-        const folder = [...sub.querySelectorAll("option")].find((o) => o.selected)?.value ?? "references";
-        const r = await state.putSkillFile(skill.id, (folder ? folder + "/" : "") + file.name, file);
-        files = [...files.filter((x) => x.path !== r.path), { path: r.path, size: r.size, textual: true }].sort((a, b) => a.path.localeCompare(b.path));
-        draw2();
-        say(`${r.path} \uC744(\uB97C) \uB123\uC5C8\uC2B5\uB2C8\uB2E4. \uBCF8\uBB38\uC5D0\uC11C skills/${skill.id}/${r.path} \uB85C \uAC00\uB9AC\uCF1C \uC8FC\uC138\uC694.`, "ok");
-      } catch (e) {
-        clear(out);
-        out.appendChild(el("div", { class: "notice err", text: msg18(e) }));
-      } finally {
-        picker.value = "";
-      }
-    });
-    const addBtn = el("button", { class: "ghost tiny", text: "\uD30C\uC77C \uB123\uAE30" });
-    addBtn.addEventListener("click", () => picker.click());
-    return el("div", { class: "field" }, [
-      el("span", { text: "\uD3F4\uB354\uC758 \uD30C\uC77C" }),
-      list2,
-      el("div", { class: "row", style: { marginTop: "6px" } }, [sub, addBtn, picker]),
-      out
-    ]);
-  }
-  function fmtSize4(n) {
-    if (n < 1024) return `${n}B`;
-    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)}KB`;
-    return `${(n / 1024 / 1024).toFixed(1)}MB`;
-  }
-  function msg18(e) {
-    return e instanceof Error ? e.message : String(e);
-  }
-
-  // src/ui/agent-notes.ts
-  init_dom();
-  init_state();
-  init_transport();
-  function buildAgentNotesCard(onMount) {
-    const list2 = el("div");
-    const status = el("div", { class: "hint" });
-    const shared = el("select", {}, [el("option", { value: "project", text: "\uD604\uC7AC \uD504\uB85C\uC81D\uD2B8" }), el("option", { value: "global", text: "\uC804\uC5ED \uACF5\uD1B5" })]);
-    setSelected(shared, state.activeCharKey ? "project" : "global");
-    const enabled = el("input", { type: "checkbox", checked: true });
-    const auto = el("input", { type: "checkbox", checked: true });
-    const windowSize = el("input", { type: "number", min: 8e3, step: 1e3, value: "220000" });
-    const settings = el("button", { class: "ghost", text: "\uC124\uC815 \uC800\uC7A5" });
-    const refresh3 = async () => {
-      try {
-        const cfg = await transport.get("/config");
-        const agent = cfg.config?.agent ?? {};
-        enabled.checked = agent.memoryEnabled !== false;
-        auto.checked = agent.autoCompact !== false;
-        windowSize.value = String(agent.contextWindowTokens ?? 22e4);
-        await reload();
-      } catch (e) {
-        status.textContent = String(e);
-      }
-    };
-    const scope = () => ({ charKey: state.activeCharKey, shared: selectedValue(shared) === "global" });
-    const edit = (note) => {
-      const boundScope = scope();
-      const title = el("input", { value: note?.title ?? "", placeholder: "\uAE30\uC5B5\uD560 \uC0AC\uD56D\uC758 \uC81C\uBAA9" });
-      const body = el("textarea", { value: note?.body ?? "", placeholder: "\uC120\uD638\xB7\uADDC\uCE59\xB7\uACB0\uC815\xB7\uB0A8\uC740 \uC791\uC5C5", style: { minHeight: "140px" } });
-      const evidence = el("textarea", { value: note?.evidence ?? "\uC0AC\uC6A9\uC790\uAC00 \uC9C1\uC811 \uC791\uC131", placeholder: "\uD655\uC778 \uADFC\uAC70" });
-      const save = el("button", { class: "primary", text: "\uC800\uC7A5" });
-      const error = el("div", { class: "hint" });
-      const close = modal("AI \uBA54\uBAA8", el("div", {}, [title, body, evidence, save, error]));
-      save.addEventListener("click", async () => {
-        save.disabled = true;
-        try {
-          await transport.post("/agent/notes/save", { ...boundScope, id: note?.id, revision: note?.revision, title: title.value, body: body.value, evidence: evidence.value });
-          close();
-          await reload();
-        } catch (e) {
-          error.textContent = String(e);
-          save.disabled = false;
-        }
-      });
-    };
-    const reload = async () => {
-      try {
-        const query = scope();
-        const response = await transport.get("/agent/notes", { charKey: query.charKey, shared: String(query.shared) });
-        clear(list2);
-        for (const note of response.notes) {
-          const change = el("button", { class: "ghost tiny", text: "\uC218\uC815" });
-          change.addEventListener("click", () => edit(note));
-          const remove = el("button", { class: "ghost tiny", text: "\uC0AD\uC81C" });
-          remove.addEventListener("click", async () => {
-            remove.disabled = true;
-            try {
-              await transport.post("/agent/notes/delete", { ...query, id: note.id, revision: note.revision });
-              await reload();
-            } catch (e) {
-              status.textContent = String(e);
-              remove.disabled = false;
-            }
-          });
-          list2.appendChild(el("details", {}, [
-            el("summary", { text: note.title }),
-            el("pre", { text: note.body, style: { whiteSpace: "pre-wrap" } }),
-            el("div", { class: "hint", text: `\uADFC\uAC70: ${note.evidence}` }),
-            el("div", { class: "row" }, [change, remove])
-          ]));
-        }
-        status.textContent = `${response.notes.length}\uAC1C \uBA54\uBAA8 \xB7 ` + (enabled.checked ? "AI\uAC00 \uD655\uC778\uB41C \uC8FC\uC694 \uC0AC\uD56D\uC744 \uAE30\uB85D\uD558\uACE0 \uB2E4\uC74C \uB300\uD654\uC5D0 \uBD88\uB7EC\uC635\uB2C8\uB2E4." : "AI \uBA54\uBAA8\uB9AC\uAC00 \uAEBC\uC838 \uC788\uC5B4 \uC790\uB3D9 \uC800\uC7A5\xB7\uD68C\uC0C1\uC744 \uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.");
-      } catch (e) {
-        status.textContent = String(e);
-      }
-    };
-    settings.addEventListener("click", async () => {
-      try {
-        const tokens = Number(windowSize.value);
-        if (!Number.isInteger(tokens) || tokens < 8e3) throw new Error("\uC790\uB3D9 \uC694\uC57D \uAE30\uC900\uC740 8000 \uC774\uC0C1 \uC815\uC218\uB85C \uC785\uB825\uD558\uC138\uC694.");
-        await transport.post("/config", { config: { agent: { memoryEnabled: enabled.checked, autoCompact: auto.checked, contextWindowTokens: tokens } } });
-        status.textContent = "\uC124\uC815\uC744 \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4.";
-        settings.dispatchEvent(new Event("contextsettingschange", { bubbles: true }));
-      } catch (e) {
-        status.textContent = String(e);
-      }
-    });
-    shared.addEventListener("change", () => void reload());
-    const add = el("button", { class: "ghost", text: "\uBA54\uBAA8 \uCD94\uAC00" });
-    add.addEventListener("click", () => edit());
-    const reloadBtn = el("button", { class: "ghost", text: "\uC0C8\uB85C\uACE0\uCE68" });
-    reloadBtn.addEventListener("click", () => void refresh3());
-    const history = el("button", { class: "ghost", text: "\uCD5C\uADFC \uC555\uCD95 \uAE30\uB85D" });
-    history.addEventListener("click", async () => {
-      try {
-        const data = await transport.get("/agent/context");
-        modal("\uCEE8\uD14D\uC2A4\uD2B8 \uC555\uCD95 \uAE30\uB85D", el("div", {}, data.events.length ? data.events.map((e) => el("p", {
-          text: `${new Date(e.at * 1e3).toLocaleString()} \xB7 ${e.beforeTokens != null && e.afterTokens != null ? `${e.beforeTokens.toLocaleString()} \u2192 ${e.afterTokens.toLocaleString()}\uD1A0\uD070 (\uCD94\uC815)` : `${e.beforeChars.toLocaleString()} \u2192 ${e.afterChars.toLocaleString()}\uC790 (\uC774\uC804 \uAE30\uB85D)`} (${e.method})`
-        })) : [el("p", { text: "\uC544\uC9C1 \uC555\uCD95 \uAE30\uB85D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." })]));
-      } catch (e) {
-        status.textContent = String(e);
-      }
-    });
-    const learning = el("button", { class: "ghost", text: "\uCD5C\uADFC \uD559\uC2B5 \uAC80\uD1A0" });
-    learning.addEventListener("click", async () => {
-      try {
-        const data = await transport.get("/agent/learning", {
-          charKey: selectedValue(shared) === "global" ? "" : state.activeCharKey
-        });
-        modal("\uBA54\uBAA8 \xB7 Skill Self-Improvement \uAC80\uD1A0", el("div", {}, data.reviews.length ? data.reviews.map((r) => el("p", { text: `${new Date(r.at * 1e3).toLocaleString()} \xB7 ${r.summary}` })) : [el("p", { text: "\uC544\uC9C1 \uD559\uC2B5 \uAC80\uD1A0 \uAE30\uB85D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uC2E4\uD589 \uBAA8\uB4DC\uC5D0\uC11C \uC5EC\uB7EC \uB3C4\uAD6C\uB97C \uC0AC\uC6A9\uD55C \uC791\uC5C5\uC744 \uB9C8\uCE58\uBA74 \uC800\uC7A5 \uACB0\uACFC \uB610\uB294 \uC0DD\uB7B5 \uC0AC\uC720\uAC00 \uAE30\uB85D\uB429\uB2C8\uB2E4." })]));
-      } catch (e) {
-        status.textContent = String(e);
-      }
-    });
-    onMount(refresh3);
-    void refresh3();
-    return el("div", { class: "card" }, [
-      el("h3", { text: "AI \uBA54\uBAA8\uB9AC \xB7 \uC790\uB3D9 \uCEE8\uD14D\uC2A4\uD2B8 \uC555\uCD95" }),
-      el("label", {}, [enabled, el("span", { text: " AI \uBA54\uBAA8\uB9AC \uC0AC\uC6A9" })]),
-      el("label", {}, [auto, el("span", { text: " \uC694\uCCAD\uB9C8\uB2E4 \uCEE8\uD14D\uC2A4\uD2B8\uB97C \uD655\uC778\uD558\uACE0 \uC790\uB3D9 \uC555\uCD95" })]),
-      el("label", { class: "field" }, [el("span", { text: "\uC790\uB3D9 \uC694\uC57D \uAE30\uC900 (\uD1A0\uD070)" }), windowSize]),
-      el("p", { class: "hint", text: "\uBAA8\uB378\uC758 \uD55C\uB3C4\uAC00 \uC544\uB2C8\uB77C \uC694\uCCAD \uD558\uB098\uC758 \uBE44\uC6A9 \uC0C1\uD55C\uC785\uB2C8\uB2E4. \uC694\uCCAD\uB9C8\uB2E4 \uAE30\uB85D \uC804\uCCB4\uB97C \uBCF4\uB0B4\uBBC0\uB85C, 1M \uBAA8\uB378\uC774\uC5B4\uB3C4 22\uB9CC \uC815\uB3C4\uB97C \uAD8C\uC7A5\uD569\uB2C8\uB2E4(\uBAA8\uB378 \uD55C\uB3C4\uBCF4\uB2E4 \uD06C\uAC8C \uC7A1\uC73C\uBA74 \uC548 \uB429\uB2C8\uB2E4). \uB300\uD654\uAC00 \uC774 \uAC12\uC758 90%\uC5D0\uC11C \uC9C0\uCE68\xB7\uB3C4\uAD6C \uC815\uC758\xB7\uCD9C\uB825 \uC608\uC57D\uC744 \uBE80 \uB9CC\uD07C\uC744 \uB118\uC73C\uBA74 \uC790\uB3D9 \uC694\uC57D\uD569\uB2C8\uB2E4. \uC774 \uAC12\uC5D0\uC11C \uC9C0\uCE68\xB7\uB3C4\uAD6C\uC640 \uD504\uB9AC\uC14B\uC758 \uCD5C\uB300 \uCD9C\uB825 \uD1A0\uD070\uC744 \uC804\uBD80 \uBE80 \uD55C\uB3C4\uB97C \uC694\uC57D \uD6C4\uC5D0\uB3C4 \uB118\uC73C\uBA74 \uC9C4\uD589\uC744 \uBA48\uCDA5\uB2C8\uB2E4. \uBCC4\uB3C4\uC758 \uAE00\uC790 \uC218 \uC81C\uD55C\uC740 \uC5C6\uC2B5\uB2C8\uB2E4. \uD1A0\uD070 \uC218\uB294 \uCD94\uC815\uCE58\uC785\uB2C8\uB2E4. \uC0AC\uC6A9\uC790 \uC9C0\uC2DC\uC640 \uBBF8\uC644\uB8CC \uC791\uC5C5\uC744 \uBCF4\uC874\uD558\uBA70, \uC694\uC57D\uC5D0\uB294 \uC124\uC815\uD55C \uBAA8\uB378\uC744 \uC0AC\uC6A9\uD569\uB2C8\uB2E4." }),
-      el("div", { class: "row" }, [settings, history, learning]),
-      el("div", { class: "row" }, [shared, add, reloadBtn]),
-      list2,
-      status
-    ]);
-  }
-
-  // src/ui/debugpanel.ts
-  init_dom();
-  init_state();
-  init_transport();
-  init_host();
-
-  // src/ui/mem.ts
-  init_blobimg();
-  init_dom();
-  function memSnapshot() {
-    const b = blobStats();
-    const perf = performance.memory;
-    let visibility = "?";
-    try {
-      visibility = document.visibilityState;
-    } catch {
-    }
-    return {
-      blobCount: b.count,
-      blobMB: Math.round(b.bytes / 1048576 * 10) / 10,
-      blobCapMB: Math.round(b.byteCap / 1048576),
-      inflight: b.inflight,
-      deferredRevokes: b.deferredRevokes,
-      images: document.images?.length ?? 0,
-      nodes: document.getElementsByTagName("*").length,
-      agentLog: document.querySelector(".agentlog")?.childElementCount ?? 0,
-      polls: activePolls(),
-      heapMB: perf ? Math.round(perf.usedJSHeapSize / 1048576) : null,
-      visibility
-    };
-  }
-
-  // src/ui/bugreport.ts
-  init_dom();
-  init_state();
-  init_transport();
-  init_host();
-  var recent = [];
-  var KEEP = 12;
-  function recordClientError(text2) {
-    const t = String(text2 || "").replace(/\s+/g, " ").trim().slice(0, 300);
-    if (!t) return;
-    const last = recent[recent.length - 1];
-    if (last && last.text === t) {
-      last.at = Date.now();
-      return;
-    }
-    recent.push({ at: Date.now(), text: t });
-    if (recent.length > KEEP) recent.shift();
-  }
-  var BUG_ICON = svg('<path d="M8 2l1.9 1.9M16 2l-1.9 1.9"/><path d="M9 7.1V6a3 3 0 0 1 6 0v1.1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z"/><path d="M12 20v-9M6 13H2M22 13h-4M6.5 17.5 3 20M17.5 17.5 21 20M6.5 9 3 7M17.5 9 21 7"/>', 17);
-  function bugReportButton() {
-    const b = el("button", {
-      // hdrbug: the first title-row button to go on a phone (styles.ts); the
-      // red notices and ⚙ 정보 still reach the report there.
-      class: "iconbtn hdrbug",
-      html: BUG_ICON,
-      title: "\uC624\uB958 \uC81C\uBCF4 \u2014 \uC624\uB958\uAC00 \uB0AC\uAC70\uB098 \uC774\uC0C1\uD558\uBA74 \uB20C\uB7EC \uC8FC\uC138\uC694. \uC81C\uC791\uC790\uC5D0\uAC8C \uBCF4\uB0BC \uB0B4\uC6A9\uC744 \uB9CC\uB4E4\uC5B4 \uC90D\uB2C8\uB2E4"
-    });
-    b.addEventListener("click", () => openBugReport());
-    return b;
-  }
-  function watchErrorNotices(root2 = document.body) {
-    if (typeof MutationObserver === "undefined") return;
-    const attach = (n) => {
-      if (n.closest(".bugreport") || n.querySelector(".bugbtn")) return;
-      const text2 = (n.textContent || "").trim();
-      if (!text2) return;
-      recordClientError(text2);
-      const b = el("button", { class: "ghost tiny bugbtn", text: "\uC624\uB958 \uC81C\uBCF4", title: "\uC774 \uC624\uB958\uB97C \uC81C\uC791\uC790\uC5D0\uAC8C \uC54C\uB9B4 \uB0B4\uC6A9\uC744 \uB9CC\uB4ED\uB2C8\uB2E4" });
-      b.addEventListener("click", (e) => {
-        e.stopPropagation();
-        openBugReport(text2);
-      });
-      n.appendChild(b);
-    };
-    new MutationObserver((records) => {
-      for (const r of records) {
-        r.addedNodes.forEach((node) => {
-          if (node.nodeType !== 1) return;
-          const e = node;
-          if (e.matches(".notice.err")) attach(e);
-          e.querySelectorAll(".notice.err").forEach(attach);
-        });
-      }
-    }).observe(root2, { childList: true, subtree: true });
-  }
-  function openBugReport(trigger = "") {
-    const what = el("textarea", {
-      class: "bugwhat",
-      rows: "3",
-      placeholder: "\uBB34\uC2A8 \uC791\uC5C5 \uC911\uC774\uC5C8\uB294\uC9C0 \uD55C\uB450 \uC904 (\uC120\uD0DD) \u2014 \uC608: \uB85C\uC5B4\uBD81 \uBC18\uC601\uC744 \uB204\uB974\uBA74 \uC2E4\uD328\uD569\uB2C8\uB2E4"
-    });
-    const out = el("textarea", { class: "mono bugtext", rows: "14", readonly: "readonly", spellcheck: "false" });
-    out.value = "\uB0B4\uC6A9\uC744 \uBAA8\uC73C\uB294 \uC911\uC785\uB2C8\uB2E4\u2026";
-    const status = el("div", { class: "hint" });
-    const copy = el("button", { class: "primary", text: "\uBCF5\uC0AC" });
-    copy.disabled = true;
-    let built2 = "";
-    const full2 = () => (what.value.trim() ? `\uC0C1\uD669: ${what.value.trim()}
-` : "") + built2;
-    const refresh3 = () => {
-      out.value = full2();
-    };
-    what.addEventListener("input", refresh3);
-    copy.addEventListener("click", () => {
-      const ok = copyToClipboard(full2());
-      if (!ok) {
-        out.focus();
-        out.select();
-      }
-      clear(status);
-      status.appendChild(el("div", {
-        class: "notice " + (ok ? "ok" : ""),
-        text: ok ? "\uBCF5\uC0AC\uD588\uC2B5\uB2C8\uB2E4. \uC81C\uC791\uC790\uC758 \uCEE4\uBBA4\uB2C8\uD2F0 \uAE00\uC5D0 \uB313\uAE00\uB85C \uBD99\uC5EC\uB123\uC5B4 \uC8FC\uC138\uC694." : "\uC790\uB3D9 \uBCF5\uC0AC\uAC00 \uB9C9\uD600 \uC788\uC2B5\uB2C8\uB2E4. \uC704 \uC0C1\uC790\uB97C \uAE38\uAC8C \uB20C\uB7EC(\uB610\uB294 Ctrl+A) \uC804\uCCB4 \uC120\uD0DD\uD55C \uB4A4 \uBCF5\uC0AC\uD574 \uC8FC\uC138\uC694."
-      }));
-    });
-    modal("\uC624\uB958 \uC81C\uBCF4", el("div", { class: "bugreport" }, [
-      el("div", { class: "notice" }, [
-        el("div", { text: "\uC544\uB798 \uB0B4\uC6A9\uC744 \uBCF5\uC0AC\uD574\uC11C \uC81C\uC791\uC790\uC5D0\uAC8C \uCEE4\uBBA4\uB2C8\uD2F0 \uB313\uAE00\uB85C \uBD99\uC5EC\uB123\uC5B4 \uC8FC\uC138\uC694." }),
-        el("div", { class: "hint", text: "API \uD0A4\xB7\uD1A0\uD070\uC740 \uB4E4\uC5B4 \uC788\uC9C0 \uC54A\uACE0, PC \uC0AC\uC6A9\uC790 \uC774\uB984\uACFC \uC124\uCE58 \uACBD\uB85C\uB294 \uAC00\uB824\uC9D1\uB2C8\uB2E4. \uB313\uAE00\uC740 \uACF5\uAC1C\uB418\uB2C8 \uD55C \uBC88 \uD6D1\uC5B4\uBCF4\uACE0 \uBCF4\uB0B4 \uC8FC\uC138\uC694." })
-      ]),
-      what,
-      out,
-      el("div", { class: "row", style: { marginTop: "8px" } }, [copy]),
-      status
-    ]), { wide: true, sticky: true });
-    void buildReport(trigger).then((text2) => {
-      built2 = text2;
-      refresh3();
-      copy.disabled = false;
-    });
-  }
-  async function buildReport(trigger = "") {
-    const lines = ["[Risu Hina \uC624\uB958 \uC81C\uBCF4]"];
-    const at = /* @__PURE__ */ new Date();
-    const pad = (n) => String(n).padStart(2, "0");
-    lines.push(`\uC2DC\uAC01: ${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())} ${pad(at.getHours())}:${pad(at.getMinutes())}`);
-    let diag = null;
-    try {
-      diag = await state.diagnostics(false);
-    } catch {
-      diag = null;
-    }
-    const backend = diag ? `v${String(diag["version"] ?? "?")}` : `\uC5F0\uACB0 \uC548 \uB428 (${state.connectError || "\uC751\uB2F5 \uC5C6\uC74C"})`;
-    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.15.67"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
-    const health = state.health ?? {};
-    lines.push("\uD658\uACBD: " + [
-      `RisuAI ${transport.hostPlatform || "?"}`,
-      `\uC5F0\uACB0 ${transport.routeKind || "?"}`,
-      addressLabel(transport.config.url),
-      diag ? `\uC11C\uBC84 ${String(diag["platform"] ?? "?")}/py${String(diag["python"] ?? "?")}` : "",
-      health["installKind"] ? `\uC124\uCE58 ${String(health["installKind"])}` : "",
-      window.innerWidth ? `\uD654\uBA74 ${window.innerWidth}x${window.innerHeight}` : "",
-      shortUa(navigator.userAgent)
-    ].filter(Boolean).join(" \xB7 "));
-    const agent = diag?.["agent"] ?? null;
-    if (agent) {
-      lines.push("AI: " + [
-        String(agent["model"] || "(\uBAA8\uB378 \uBBF8\uC124\uC815)"),
-        agent["baseUrlHost"] ? `@${String(agent["baseUrlHost"])}` : "",
-        agent["reasoning"] ? `\uC0AC\uACE0 ${String(agent["reasoning"])}` : "",
-        agent["maxTokens"] ? `\uCD5C\uB300\uCD9C\uB825 ${String(agent["maxTokens"])}` : "",
-        diag?.["agentReady"] ? "" : "\uC900\uBE44 \uC548 \uB428"
-      ].filter(Boolean).join(" \xB7 "));
-    }
-    const tab = document.querySelector(".tabs .tab.active .tablabel")?.textContent?.trim();
-    if (tab) lines.push(`\uBCF4\uB358 \uD0ED: ${tab}`);
-    if (trigger) lines.push("", `\uB204\uB978 \uC624\uB958: ${trigger.replace(/\s+/g, " ").trim().slice(0, 400)}`);
-    const head = trigger.replace(/\s+/g, " ").trim().slice(0, 300);
-    const others = recent.filter((r) => r.text !== head);
-    if (others.length) {
-      lines.push("", "\uD654\uBA74\uC5D0 \uB72C \uCD5C\uADFC \uC624\uB958:");
-      for (const r of others.slice(-6)) lines.push(`- ${clock(r.at)} ${r.text}`);
-    }
-    let entries = [];
-    if (diag) {
-      try {
-        const r = await state.logs(300, "info");
-        const kept = r.lines.filter((l) => !/->\s*404\b/.test(l) && (logLevel(l) !== "info" || STREAM_INFO.test(l))).slice(-15);
-        entries = kept.map(logEntry);
-      } catch {
-        lines.push("", "(\uC11C\uBC84 \uB85C\uADF8\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4)");
-      }
-    }
-    return fitReport(lines, entries);
-  }
-  function fitReport(head, entries, max = 3500) {
-    const build = (from2) => {
-      const tail2 = entries.slice(from2);
-      const out = head.slice();
-      if (tail2.length) {
-        out.push("", "\uC11C\uBC84 \uB85C\uADF8 (warn \uC774\uC0C1 + \uC2A4\uD2B8\uB9BC \uC7AC\uC811\uC18D, \uCD5C\uADFC):");
-        if (from2 > 0) out.push(`\u2026(\uC624\uB798\uB41C ${from2}\uC904 \uC0DD\uB7B5)`);
-        for (const e of tail2) out.push(...e);
-      }
-      return mask(out.join("\n"));
-    };
-    let from = 0;
-    let text2 = build(from);
-    while (text2.length > max && from < entries.length) text2 = build(++from);
-    if (text2.length > max) text2 = text2.slice(0, max) + "\n\u2026(\uAE38\uC5B4\uC11C \uC798\uB790\uC2B5\uB2C8\uB2E4)";
-    return text2;
-  }
-  var STREAM_INFO = /agent stream (reattach|outcome)|POST \/chat\/attach|agent turn cut off/;
-  function logLevel(line) {
-    return line.slice(22, 27).trim().toLowerCase();
-  }
-  function logEntry(entry) {
-    const rows = entry.split("\n").map((s2) => s2.trimEnd()).filter(Boolean);
-    const cut = (s2, n) => s2.length > n ? s2.slice(0, n) + "\u2026" : s2;
-    if (rows.length < 2) return [cut(entry, 240)];
-    const last = rows[rows.length - 1];
-    return [cut(rows[0], 240), "  \u2026 " + cut(last.trim(), 600)];
-  }
-  function mask(text2) {
-    return text2.replace(/\b[A-Za-z]:[\\/](?:[^\\/\r\n"'<>|:*?]+[\\/])*[^\\/\s"'<>|:*?]*/g, (m) => "<path>" + tail(m)).replace(/(\/(?:home|Users)\/)[^/\s"']+/g, "$1<user>").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>");
-  }
-  function tail(path) {
-    const parts = path.split(/[\\/]+/).filter(Boolean);
-    return parts.length > 1 ? "\\\u2026\\" + parts[parts.length - 1] : "";
-  }
-  function clock(t) {
-    const d = new Date(t);
-    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  }
-  function addressLabel(url) {
-    if (!url) return "\uC8FC\uC18C \uC5C6\uC74C";
-    const { kind, scheme } = addressKind(url);
-    return `\uC8FC\uC18C ${kind}${scheme ? "/" + scheme : ""}`;
-  }
-  function shortUa(ua) {
-    const os = /Android [\d.]+|iPhone OS [\d_]+|iPad|Windows NT [\d.]+|Mac OS X [\d_]+|Linux/.exec(ua)?.[0] ?? "";
-    const br = /(Edg|Chrome|Firefox|Version)\/[\d]+/.exec(ua)?.[0] ?? "";
-    return [os.replace(/_/g, "."), br.replace("Version", "Safari")].filter(Boolean).join(" ");
-  }
-
-  // src/ui/debugpanel.ts
-  function buildUpdateCard() {
-    const out = el("div", { class: "outbox" });
-    const say = (text2, kind = "") => {
-      clear(out);
-      out.appendChild(el("div", { class: "notice " + kind, text: text2 }));
-    };
-    const applyBtn3 = el("button", { class: "primary", text: "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8" });
-    applyBtn3.disabled = true;
-    const checkBtn = el("button", { class: "ghost", text: "\uC5C5\uB370\uC774\uD2B8 \uD655\uC778" });
-    checkBtn.addEventListener("click", async () => {
-      checkBtn.disabled = true;
-      applyBtn3.disabled = true;
-      say("\uD655\uC778\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026");
-      try {
-        const r = await state.updateCheck();
-        clear(out);
-        if (!r.configured) {
-          out.appendChild(el("div", { class: "notice" }, [
-            el("div", { text: "\uC5C5\uB370\uC774\uD2B8 \uB808\uD3EC\uAC00 \uC124\uC815\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4." }),
-            el("div", {
-              class: "hint",
-              text: "\uBC31\uC5D4\uB4DC data/config.json \uC758 update.repo \uC5D0 GitHub \uC758 owner/repo \uB97C \uB123\uC5B4 \uC8FC\uC138\uC694."
-            })
-          ]));
-          return;
-        }
-        if (!r.ok) {
-          say(r.error || "\uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4", "err");
-          return;
-        }
-        if (!r.newer) {
-          const mismatch = r.current !== "0.15.67";
-          const ahead = r.ahead ?? (!!r.latest && r.latest !== r.current);
-          say(
-            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.67"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
-            mismatch || ahead ? "" : "ok"
-          );
-          return;
-        }
-        applyBtn3.disabled = !r.installable;
-        out.appendChild(el("div", { class: "notice ok" }, [
-          el("div", { text: `\uC0C8 \uBC84\uC804\uC774 \uC788\uC2B5\uB2C8\uB2E4: v${r.current} \u2192 v${r.latest}` }),
-          r.installable ? null : el("div", { class: "hint", text: r.reason || "\uC774 \uB9B4\uB9AC\uC2A4\uB294 \uC790\uB3D9 \uC124\uCE58\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4" })
-        ]));
-        if (r.notes) {
-          const notes = el("div", { class: "md notes", style: { maxHeight: "320px", overflowY: "auto", marginTop: "8px" } });
-          notes.appendChild(renderMarkdown(r.notes));
-          out.appendChild(notes);
-        }
-      } catch (e) {
-        say(msg19(e), "err");
-      } finally {
-        checkBtn.disabled = false;
-      }
-    });
-    applyBtn3.addEventListener("click", async () => {
-      applyBtn3.disabled = true;
-      checkBtn.disabled = true;
-      say("\uB0B4\uB824\uBC1B\uACE0 \uAC80\uC99D\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026 \uB05D\uB098\uBA74 \uBC31\uC5D4\uB4DC\uAC00 \uB2E4\uC2DC \uC2DC\uC791\uB429\uB2C8\uB2E4.");
-      try {
-        const r = await state.updateApply();
-        if (!r.updated) {
-          say(r.reason || "\uC124\uCE58\uD560 \uAC83\uC774 \uC5C6\uC2B5\uB2C8\uB2E4", "ok");
-          return;
-        }
-        say(`v${r.version} \uC744(\uB97C) \uC124\uCE58\uD588\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC62C\uB77C\uC624\uAE30\uB97C \uAE30\uB2E4\uB9AC\uB294 \uC911\uC785\uB2C8\uB2E4\u2026`);
-        const version = await state.waitForBackend(90);
-        say(`\uBC31\uC5D4\uB4DC\uAC00 v${version} \uC73C\uB85C \uB2E4\uC2DC \uC2DC\uC791\uD588\uC2B5\uB2C8\uB2E4.`, "ok");
-      } catch (e) {
-        say("\uC124\uCE58 \uB610\uB294 \uC7AC\uC2DC\uC791\uC744 \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg19(e) + " \u2014 \uC7A0\uC2DC \uD6C4 \uC0C8\uB85C\uACE0\uCE68\uD574\uC11C \uBC84\uC804\uC744 \uD655\uC778\uD574 \uC8FC\uC138\uC694.", "err");
-      } finally {
-        checkBtn.disabled = false;
-      }
-    });
-    return el("div", { class: "card" }, [
-      el("h2", { text: "\uC5C5\uB370\uC774\uD2B8" }),
-      el("div", { class: "hint", style: { marginBottom: "8px" } }, [
-        "\uC21C\uC11C\uAC00 \uC788\uC2B5\uB2C8\uB2E4. \u2460 RisuAI \uD50C\uB7EC\uADF8\uC778 \uD654\uBA74\uC5D0\uC11C \uD50C\uB7EC\uADF8\uC778\uC744 \uBA3C\uC800 \uC5C5\uB370\uC774\uD2B8\uD558\uACE0, \u2461 \uC5EC\uAE30\uC11C \uBC31\uC5D4\uB4DC\uB97C \uC5C5\uB370\uC774\uD2B8\uD574 \uC8FC\uC138\uC694."
-      ]),
-      el("div", { class: "row" }, [checkBtn, applyBtn3]),
-      out
-    ]);
-  }
-  function buildDebugCard() {
-    const out = el("div", { class: "outbox" });
-    const levelSel = el("select");
-    for (const [value, label2] of [
-      ["", "\uC804\uCCB4"],
-      ["info", "info \uC774\uC0C1"],
-      ["warn", "warn \uC774\uC0C1"],
-      ["error", "error\uB9CC"]
-    ]) {
-      levelSel.appendChild(el("option", { value, text: label2 }));
-    }
-    const say = (text2, kind = "") => {
-      clear(out);
-      out.appendChild(el("div", { class: "notice " + kind, text: text2 }));
-    };
-    const show = (title, text2) => {
-      clear(out);
-      const copy = el("button", { class: "ghost tiny", text: "\uBCF5\uC0AC" });
-      copy.addEventListener("click", () => {
-        const ok = copyText(text2);
-        copy.textContent = ok ? "\uBCF5\uC0AC\uD588\uC2B5\uB2C8\uB2E4" : "\uBCF5\uC0AC \uC2E4\uD328 \u2014 \uC9C1\uC811 \uC120\uD0DD\uD574 \uC8FC\uC138\uC694";
-        setTimeout(() => {
-          copy.textContent = "\uBCF5\uC0AC";
-        }, 3e3);
-      });
-      const dl = el("button", { class: "ghost tiny", text: "\uD30C\uC77C\uB85C \uC800\uC7A5" });
-      dl.addEventListener("click", () => saveText(title, text2));
-      out.appendChild(el("div", { class: "card" }, [
-        el("h2", {}, [
-          el("span", { text: `${title} \xB7 ${text2.length.toLocaleString()}\uC790` })
-        ]),
-        el("div", { class: "row", style: { marginBottom: "8px" } }, [copy, dl]),
-        el("pre", { class: "mono filepreview", text: text2 })
-      ]));
-    };
-    const reportBtn = el("button", { class: "primary", text: "\uC624\uB958 \uC81C\uBCF4" });
-    reportBtn.addEventListener("click", () => openBugReport());
-    const diagBtn = el("button", { class: "ghost", text: "\uC9C4\uB2E8 \uC815\uBCF4" });
-    diagBtn.addEventListener("click", async () => {
-      diagBtn.disabled = true;
-      try {
-        const server = await state.diagnostics();
-        const report = {
-          plugin: {
-            version: "0.15.67",
-            platform: transport.hostPlatform,
-            route: transport.routeKind,
-            tokenAttached: transport.tokenAttached,
-            backendUrl: redactUrl(transport.config.url),
-            hasToken: Boolean(transport.config.token),
-            userAgent: navigator.userAgent,
-            screen: `${window.innerWidth}x${window.innerHeight}`
-          },
-          server,
-          state: {
-            connected: Boolean(state.health),
-            connectError: state.connectError,
-            charKey: state.activeCharKey,
-            chatKey: state.activeChatKey,
-            turns: state.turns.length
-          },
-          // What the plugin holds in the browser right now (§1-55): read this
-          // on the phone that keeps reloading.
-          memory: memSnapshot()
-        };
-        show("\uC9C4\uB2E8 \uC815\uBCF4", JSON.stringify(report, null, 2));
-      } catch (e) {
-        say("\uC9C4\uB2E8 \uC815\uBCF4\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg19(e), "err");
-      } finally {
-        diagBtn.disabled = false;
-      }
-    });
-    const logBtn = el("button", { class: "ghost", text: "\uC11C\uBC84 \uB85C\uADF8" });
-    logBtn.addEventListener("click", async () => {
-      logBtn.disabled = true;
-      try {
-        const r = await state.logs(400, selectedLevel(levelSel));
-        show("\uC11C\uBC84 \uB85C\uADF8", r.lines.join("\n") || "(\uBE44\uC5B4 \uC788\uC2B5\uB2C8\uB2E4)");
-      } catch (e) {
-        say("\uB85C\uADF8\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg19(e), "err");
-      } finally {
-        logBtn.disabled = false;
-      }
-    });
-    return el("div", { class: "card" }, [
-      el("h2", { text: "\uBB38\uC81C \uC2E0\uACE0 \xB7 \uB514\uBC84\uAE45" }),
-      el("div", { class: "hint", style: { marginBottom: "8px" } }, [
-        "\uBB38\uC81C\uAC00 \uC0DD\uAE30\uBA74 [\uC624\uB958 \uC81C\uBCF4] \uB97C \uB20C\uB7EC \uB098\uC628 \uB0B4\uC6A9\uC744 \uC81C\uC791\uC790\uC758 \uCEE4\uBBA4\uB2C8\uD2F0 \uAE00\uC5D0 \uB313\uAE00\uB85C \uBD99\uC5EC\uB123\uC5B4 \uC8FC\uC138\uC694. \uC81C\uC791\uC790\uAC00 \uB354 \uC790\uC138\uD788 \uBB3C\uC5B4\uBCF4\uBA74 \uC9C4\uB2E8 \uC815\uBCF4\uC640 \uC11C\uBC84 \uB85C\uADF8 \uC804\uCCB4\uB97C \uBCF4\uB0B4 \uC8FC\uC138\uC694. API \uD0A4\uB098 \uD1A0\uD070\uC740 \uD3EC\uD568\uB418\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
-      ]),
-      el("div", { class: "row" }, [reportBtn, diagBtn, logBtn, levelSel]),
-      out
-    ]);
-  }
-  function selectedLevel(sel) {
-    const chosen = Array.from(sel.querySelectorAll("option")).find((o) => o.selected);
-    return chosen?.value ?? sel.value ?? "";
-  }
-  function redactUrl(url) {
-    try {
-      const u = new URL(url);
-      return `${u.protocol}//${u.hostname}:${u.port || "(\uAE30\uBCF8)"}`;
-    } catch {
-      return url ? "(\uD615\uC2DD \uC624\uB958)" : "(\uBBF8\uC124\uC815)";
-    }
-  }
-  function copyText(text2) {
-    return copyToClipboard(text2);
-  }
-  function saveText(title, text2) {
-    const url = URL.createObjectURL(new Blob([text2], { type: "text/plain;charset=utf-8" }));
-    const stamp = (/* @__PURE__ */ new Date()).toISOString().slice(0, 19).replace(/[:T]/g, "");
-    const a = el("a", { href: url, download: `risu-hina-${title}-${stamp}.txt` });
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1e4);
-  }
-  function msg19(e) {
-    return e instanceof Error ? e.message : String(e);
-  }
-
-  // src/ui/tab-settings.ts
-  init_transport();
-  init_host();
-
-  // src/ui/storage-cleanup.ts
-  init_dom();
-  init_host();
-  init_store();
-  init_state();
-  var PAGE2 = 30;
-  function pagedList(spec3) {
-    let items5 = [];
-    let filter6 = "";
-    let page = 0;
-    const on = (spec3.chips ?? []).map(() => 0);
-    const picked = /* @__PURE__ */ new Set();
-    const out = el("div", {});
-    const chipBox = el("div", {});
-    const tools = el("div", { class: "row botcleantools" });
-    const list2 = el("div", { class: "chatlist botcleanlist" });
-    const nav = el("div", {});
-    const search = el("input", { class: "searchinput", type: "search", placeholder: spec3.placeholder ?? "\uC774\uB984\uC73C\uB85C \uCC3E\uAE30" });
-    search.addEventListener("input", () => {
-      filter6 = search.value;
-      page = 0;
-      drawRows();
-    });
-    const pickAll = el("input", { type: "checkbox", title: "\uC774 \uCABD\uC5D0 \uBCF4\uC774\uB294 \uAC83 \uC804\uCCB4 \uC120\uD0DD" });
-    const pickEvery = el("button", { class: "ghost tiny" });
-    const bulk = el("button", { class: "ghost tiny danger" });
-    const passes = (t, skip = -1) => (spec3.chips ?? []).every((row, i) => i === skip || row[on[i]][2](t));
-    const shown = () => {
-      const needle = filter6.trim().toLowerCase();
-      const rows = items5.filter((t) => passes(t) && (!needle || spec3.text(t).toLowerCase().includes(needle)));
-      return spec3.sort ? rows.sort(spec3.sort) : rows;
-    };
-    const visible = () => shown().slice(page * PAGE2, page * PAGE2 + PAGE2);
-    const sync = () => {
-      const keys = new Set(items5.map(spec3.key));
-      for (const k of [...picked]) if (!keys.has(k)) picked.delete(k);
-      bulk.textContent = picked.size ? `\uC120\uD0DD\uD55C ${picked.size}\uAC1C \uC0AD\uC81C` : "\uC120\uD0DD \uC0AD\uC81C";
-      bulk.disabled = !picked.size;
-      const vis = visible();
-      pickAll.checked = vis.length > 0 && vis.every((t) => picked.has(spec3.key(t)));
-      const all = shown();
-      pickEvery.textContent = `\uC870\uAC74\uC5D0 \uB9DE\uB294 ${all.length}\uAC1C \uBAA8\uB450 \uC120\uD0DD`;
-      pickEvery.style.display = all.length > PAGE2 && !all.every((t) => picked.has(spec3.key(t))) ? "" : "none";
-    };
-    const drawChips = () => {
-      clear(chipBox);
-      (spec3.chips ?? []).forEach((row, i) => {
-        const box = el("div", { class: "row botcleanchips" });
-        row.forEach(([, label2, pred], j) => {
-          const n = items5.filter((t) => passes(t, i) && pred(t)).length;
-          const b = el("button", { class: "ghost tiny chip" + (on[i] === j ? " on" : ""), text: `${label2} ${n}` });
-          b.addEventListener("click", () => {
-            on[i] = j;
-            page = 0;
-            drawChips();
-            drawRows();
-          });
-          box.appendChild(b);
-        });
-        chipBox.appendChild(box);
-      });
-    };
-    const ctx = {
-      pick: (t) => {
-        const box = el("input", { type: "checkbox", title: "\uC120\uD0DD" });
-        box.checked = picked.has(spec3.key(t));
-        box.addEventListener("change", () => {
-          if (box.checked) picked.add(spec3.key(t));
-          else picked.delete(spec3.key(t));
-          sync();
-        });
-        return box;
-      },
-      del: (t, item) => {
-        const b = el("button", { class: "ghost tiny danger", title: "Hina\uC5D0\uC11C \uC9C0\uC6C1\uB2C8\uB2E4 (RisuAI\uB294 \uADF8\uB300\uB85C)" });
-        armed(b, "\uC0AD\uC81C", "\uC815\uB9D0 \uC9C0\uC6B8\uAE4C\uC694?", async () => {
-          b.disabled = true;
-          item.classList.add("deleting");
-          await removeKeys([spec3.key(t)]);
-        });
-        return b;
-      }
-    };
-    const drawRows = () => {
-      clear(list2);
-      clear(nav);
-      const rows = shown();
-      const pages2 = Math.max(1, Math.ceil(rows.length / PAGE2));
-      page = Math.min(page, pages2 - 1);
-      tools.style.display = items5.length ? "" : "none";
-      list2.style.display = rows.length ? "" : "none";
-      for (const t of visible()) list2.appendChild(spec3.row(t, ctx));
-      if (!rows.length) nav.appendChild(el("div", { class: "hint", text: items5.length ? "\uC870\uAC74\uC5D0 \uB9DE\uB294 \uD56D\uBAA9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." : spec3.empty }));
-      if (pages2 > 1) {
-        const prev = el("button", { class: "ghost tiny", text: "\u2039 \uC774\uC804" });
-        const next = el("button", { class: "ghost tiny", text: "\uB2E4\uC74C \u203A" });
-        prev.disabled = page === 0;
-        next.disabled = page === pages2 - 1;
-        prev.addEventListener("click", () => {
-          page -= 1;
-          drawRows();
-        });
-        next.addEventListener("click", () => {
-          page += 1;
-          drawRows();
-        });
-        const from = page * PAGE2 + 1;
-        nav.appendChild(el("div", { class: "row pagenav" }, [
-          prev,
-          el("span", { class: "hint grow", style: { textAlign: "center" }, text: `${from}\u2013${Math.min(rows.length, from + PAGE2 - 1)} / ${rows.length}` }),
-          next
-        ]));
-      }
-      sync();
-    };
-    const notice10 = (text2, err = false) => {
-      out.replaceChildren(el("div", { class: "notice " + (err ? "err" : "ok"), text: text2 }));
-    };
-    const removeKeys = async (keys) => {
-      bulk.disabled = true;
-      try {
-        const r = await spec3.remove(keys);
-        for (const k of keys) picked.delete(k);
-        notice10(r.text, r.err);
-      } catch (e) {
-        notice10("\uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e), true);
-      }
-    };
-    pickAll.addEventListener("change", () => {
-      for (const t of visible()) {
-        if (pickAll.checked) picked.add(spec3.key(t));
-        else picked.delete(spec3.key(t));
-      }
-      drawRows();
-    });
-    pickEvery.addEventListener("click", () => {
-      for (const t of shown()) picked.add(spec3.key(t));
-      drawRows();
-    });
-    armed(bulk, "\uC120\uD0DD \uC0AD\uC81C", "\uC815\uB9D0 \uC9C0\uC6B8\uAE4C\uC694?", async () => {
-      const keys = [...picked];
-      bulk.textContent = `${keys.length}\uAC1C \uC9C0\uC6B0\uB294 \uC911\u2026`;
-      await removeKeys(keys);
-    });
-    tools.append(
-      el("label", { class: "row", title: "\uC774 \uCABD\uC5D0 \uBCF4\uC774\uB294 \uAC83 \uC804\uCCB4 \uC120\uD0DD" }, [pickAll, el("span", { class: "hint", text: "\uC774 \uCABD \uC804\uCCB4" })]),
-      pickEvery,
-      el("span", { class: "grow" }),
-      bulk
-    );
-    const root2 = el("div", {}, [
-      out,
-      el("div", { class: "landfilter", style: { marginTop: "8px" } }, [search]),
-      chipBox,
-      tools,
-      list2,
-      nav
-    ]);
-    return {
-      root: root2,
-      set: (next) => {
-        items5 = next;
-        drawChips();
-        drawRows();
-      },
-      notice: notice10
-    };
-  }
-  var BOT_LABEL = { trash: "RisuAI \uD734\uC9C0\uD1B5", missing: "RisuAI\uC5D0 \uC5C6\uC74C" };
-  function buildOrphanCard(onMount) {
-    let bots = [];
-    let chats = [];
-    let mods = [];
-    let kind = "bot";
-    const summary = el("div", { class: "hint" });
-    const out = el("div", {});
-    const kinds = el("div", { class: "row botcleanchips" });
-    const body = el("div", {});
-    const compare = el("button", { class: "primary tiny", text: "RisuAI\uC640 \uB300\uC870" });
-    compare.title = "RisuAI\uC758 \uCE90\uB9AD\uD130(\uCC57 \uD3EC\uD568)\xB7\uBAA8\uB4C8 \uBAA9\uB85D\uC744 \uC77D\uC5B4 Hina\uC758 \uC791\uC5C5\uBCF8\uACFC \uB9DE\uCDB0 \uBD05\uB2C8\uB2E4 (\uCC98\uC74C\uC5D0\uB294 RisuAI\uAC00 \uB370\uC774\uD130 \uC811\uADFC \uAD8C\uD55C\uC744 \uBB3B\uC2B5\uB2C8\uB2E4)";
-    const goneBots = () => bots.filter((b) => b.state === "trash" || b.state === "missing");
-    const botList = pagedList({
-      key: (b) => b.charKey,
-      text: (b) => b.name,
-      sort: (a, b) => a.name.localeCompare(b.name, void 0, { numeric: true }) || b.updatedAt - a.updatedAt,
-      chips: [[
-        ["all", "\uC804\uCCB4", () => true],
-        ["trash", "\uD734\uC9C0\uD1B5", (b) => b.state === "trash"],
-        ["missing", "RisuAI\uC5D0 \uC5C6\uC74C", (b) => b.state === "missing"],
-        ["namesake", "\uAC19\uC740 \uC774\uB984\uC774 RisuAI\uC5D0 \uC788\uC74C", (b) => b.liveNamesake]
-      ]],
-      row: botRow,
-      remove: async (keys) => {
-        const r = await state.forgetBots(keys);
-        const handed = r.forgotten.reduce((n, f) => n + (f.snapshotsHanded ?? 0), 0);
-        await reload();
-        return { err: !!r.failed.length, text: `\uBD07 ${r.forgotten.length}\uAC1C\uB97C Hina\uC5D0\uC11C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4.` + (r.failed.length ? ` ${r.failed.length}\uAC1C\uB294 \uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: ${r.failed[0].error}` : "") + (handed ? ` \uBD07 \uC2A4\uB0C5\uC0F7 ${handed}\uAC1C\uB294 \uAC19\uC740 \uC774\uB984\uC758 \uBD07\uC73C\uB85C \uB118\uACBC\uC2B5\uB2C8\uB2E4.` : "") + " RisuAI \uCABD\uACFC projects/ \uC758 \uD30C\uC77C\uC740 \uADF8\uB300\uB85C\uC785\uB2C8\uB2E4." };
-      },
-      empty: "RisuAI\uC5D0 \uC5C6\uB294 \uBD07\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."
-    });
-    const chatList = pagedList({
-      key: (c) => c.chatKey,
-      text: (c) => `${c.bot} ${c.name}`,
-      sort: (a, b) => a.bot.localeCompare(b.bot, void 0, { numeric: true }) || b.updatedAt - a.updatedAt,
-      chips: [[["all", "\uC804\uCCB4", () => true], ["edits", "AI \uB300\uD654\xB7\uD3B8\uC9D1\uC774 \uC788\uB294 \uCC57", (c) => c.sessions > 0 || c.staged > 0 || c.snapshots > 0]]],
-      row: chatRow,
-      remove: async (keys) => {
-        const r = await state.forgetChats(keys);
-        await reload();
-        return { err: !!r.failed.length, text: `\uCC57 ${r.forgotten.length}\uAC1C\uB97C Hina\uC5D0\uC11C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4.` + (r.failed.length ? ` ${r.failed.length}\uAC1C\uB294 \uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: ${r.failed[0].error}` : "") + " RisuAI \uCABD\uC740 \uADF8\uB300\uB85C\uC785\uB2C8\uB2E4." };
-      },
-      placeholder: "\uBD07\xB7\uCC57 \uC774\uB984\uC73C\uB85C \uCC3E\uAE30",
-      empty: "\uC9C0\uC6B4 \uCC57\uC774 \uB0A8\uC544 \uC788\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
-    });
-    const modList = pagedList({
-      key: (m) => m.key,
-      text: (m) => m.name,
-      sort: (a, b) => a.name.localeCompare(b.name, void 0, { numeric: true }),
-      row: moduleRow2,
-      remove: async (keys) => {
-        const r = await state.forgetModules(keys);
-        await reload();
-        return { err: !!r.failed.length, text: `\uBAA8\uB4C8 ${r.forgotten.length}\uAC1C\uB97C Hina\uC5D0\uC11C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4.` + (r.failed.length ? ` ${r.failed.length}\uAC1C\uB294 \uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: ${r.failed[0].error}` : "") + " RisuAI \uCABD\uC740 \uADF8\uB300\uB85C\uC785\uB2C8\uB2E4." };
-      },
-      empty: "RisuAI\uC5D0 \uC5C6\uB294 \uBAA8\uB4C8\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."
-    });
-    const drawKinds = () => {
-      clear(kinds);
-      const entries = [
-        ["bot", "\uACE0\uC544 \uBD07", goneBots().length],
-        ["chat", "\uACE0\uC544 \uCC57", chats.length],
-        ["module", "\uACE0\uC544 \uBAA8\uB4C8", mods.length]
-      ];
-      for (const [id, label2, n] of entries) {
-        const b = el("button", { class: "ghost tiny chip" + (kind === id ? " on" : ""), text: `${label2} ${n}`, dataset: { orphanKind: id } });
-        b.addEventListener("click", () => {
-          kind = id;
-          drawKinds();
-          drawBody();
-        });
-        kinds.appendChild(b);
-      }
-    };
-    const drawBody = () => {
-      const [list2, hint] = kind === "bot" ? [botList, 'RisuAI\uC5D0\uC11C \uC9C0\uC6E0\uAC70\uB098 \uD734\uC9C0\uD1B5\uC5D0 \uB123\uC740 \uBD07, \uB2E4\uC2DC \uC784\uD3EC\uD2B8\uD574 \uC0C8 \uBD07\uC774 \uB41C \uC61B \uBC84\uC804\uC758 \uC791\uC5C5\uBCF8\uC785\uB2C8\uB2E4. CharX\uB85C \uBC1B\uC544 \uB458 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uD3EC\uCF13\uB9AC\uC2A4\uC758 \uD734\uC9C0\uD1B5\xB7\uBE44\uD65C\uC131\uD654(\uBCF4\uAD00) \uBD07\uC740 \uD50C\uB7EC\uADF8\uC778\uC774 \uBCFC \uC218 \uC5C6\uC5B4 "RisuAI\uC5D0 \uC5C6\uC74C"\uC73C\uB85C \uB098\uC635\uB2C8\uB2E4. \uBD07 \uC2A4\uB0C5\uC0F7\uC740 RisuAI\uC5D0 \uC788\uB294 \uAC19\uC740 \uC774\uB984\uC758 \uBD07\uC73C\uB85C \uB118\uC5B4\uAC00\uACE0, \uC5C6\uC73C\uBA74 \uD568\uAED8 \uC9C0\uC6CC\uC9D1\uB2C8\uB2E4.'] : kind === "chat" ? [chatList, "RisuAI\uC5D0 \uC788\uB294 \uBD07\uC5D0\uC11C \uC9C0\uC6B4 \uCC57\uC758 \uC791\uC5C5\uBCF8\uC785\uB2C8\uB2E4. JSON(risuChat)\uC73C\uB85C \uBC1B\uC544 RisuAI\uC5D0 \uB2E4\uC2DC \uAC00\uC838\uC62C \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uC9C0\uC6B0\uBA74 \uADF8 \uCC57\uC758 \uD134\xB7AI \uB300\uD654\xB7\uD3B8\uC9D1 \uB300\uAE30\xB7\uCC57 \uC2A4\uB0C5\uC0F7\uC774 \uD568\uAED8 \uC9C0\uC6CC\uC9D1\uB2C8\uB2E4. \uD734\uC9C0\uD1B5\uC774\uB098 RisuAI\uC5D0 \uC5C6\uB294 \uBD07\uC758 \uCC57\uC740 \uBD07\uACFC \uD568\uAED8 \uC9C0\uC6CC\uC9C0\uBBC0\uB85C \uC5EC\uAE30 \uB098\uC624\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."] : [modList, "RisuAI\uC5D0\uC11C \uC9C0\uC6B4 \uBAA8\uB4C8\uC758 \uC791\uC5C5\uBCF8\uC785\uB2C8\uB2E4. risum\uC73C\uB85C \uBC1B\uC544 \uB458 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uC9C0\uC6B0\uBA74 \uBAA8\uB4C8 \uC2A4\uB0C5\uC0F7\uB3C4 \uD568\uAED8 \uC9C0\uC6CC\uC9D1\uB2C8\uB2E4."];
-      body.replaceChildren(el("div", { class: "hint", style: { margin: "6px 0" }, text: hint }), list2.root);
-    };
-    const drawSummary2 = () => {
-      const by = (s2) => bots.filter((b) => b.state === s2).length;
-      const checked = Math.max(0, ...bots.map((b) => b.checkedAt || 0));
-      const unchecked = bots.filter((b) => !b.state).length;
-      summary.textContent = `Hina\uC758 \uBD07 ${bots.length}\uAC1C \xB7 RisuAI\uC5D0 \uC788\uC74C ${by("live")} \xB7 \uD734\uC9C0\uD1B5 ${by("trash")} \xB7 \uC5C6\uC74C ${by("missing")}` + (unchecked ? ` \xB7 \uB300\uC870 \uC548 \uB428 ${unchecked}` : "") + (checked ? ` \xB7 \uB9C8\uC9C0\uB9C9 \uB300\uC870 ${fmtTime(checked * 1e3)}` : " \xB7 \uC544\uC9C1 \uB300\uC870\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4");
-    };
-    const reload = async () => {
-      try {
-        [bots, chats, mods] = await Promise.all([state.hinaBots(), state.orphanChats(), state.orphanModules()]);
-      } catch (e) {
-        summary.textContent = "\uBAA9\uB85D\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e);
-        return;
-      }
-      drawSummary2();
-      drawKinds();
-      botList.set(goneBots());
-      chatList.set(chats);
-      modList.set(mods);
-    };
-    compare.addEventListener("click", async () => {
-      compare.disabled = true;
-      compare.textContent = "RisuAI \uBAA9\uB85D \uC77D\uB294 \uC911\u2026";
-      clear(out);
-      try {
-        const r = await state.compareBots();
-        await reload();
-        const mc = r.moduleCounts && "missing" in r.moduleCounts ? ` \xB7 \uBAA8\uB4C8 ${r.moduleCounts.missing ?? 0}` : "";
-        out.replaceChildren(el("div", { class: "notice ok", text: `RisuAI \uCE90\uB9AD\uD130 ${r.risuCount}\uAC1C\uC640 \uB300\uC870\uD588\uC2B5\uB2C8\uB2E4 \u2014 \uBD07: \uD734\uC9C0\uD1B5 ${r.counts.trash ?? 0} \xB7 \uC5C6\uC74C ${r.counts.missing ?? 0} \xB7 \uCC57 ${r.chatCounts?.missing ?? 0}${mc}` }));
-      } catch (e) {
-        out.replaceChildren(el("div", { class: "notice err", text: msg20(e) }));
-      } finally {
-        compare.disabled = false;
-        compare.textContent = "RisuAI\uC640 \uB300\uC870";
-      }
-    });
-    onMount?.(reload);
-    void reload();
-    drawKinds();
-    drawBody();
-    return el("div", { class: "card" }, [
-      el("h2", { text: "Hina\uC5D0\uB9CC \uB0A8\uC740 \uBD07 \xB7 \uCC57 \xB7 \uBAA8\uB4C8" }),
-      el("div", { class: "hint", text: "Hina\uB294 \uD328\uB110\uC5D0\uC11C \uC5F0 \uBD07\xB7\uCC57\xB7\uBAA8\uB4C8\uB9C8\uB2E4 \uC791\uC5C5\uBCF8\uC744 \uB461\uB2C8\uB2E4. RisuAI\uC5D0\uC11C \uC9C0\uC6B4 \uB4A4\uC5D0\uB3C4 \uB0A8\uB294 \uADF8 \uC791\uC5C5\uBCF8\uC744 \uCC3E\uC544 \uC9C0\uC6C1\uB2C8\uB2E4 (RisuAI \uCABD\uC740 \uAC74\uB4DC\uB9AC\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4)." }),
-      el("div", { class: "row", style: { margin: "6px 0" } }, [compare]),
-      summary,
-      out,
-      kinds,
-      body
-    ]);
-  }
-  function botRow(b, ctx) {
-    const note = el("div", { class: "hint" });
-    const save = el("button", { class: "ghost tiny", text: "CharX\uB85C \uC800\uC7A5", title: "Hina \uC791\uC5C5\uBCF8\uC73C\uB85C .charx \uB97C \uB9CC\uB4E4\uC5B4 \uBC1B\uC2B5\uB2C8\uB2E4" });
-    if (!b.charxReady) {
-      save.disabled = true;
-      save.title = "\uC61B \uBC29\uC2DD(\uCE74\uB4DC \uC77C\uBD80\uB9CC)\uC73C\uB85C \uC62C\uB77C\uAC04 \uC791\uC5C5\uBCF8\uC774\uB77C CharX\uB97C \uB9CC\uB4E4 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4 - RisuAI\uC5D0 \uC6D0\uBCF8\uC774 \uC788\uB2E4\uBA74 \uAC70\uAE30\uC11C \uB0B4\uBCF4\uB0B4 \uC8FC\uC138\uC694";
-    }
-    save.addEventListener("click", async (ev) => {
-      ev.stopPropagation();
-      save.disabled = true;
-      save.textContent = "\uB9CC\uB4DC\uB294 \uC911\u2026";
-      try {
-        const r = await state.charxOf(b.charKey);
-        note.textContent = `${r.path} \uC5D0 \uB9CC\uB4E4\uC5C8\uC2B5\uB2C8\uB2E4` + (r.missing?.length ? ` (Hina\uC5D0 \uC5C6\uB294 \uC5D0\uC14B ${r.missing.length}\uAC1C\uB294 \uBE60\uC84C\uC2B5\uB2C8\uB2E4)` : "");
-        await state.downloadFile(r.path);
-      } catch (e) {
-        note.textContent = "CharX\uB97C \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e);
-      } finally {
-        save.disabled = false;
-        save.textContent = "CharX\uB85C \uC800\uC7A5";
-      }
-    });
-    const item = el("div", { class: "chatitem botcleanrow" });
-    const when2 = b.state === "trash" && b.purgeAt ? ` \xB7 RisuAI\uAC00 ${fmtTime(b.purgeAt)}\uC5D0 \uC601\uAD6C \uC0AD\uC81C` : "";
-    item.append(
-      ctx.pick(b),
-      el("span", { class: "grow" }, [
-        el("div", { text: b.name || "(\uC774\uB984 \uC5C6\uC74C)" }),
-        el("div", { class: "hint", text: `\uCC57 ${b.chats}\uAC1C \xB7 ${b.turns}\uD134 \xB7 Hina \uC218\uC815 ${fmtTime(b.updatedAt * 1e3)}${when2}` + (b.pendingActions ? ` \xB7 \uC2B9\uC778 \uB300\uAE30 ${b.pendingActions}` : "") + (b.snapshots ? ` \xB7 \uBD07 \uC2A4\uB0C5\uC0F7 ${b.snapshots}\uAC1C` + (b.snapshotHeir ? ` \u2192 \uC0AD\uC81C\uD558\uBA74 '${b.snapshotHeir}'(\uC73C)\uB85C \uB118\uC5B4\uAC10` : " (\uC0AD\uC81C\uD558\uBA74 \uD568\uAED8 \uC9C0\uC6CC\uC9D0)") : "") }),
-        note
-      ])
-    );
-    if (b.liveNamesake) {
-      item.appendChild(el("span", {
-        class: "badge ok",
-        text: "\uAC19\uC740 \uC774\uB984\uC774 RisuAI\uC5D0 \uC788\uC74C",
-        title: "\uB2E4\uC2DC \uC784\uD3EC\uD2B8\uD55C \uC0C8 \uBC84\uC804\uC77C \uAC00\uB2A5\uC131\uC774 \uD07D\uB2C8\uB2E4 - \uC774 \uD56D\uBAA9\uC740 \uC61B \uBC84\uC804\uC758 Hina \uC791\uC5C5\uBCF8\uC785\uB2C8\uB2E4"
-      }));
-    }
-    item.append(
-      el("span", { class: "badge" + (b.state === "trash" ? " warn" : ""), text: BOT_LABEL[b.state] || b.state }),
-      save,
-      ctx.del(b, item)
-    );
-    return item;
-  }
-  function chatRow(c, ctx) {
-    const item = el("div", { class: "chatitem botcleanrow" });
-    const note = el("div", { class: "hint" });
-    const save = el("button", {
-      class: "ghost tiny",
-      text: "JSON\uC73C\uB85C \uC800\uC7A5",
-      title: "Hina \uC791\uC5C5\uBCF8\uC73C\uB85C risuChat JSON \uC744 \uBC1B\uC2B5\uB2C8\uB2E4 - RisuAI\uC758 \uCC57 \uAC00\uC838\uC624\uAE30\uB85C \uB2E4\uC2DC \uB123\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4"
-    });
-    save.addEventListener("click", async () => {
-      save.disabled = true;
-      try {
-        const r = await state.chatEnvelope(c.chatKey);
-        const name = `${c.bot || "chat"} - ${c.name || c.chatKey}`.replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").trim();
-        download(`${name}.json`, JSON.stringify(r.envelope), "application/json");
-        note.textContent = "\uB0B4\uB824\uBC1B\uC558\uC2B5\uB2C8\uB2E4. RisuAI \uCC57 \uBAA9\uB85D\uC758 \uAC00\uC838\uC624\uAE30\uB85C \uB2E4\uC2DC \uB123\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4.";
-      } catch (e) {
-        note.textContent = "JSON\uC744 \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e);
-      } finally {
-        save.disabled = false;
-      }
-    });
-    const extra = [
-      c.sessions ? `AI \uB300\uD654 ${c.sessions}` : "",
-      c.staged ? `\uC2B9\uC778 \uB300\uAE30 \uD3B8\uC9D1 ${c.staged}` : "",
-      c.snapshots ? `\uCC57 \uC2A4\uB0C5\uC0F7 ${c.snapshots}\uAC1C` : ""
-    ].filter(Boolean).join(" \xB7 ");
-    item.append(
-      ctx.pick(c),
-      el("span", { class: "grow" }, [
-        el("div", { text: `${c.bot || "(\uC774\uB984 \uC5C6\uB294 \uBD07)"} \u203A ${c.name || "(\uC774\uB984 \uC5C6\uB294 \uCC57)"}` }),
-        el("div", { class: "hint", text: `${c.turns}\uD134 \xB7 Hina \uC218\uC815 ${fmtTime(c.updatedAt * 1e3)}` + (extra ? " \xB7 " + extra : "") }),
-        note
-      ]),
-      el("span", { class: "badge", text: "RisuAI\uC5D0\uC11C \uC9C0\uC6B4 \uCC57" }),
-      save,
-      ctx.del(c, item)
-    );
-    return item;
-  }
-  function moduleRow2(m, ctx) {
-    const note = el("div", { class: "hint" });
-    const save = el("button", { class: "ghost tiny", text: "risum\uC73C\uB85C \uC800\uC7A5", title: "Hina \uC791\uC5C5\uBCF8\uC73C\uB85C .risum \uC744 \uB9CC\uB4E4\uC5B4 \uBC1B\uC2B5\uB2C8\uB2E4" });
-    save.addEventListener("click", async () => {
-      save.disabled = true;
-      save.textContent = "\uB9CC\uB4DC\uB294 \uC911\u2026";
-      try {
-        const r = await state.exportModule("risum", true, "", m.key);
-        note.textContent = `${r.path} \uC5D0 \uB9CC\uB4E4\uC5C8\uC2B5\uB2C8\uB2E4` + (r.dropped ? ` (Hina\uC5D0 \uC5C6\uB294 \uC5D0\uC14B ${r.dropped}\uAC1C\uB294 \uBE60\uC84C\uC2B5\uB2C8\uB2E4)` : "");
-        await state.downloadFile(r.path);
-      } catch (e) {
-        note.textContent = "risum\uC744 \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e);
-      } finally {
-        save.disabled = false;
-        save.textContent = "risum\uC73C\uB85C \uC800\uC7A5";
-      }
-    });
-    const item = el("div", { class: "chatitem botcleanrow" });
-    const parts = [`\uB85C\uC5B4 ${m.lore}`, `\uC815\uADDC\uC2DD ${m.regex}`, `\uD2B8\uB9AC\uAC70 ${m.trigger}`, `\uC5D0\uC14B ${m.assets}`];
-    if (m.snapshots) parts.push(`\uC2A4\uB0C5\uC0F7 ${m.snapshots}\uAC1C`);
-    item.append(
-      ctx.pick(m),
-      el("span", { class: "grow" }, [
-        el("div", { text: m.name || "(\uC774\uB984 \uC5C6\uC74C)" }),
-        el("div", { class: "hint", text: parts.join(" \xB7 ") }),
-        note
-      ])
-    );
-    if (m.dirty) item.appendChild(el("span", { class: "badge warn", text: `\uBC18\uC601 \uC548 \uD55C \uC218\uC815 ${m.total}`, title: "Hina\uC5D0\uC11C \uACE0\uCE5C \uB4A4 RisuAI\uC5D0 \uBC18\uC601\uD558\uC9C0 \uC54A\uC740 \uB0B4\uC6A9\uC774 \uC788\uC2B5\uB2C8\uB2E4 - \uC9C0\uC6B0\uAE30 \uC804\uC5D0 risum\uC73C\uB85C \uBC1B\uC544 \uB450\uC138\uC694" }));
-    item.append(el("span", { class: "badge", text: "RisuAI\uC5D0 \uC5C6\uC74C" }), save, ctx.del(m, item));
-    return item;
-  }
-  var SNAP_TYPE = { bot: "\uBD07", module: "\uBAA8\uB4C8", chat: "\uCC57", persona: "\uD398\uB974\uC18C\uB098" };
-  function buildSnapshotCard() {
-    let rows = [];
-    const summary = el("div", { class: "hint", text: "\uBD88\uB7EC\uC624\uB294 \uC911\u2026" });
-    const key = (s2) => `${s2.type}:${s2.id}`;
-    const list2 = pagedList({
-      key,
-      text: (s2) => `${s2.owner} ${s2.sub} ${s2.label}`,
-      sort: (a, b) => b.createdAt - a.createdAt,
-      chips: [
-        [
-          ["all", "\uC804\uCCB4", () => true],
-          ["bot", "\uBD07", (s2) => s2.type === "bot"],
-          ["module", "\uBAA8\uB4C8", (s2) => s2.type === "module"],
-          ["chat", "\uCC57", (s2) => s2.type === "chat"],
-          ["persona", "\uD398\uB974\uC18C\uB098", (s2) => s2.type === "persona"]
-        ],
-        [
-          ["all", "\uBAA8\uB450", () => true],
-          ["user", "\uC9C1\uC811 \uB9CC\uB4E0 \uAC83", (s2) => !s2.auto],
-          ["auto", "\uC790\uB3D9 \uBC31\uC5C5", (s2) => s2.auto],
-          ["orphan", "\uC8FC\uC778\uC774 \uC5C6\uB294 \uAC83", (s2) => s2.orphan || s2.ownerState === "missing" || s2.ownerState === "trash"]
-        ]
-      ],
-      row: snapshotRow,
-      remove: async (keys) => {
-        const items5 = keys.map((k) => {
-          const i = k.indexOf(":");
-          return { type: k.slice(0, i), id: k.slice(i + 1) };
-        });
-        const r = await state.deleteSnapshots(items5);
-        await load();
-        return { err: !!r.missing.length, text: `\uC2A4\uB0C5\uC0F7 ${r.removed}\uAC1C\uB97C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4.` + (r.missing.length ? ` ${r.missing.length}\uAC1C\uB294 \uC774\uBBF8 \uC5C6\uC5C8\uC2B5\uB2C8\uB2E4.` : "") + " \uADF8 \uC2A4\uB0C5\uC0F7\uB9CC \uAC16\uACE0 \uC788\uB358 \uC774\uBBF8\uC9C0\uB294 \uC774\uBBF8\uC9C0 \uD0ED\uC758 \uC815\uB9AC \uB300\uC0C1\uC774 \uB429\uB2C8\uB2E4." };
-      },
-      placeholder: "\uC8FC\uC778\xB7\uC774\uB984\uC73C\uB85C \uCC3E\uAE30",
-      empty: "\uC2A4\uB0C5\uC0F7\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."
-    });
-    const load = async () => {
-      try {
-        rows = await state.storedSnapshots();
-      } catch (e) {
-        summary.textContent = "\uC2A4\uB0C5\uC0F7\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e);
-        return;
-      }
-      const total = rows.reduce((n, s2) => n + s2.bytes, 0);
-      const auto = rows.filter((s2) => s2.auto);
-      summary.textContent = `\uC2A4\uB0C5\uC0F7 ${rows.length}\uAC1C \xB7 ${fmtSize(total)} (\uC790\uB3D9 \uBC31\uC5C5 ${auto.length}\uAC1C \xB7 ${fmtSize(auto.reduce((n, s2) => n + s2.bytes, 0))})`;
-      list2.set(rows);
-    };
-    const card2 = el("div", { class: "card" }, [
-      el("h2", { text: "\uC2A4\uB0C5\uC0F7" }),
-      el("div", { class: "hint", text: "\uBD07\xB7\uBAA8\uB4C8\xB7\uCC57\xB7\uD398\uB974\uC18C\uB098\uC758 \uC2A4\uB0C5\uC0F7 \uC804\uBD80\uC785\uB2C8\uB2E4. \uC790\uB3D9 \uBC31\uC5C5\uC740 \uBC18\uC601\xB7\uBCF5\uC6D0\xB7\uC0AD\uC81C \uC9C1\uC804\uC5D0 Hina\uAC00 \uC2A4\uC2A4\uB85C \uB9CC\uB4E0 \uAC83\uC785\uB2C8\uB2E4. \uC8FC\uC778\uC774 \uC5C6\uB294 \uAC83\uC740 \uC8FC\uC778(\uBD07\xB7\uCC57\xB7\uD398\uB974\uC18C\uB098)\uC774 Hina\uB098 RisuAI\uC5D0\uC11C \uC0AC\uB77C\uC9C4 \uC2A4\uB0C5\uC0F7\uC785\uB2C8\uB2E4." }),
-      summary,
-      list2.root
-    ]);
-    return { card: card2, load };
-  }
-  function snapshotRow(s2, ctx) {
-    const item = el("div", { class: "chatitem botcleanrow" });
-    const gone = s2.orphan ? "\uC8FC\uC778 \uC5C6\uC74C" : s2.ownerState === "missing" ? "RisuAI\uC5D0 \uC5C6\uC74C" : s2.ownerState === "trash" ? "RisuAI \uD734\uC9C0\uD1B5" : "";
-    item.append(
-      ctx.pick(s2),
-      el("span", { class: "badge", text: SNAP_TYPE[s2.type] }),
-      el("span", { class: "grow" }, [
-        el("div", { text: s2.label || "(\uC774\uB984 \uC5C6\uC74C)" }),
-        el("div", { class: "hint", text: [s2.owner, s2.sub, fmtTime(s2.createdAt * 1e3), fmtSize(s2.bytes)].filter(Boolean).join(" \xB7 ") })
-      ])
-    );
-    if (s2.auto) item.appendChild(el("span", { class: "badge", text: "\uC790\uB3D9" }));
-    if (gone) item.appendChild(el("span", { class: "badge warn", text: gone }));
-    item.appendChild(ctx.del(s2, item));
-    return item;
-  }
-  function buildTempCard() {
-    let plan = "";
-    let kinds = [];
-    const picks = /* @__PURE__ */ new Map();
-    const summary = el("div", { class: "hint", text: "\uBD88\uB7EC\uC624\uB294 \uC911\u2026" });
-    const out = el("div", {});
-    const list2 = el("div", { class: "tempkinds" });
-    const rescan = el("button", { class: "ghost tiny", text: "\uB2E4\uC2DC \uD655\uC778" });
-    const go = el("button", { class: "tiny danger" });
-    const pickedBytes = () => kinds.reduce((n, k) => {
-      const p = picks.get(k.id);
-      if (p === void 0) return n;
-      if (p === null) return n + k.bytes;
-      return n + k.groups.filter((g) => p.has(g.group)).reduce((m, g) => m + g.bytes, 0);
-    }, 0);
-    const syncGo = () => {
-      const b = pickedBytes();
-      go.textContent = b ? `\uC120\uD0DD\uD55C ${fmtSize(b)} \uC9C0\uC6B0\uAE30` : "\uC120\uD0DD\uD55C \uD56D\uBAA9 \uC9C0\uC6B0\uAE30";
-      go.disabled = !b || !plan;
-    };
-    const draw2 = () => {
-      clear(list2);
-      for (const k of kinds) {
-        const p = picks.get(k.id);
-        const box = el("input", { type: "checkbox", title: "\uC774 \uC885\uB958 \uC804\uCCB4" });
-        box.checked = p === null;
-        box.indeterminate = p instanceof Set && p.size > 0;
-        box.disabled = !k.count;
-        box.addEventListener("change", () => {
-          if (box.checked) picks.set(k.id, null);
-          else picks.delete(k.id);
-          draw2();
-        });
-        const head = el("div", { class: "row tempkindhead" }, [
-          box,
-          el("span", { class: "grow" }, [el("b", { text: k.label }), el("div", { class: "hint", text: k.hint })]),
-          el("span", { class: "n", text: k.count ? `${k.count.toLocaleString()}\uAC1C \xB7 ${fmtSize(k.bytes)}` : "\uC5C6\uC74C" })
-        ]);
-        const row = el("div", { class: "tempkind" + (k.count ? "" : " dim"), dataset: { kind: k.id } }, [head]);
-        if (k.count && (k.groups.length > 1 || k.largest.length)) {
-          const det = el("details", {});
-          det.appendChild(el("summary", { class: "hint", text: (k.groups.length > 1 ? `\uBD07\uBCC4 ${k.groups.length}\uACF3` : "\uC790\uC138\uD788") + (k.newest ? ` \xB7 \uAC00\uC7A5 \uCD5C\uADFC ${fmtTime(k.newest * 1e3)}` : "") }));
-          if (k.groups.length > 1) {
-            for (const g of k.groups) {
-              const gb = el("input", { type: "checkbox" });
-              gb.checked = p === null || p instanceof Set && p.has(g.group);
-              gb.addEventListener("change", () => {
-                const cur = picks.get(k.id);
-                const set = cur === null ? new Set(k.groups.map((x) => x.group)) : cur ?? /* @__PURE__ */ new Set();
-                if (gb.checked) set.add(g.group);
-                else set.delete(g.group);
-                if (set.size === k.groups.length) picks.set(k.id, null);
-                else if (set.size) picks.set(k.id, set);
-                else picks.delete(k.id);
-                draw2();
-              });
-              det.appendChild(el("label", { class: "row tempgroup" }, [
-                gb,
-                el("span", { class: "grow", text: g.group || "(\uACF5\uC6A9)" }),
-                el("span", { class: "n", text: `${g.count.toLocaleString()}\uAC1C \xB7 ${fmtSize(g.bytes)} \xB7 ${fmtTime(g.newest * 1e3)}` })
-              ]));
-            }
-          }
-          if (k.largest.length) {
-            det.appendChild(el("div", { class: "hint", style: { marginTop: "4px" }, text: "\uD070 \uD30C\uC77C\uBD80\uD130:" }));
-            det.appendChild(el("pre", { class: "templargest", text: k.largest.join("\n") + (k.count > k.largest.length ? `
-\u2026 \uC678 ${k.count - k.largest.length}\uAC1C` : "") }));
-          }
-          row.appendChild(det);
-        }
-        list2.appendChild(row);
-      }
-      syncGo();
-    };
-    const load = async () => {
-      rescan.disabled = true;
-      summary.textContent = "\uC791\uC5C5 \uACF5\uAC04\uC744 \uC0B4\uD3B4\uBCF4\uB294 \uC911\u2026";
-      try {
-        const r = await state.tempScan();
-        plan = r.plan;
-        kinds = r.kinds;
-        for (const id of [...picks.keys()]) if (!kinds.some((k) => k.id === id && k.count)) picks.delete(id);
-        const total = kinds.reduce((n, k) => n + k.bytes, 0);
-        summary.textContent = `\uC784\uC2DC \uD30C\uC77C ${kinds.reduce((n, k) => n + k.count, 0).toLocaleString()}\uAC1C \xB7 ${fmtSize(total)}` + (r.aiRunning ? " \u2014 AI\uAC00 \uC791\uC5C5 \uC911\uC774\uB77C \uC9C0\uAE08\uC740 \uC9C0\uC6B8 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4" : "");
-        draw2();
-      } catch (e) {
-        summary.textContent = "\uC784\uC2DC \uD30C\uC77C\uC744 \uD655\uC778\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e);
-      } finally {
-        rescan.disabled = false;
-      }
-    };
-    rescan.addEventListener("click", () => {
-      clear(out);
-      void load();
-    });
-    armed(go, "\uC120\uD0DD\uD55C \uD56D\uBAA9 \uC9C0\uC6B0\uAE30", "\uC815\uB9D0 \uC9C0\uC6B8\uAE4C\uC694?", async () => {
-      const body = [];
-      for (const [kind, p] of picks) {
-        if (p === null) body.push({ kind });
-        else for (const group of p) body.push({ kind, group });
-      }
-      go.disabled = true;
-      go.textContent = "\uC9C0\uC6B0\uB294 \uC911\u2026";
-      try {
-        const r = await state.tempClean(plan, body);
-        picks.clear();
-        out.replaceChildren(el("div", { class: "notice ok", text: `${r.removed.toLocaleString()}\uAC1C \xB7 ${fmtSize(r.freed)}\uB97C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4.` + (r.skipped ? ` \uD655\uC778 \uB4A4 \uBC14\uB010 \uD30C\uC77C ${r.skipped}\uAC1C\uB294 \uAC74\uB108\uB6F0\uC5C8\uC2B5\uB2C8\uB2E4.` : "") }));
-      } catch (e) {
-        out.replaceChildren(el("div", { class: "notice err", text: "\uC9C0\uC6B0\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e) }));
-      }
-      await load();
-    });
-    syncGo();
-    const card2 = el("div", { class: "card" }, [
-      el("h2", { text: "\uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 \uC784\uC2DC\uD30C\uC77C" }),
-      el("div", { class: "hint", text: "\uC791\uC5C5 \uACF5\uAC04\uACFC \uC2DC\uC2A4\uD15C \uD3F4\uB354\uC758 \uC784\uC2DC \uD30C\uC77C\uC744 \uC885\uB958\uBCC4\uB85C \uBCF4\uC5EC \uC90D\uB2C8\uB2E4. \uD504\uB85C\uC81D\uD2B8 \uD30C\uC77C\xB7\uACB0\uACFC\uBB3C(out)\xB7\uC2A4\uD29C\uB514\uC624 \uC774\uBBF8\uC9C0\xB7\uC2A4\uD0AC\uC740 \uC5EC\uAE30 \uB098\uC624\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uD655\uC778\uD55C \uB4A4 \uBC14\uB010 \uD30C\uC77C\uC740 \uC9C0\uC6B0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4." }),
-      el("div", { class: "row", style: { margin: "6px 0", gap: "8px" } }, [rescan, el("span", { class: "grow" }), go]),
-      summary,
-      out,
-      list2
-    ]);
-    return { card: card2, load };
-  }
-  function buildAssetStoreCard() {
-    const stats = el("div", { class: "assetusage" });
-    const out = el("div", {});
-    const gc = el("button", { class: "tiny", text: "\uC548 \uC4F0\uB294 \uC774\uBBF8\uC9C0 \uC815\uB9AC" });
-    const mb2 = (n) => `${(n / 1048576).toFixed(1)}MB`;
-    const line = (label2, n, bytes, hint) => el("div", { class: "row" }, [
-      el("span", { class: "grow", text: label2 }),
-      el("span", { class: "n", text: `${n.toLocaleString()}\uAC1C \xB7 ${mb2(bytes)}` }),
-      el("span", { class: "hint", style: { flexBasis: "100%" }, text: hint })
-    ]);
-    const draw2 = (u) => {
-      stats.replaceChildren(
-        line("\uBD07\xB7\uBAA8\uB4C8\uC774 \uC4F0\uB294 \uC774\uBBF8\uC9C0", u.live.blobs, u.live.bytes, "\uC9C0\uC6B0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."),
-        line(
-          "\uC2A4\uB0C5\uC0F7\uB9CC \uAC00\uC9C4 \uC774\uBBF8\uC9C0",
-          u.snapshot.blobs,
-          u.snapshot.bytes,
-          `\uC9C0\uC6B4 \uC5D0\uC14B\uC744 \uC2A4\uB0C5\uC0F7\uC73C\uB85C \uB418\uB3CC\uB9B4 \uB54C RisuAI\uC5D0 \uB2E4\uC2DC \uB4F1\uB85D\uD558\uB824\uACE0 \uB0A8\uACA8 \uB461\uB2C8\uB2E4 (\uBD07 \uC2A4\uB0C5\uC0F7 ${u.snapshots}\uAC1C). \uC2A4\uB0C5\uC0F7 \uD0ED\uC5D0\uC11C \uADF8 \uC2A4\uB0C5\uC0F7\uC744 \uC9C0\uC6B0\uBA74 \uC815\uB9AC \uB300\uC0C1\uC774 \uB429\uB2C8\uB2E4.`
-        ),
-        line(
-          "\uC544\uBB34\uB3C4 \uC548 \uC4F0\uB294 \uC774\uBBF8\uC9C0",
-          u.orphan.blobs,
-          u.orphan.bytes,
-          `${u.gcDays}\uC77C\uC774 \uC9C0\uB09C ${u.orphan.collectable.toLocaleString()}\uAC1C(${mb2(u.orphan.collectableBytes)})\uB97C \uC815\uB9AC\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uB3D9\uAE30\uD654 \uC911\uC778 \uC774\uBBF8\uC9C0\uB97C \uC9C0\uC6B0\uC9C0 \uC54A\uC73C\uB824\uACE0 \uCD5C\uADFC \uAC83\uC740 \uAE30\uB2E4\uB9BD\uB2C8\uB2E4.`
-        )
-      );
-      gc.disabled = !u.orphan.collectable;
-    };
-    const load = async () => {
-      try {
-        draw2(await state.assetUsage());
-      } catch (e) {
-        stats.replaceChildren(el("div", { class: "hint", text: "\uC800\uC7A5\uC18C \uD604\uD669\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e) }));
-      }
-    };
-    armed(gc, "\uC548 \uC4F0\uB294 \uC774\uBBF8\uC9C0 \uC815\uB9AC", "\uC815\uB9D0 \uC9C0\uC6B8\uAE4C\uC694?", async () => {
-      gc.disabled = true;
-      clear(out);
-      try {
-        const r = await state.assetGc();
-        out.appendChild(el("div", { class: "notice ok", text: `\uC774\uBBF8\uC9C0 ${r.removed}\uAC1C \xB7 ${mb2(r.freed)}\uB97C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4.` }));
-      } catch (e) {
-        out.appendChild(el("div", { class: "notice err", text: "\uC815\uB9AC\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg20(e) }));
-      }
-      await load();
-    });
-    stats.appendChild(el("div", { class: "hint", text: "\uBD88\uB7EC\uC624\uB294 \uC911\u2026" }));
-    gc.disabled = true;
-    const card2 = el("div", { class: "card" }, [
-      el("h2", { text: "\uC774\uBBF8\uC9C0 \uC800\uC7A5\uC18C" }),
-      el("div", { class: "hint", text: "Hina\uAC00 RisuAI\uC5D0\uC11C \uC77D\uC5B4 \uC624\uAC70\uB098 \uB9CC\uB4E0 \uC774\uBBF8\uC9C0\uC785\uB2C8\uB2E4 (\uB0B4\uC6A9\uC774 \uAC19\uC73C\uBA74 \uD55C \uBC88\uB9CC \uC800\uC7A5). RisuAI \uCABD \uD30C\uC77C\uC740 \uAC74\uB4DC\uB9AC\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4." }),
-      stats,
-      el("div", { class: "row", style: { marginTop: "6px" } }, [gc]),
-      out
-    ]);
-    return { card: card2, load };
-  }
-  var SECTION_KEY = "hina.storageSection";
-  function buildStorageCleanup(onMount) {
-    let refreshOrphans = null;
-    const orphans = buildOrphanCard((r) => {
-      refreshOrphans = r;
-    });
-    const snaps2 = buildSnapshotCard();
-    const images = buildAssetStoreCard();
-    const temp = buildTempCard();
-    const sections = [
-      ["orphans", "\uBD07 \xB7 \uCC57 \xB7 \uBAA8\uB4C8", orphans, null],
-      ["snapshots", "\uC2A4\uB0C5\uC0F7", snaps2.card, snaps2.load],
-      ["images", "\uC774\uBBF8\uC9C0", images.card, images.load],
-      ["temp", "\uC784\uC2DC\uD30C\uC77C", temp.card, temp.load]
-    ];
-    const loaded = /* @__PURE__ */ new Set();
-    const nav = el("div", { class: "row botcleanchips storenav" });
-    const panes = el("div", {});
-    let current3 = "orphans";
-    try {
-      current3 = localStorage.getItem(SECTION_KEY) || "orphans";
-    } catch {
-    }
-    if (!sections.some((s2) => s2[0] === current3)) current3 = "orphans";
-    const show = (id) => {
-      current3 = id;
-      try {
-        localStorage.setItem(SECTION_KEY, id);
-      } catch {
-      }
-      for (const [sid, label2, card2, load] of sections) {
-        card2.style.display = sid === id ? "" : "none";
-        const b = nav.querySelector(`[data-section="${sid}"]`);
-        b?.classList.toggle("on", sid === id);
-        if (b) b.textContent = label2;
-        if (sid === id && load && !loaded.has(sid)) {
-          loaded.add(sid);
-          void load();
-        }
-      }
-    };
-    for (const [sid, label2, card2] of sections) {
-      const b = el("button", { class: "ghost tiny chip", text: label2, dataset: { section: sid } });
-      b.addEventListener("click", () => show(sid));
-      nav.appendChild(b);
-      panes.appendChild(card2);
-    }
-    show(current3);
-    onMount?.(async () => {
-      if (refreshOrphans) await refreshOrphans();
-      const s2 = sections.find((x) => x[0] === current3);
-      if (s2?.[3] && loaded.has(current3) && current3 !== "temp") await s2[3]();
-    });
-    return el("div", {}, [nav, panes]);
-  }
-  function msg20(e) {
-    return e instanceof Error ? e.message : String(e);
-  }
-
-  // src/ui/v5usage.ts
-  function duration(sec) {
-    if (sec < 90) return `${Math.round(sec)}\uCD08`;
-    if (sec < 5400) return `${Math.round(sec / 60)}\uBD84`;
-    if (sec < 172800) return `${Math.round(sec / 3600)}\uC2DC\uAC04`;
-    return `${Math.round(sec / 86400)}\uC77C`;
-  }
-  function v5UsageText(a) {
-    return `v5 \uB0A8\uC740 ${a.usagePercent ?? "?"}%`;
-  }
-  function v5UsageTitle(a) {
-    const parts = [`NovelAI v5 \uB0A8\uC740 \uC0AC\uC6A9\uB7C9 ${a.usagePercent ?? "?"}% \u2014 v5 \uC774\uBBF8\uC9C0\uB97C \uB9CC\uB4E4 \uB54C\uB9C8\uB2E4 \uC904\uC5B4\uB4ED\uB2C8\uB2E4 (\uC77C\uBC18 \uC0DD\uC131 \uC57D 6~12\uC7A5\uC5D0 1%). Anlas \uC640 \uBCC4\uAC1C\uC758 \uD55C\uB3C4\uC785\uB2C8\uB2E4.`];
-    if (typeof a.usagePurchased === "number" && a.usagePurchased > 0) parts.push(`\uCD94\uAC00 \uAD6C\uB9E4\uBD84 ${a.usagePurchased}%`);
-    if (typeof a.usageNextSeconds === "number" && a.usageNextSeconds > 0) {
-      parts.push(`\uB2E4\uC74C 1% \uD68C\uBCF5\uAE4C\uC9C0 \uC57D ${duration(a.usageNextSeconds)}`);
-    }
-    if (a.usageNegative) parts.push("\uD55C\uB3C4\uB97C \uB118\uC5C8\uC2B5\uB2C8\uB2E4");
-    return parts.join(" \xB7 ");
-  }
-  function v5UsageSpent(spent) {
-    return typeof spent === "number" && spent !== 0 ? `v5 ${spent > 0 ? "\u2212" : "+"}${Math.abs(spent)}%` : "";
-  }
-
-  // src/ui/infocards.ts
-  init_dom();
-  init_state();
-  init_transport();
-  var fmtN2 = (n) => Math.round(n).toLocaleString();
-  var pct = (r) => `${Math.round(r * 100)}%`;
-  var when = (ts) => {
-    const d = new Date(ts * 1e3);
-    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  };
-  var msg21 = (e) => e instanceof Error ? e.message : String(e);
-  var onShow = /* @__PURE__ */ new WeakMap();
-  function paneShown(pane) {
-    for (const c of pane.children) onShow.get(c)?.();
-  }
-  function lazy(card2, load) {
-    let done = false;
-    onShow.set(card2, () => {
-      if (!done) {
-        done = true;
-        void load();
-      }
-    });
-    return () => {
-      if (done) void load();
-    };
-  }
-  var SVG = "http://www.w3.org/2000/svg";
-  function s(tag, attrs, kids = []) {
-    const n = document.createElementNS(SVG, tag);
-    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
-    for (const c of kids) n.appendChild(c);
-    return n;
-  }
-  function cacheChart(turns, overall) {
-    const W = 600, H = 160, L = 30, R = 8, T = 20, B = 18;
-    const pw = W - L - R, ph = H - T - B;
-    const list2 = [...turns].reverse();
-    const n = Math.max(list2.length, 1);
-    const step = pw / n;
-    const gap = step > 6 ? 2 : step > 3 ? 1 : 0;
-    const bw = Math.max(1, step - gap);
-    const y = (r) => T + ph * (1 - Math.max(0, Math.min(1, r)));
-    const root2 = s("svg", {
-      viewBox: `0 0 ${W} ${H}`,
-      class: "cachechart",
-      role: "img",
-      "aria-label": `\uD134\uBCC4 \uCE90\uC2DC\uC728 \uB9C9\uB300 \uADF8\uB798\uD504, ${list2.length}\uD134, \uC804\uCCB4 ${pct(overall)}`
-    });
-    for (const g of [0, 0.5, 1]) {
-      root2.appendChild(s("line", { x1: L, x2: W - R, y1: y(g), y2: y(g), class: g === 0 ? "cc-base" : "cc-grid" }));
-      const t = s("text", { x: L - 5, y: y(g) + 3.5, class: "cc-axis", "text-anchor": "end" });
-      t.textContent = pct(g);
-      root2.appendChild(t);
-    }
-    list2.forEach((t, i) => {
-      const x = L + i * step + gap / 2;
-      const tip = `${when(t.ts)} \xB7 ${t.model || "\uBAA8\uB378 \uBBF8\uC0C1"}
-${t.title || "\u2014"}
-\uC785\uB825 ${fmtN2(t.input)} \uC911 \uCE90\uC2DC ${fmtN2(t.cacheRead)} = ${pct(t.rate)} \xB7 \uC694\uCCAD ${t.requests}\uD68C`;
-      const col = s("g", { class: "cc-col" });
-      const title = s("title", {});
-      title.textContent = tip;
-      col.appendChild(title);
-      col.appendChild(s("rect", { x: L + i * step, y: T, width: step, height: ph, class: "cc-hit" }));
-      if (t.cacheRead > 0) {
-        const top = y(t.rate);
-        const h = Math.max(1.5, T + ph - top);
-        const r = Math.min(4, bw / 2, h);
-        col.appendChild(s("path", { class: "cc-bar", d: `M${x},${T + ph} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${T + ph} Z` }));
-      } else {
-        col.appendChild(s("rect", { x, y: T + ph - 2, width: bw, height: 2, class: "cc-zero" }));
-      }
-      root2.appendChild(col);
-    });
-    if (list2.length) {
-      root2.appendChild(s("line", { x1: L, x2: W - R, y1: y(overall), y2: y(overall), class: "cc-avg" }));
-      root2.appendChild(s("line", { x1: W - R - 78, x2: W - R - 60, y1: 8, y2: 8, class: "cc-avg" }));
-      const lab = s("text", { x: W - R, y: 11.5, class: "cc-avglab", "text-anchor": "end" });
-      lab.textContent = `\uC804\uCCB4 ${pct(overall)}`;
-      root2.appendChild(lab);
-      const first = s("text", { x: L, y: H - 4, class: "cc-axis" });
-      first.textContent = when(list2[0].ts);
-      const last = s("text", { x: W - R, y: H - 4, class: "cc-axis", "text-anchor": "end" });
-      last.textContent = when(list2[list2.length - 1].ts);
-      root2.append(first, last);
-    }
-    return root2;
-  }
-  function buildCacheCard(onMount) {
-    const body = el("div", { class: "cachelog" }, [el("div", { class: "hint", text: "\uC774 \uD0ED\uC744 \uC5F4\uBA74 \uC77D\uC2B5\uB2C8\uB2E4." })]);
-    const turnsSel = el("select", {}, ["50", "100", "200", "500"].map((v) => el("option", { value: v, text: `\uCD5C\uADFC ${v}\uD134`, ...v === "100" ? { selected: "selected" } : {} })));
-    const refresh3 = el("button", { class: "ghost tiny", text: "\uC0C8\uB85C \uC77D\uAE30" });
-    const load = async () => {
-      clear(body);
-      body.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\u2026" }));
-      let data;
-      try {
-        data = await transport.get("/agent/cache-history", { turns: turnsSel.value || "100" });
-      } catch (e) {
-        clear(body);
-        body.appendChild(el("div", { class: "hint warn", text: "\uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694\uD560 \uC218 \uC788\uC74C): " + msg21(e) }));
-        return;
-      }
-      clear(body);
-      if (!data.turns.length) {
-        body.appendChild(el("div", { class: "hint", text: "\uC544\uC9C1 \uAE30\uB85D\uB41C \uD134\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." }));
-        return;
-      }
-      body.appendChild(el("div", { class: "cachehead", text: `\uCD5C\uADFC ${data.turns.length}\uD134 \uC804\uCCB4 \uCE90\uC2DC\uC728 ${pct(data.rate)}` }));
-      body.appendChild(el("div", { class: "cachechartwrap" }, [cacheChart(data.turns, data.rate)]));
-      for (const m of data.byModel) {
-        body.appendChild(el("div", { class: "hint", text: `${m.model || "(\uBAA8\uB378 \uBBF8\uC0C1)"} \xB7 ${m.turns}\uD134 \xB7 \uCE90\uC2DC\uC728 ${pct(m.rate)} \xB7 \uCE90\uC2DC \uC801\uC911 \uD134 ${m.hitTurns}/${m.turns} \xB7 \uC785\uB825 ${fmtN2(m.input)} \uC911 \uCE90\uC2DC ${fmtN2(m.cacheRead)}` }));
-      }
-      const head = el("tr", {}, ["\uC2DC\uAC01", "\uBAA8\uB378", "AI \uB300\uD654", "\uC785\uB825", "\uCE90\uC2DC \uC77D\uAE30", "\uCE90\uC2DC\uC728", "\uC694\uCCAD"].map((h, i) => el("th", { class: i >= 3 ? "num" : "", text: h })));
-      const rows = data.turns.map((t) => el("tr", { class: t.cacheRead ? "" : "nocache" }, [
-        el("td", { text: when(t.ts) }),
-        el("td", { text: t.model }),
-        el("td", { text: t.title || "\u2014", title: t.title }),
-        el("td", { class: "num", text: fmtN2(t.input) }),
-        el("td", { class: "num", text: fmtN2(t.cacheRead) }),
-        el("td", { class: "num", text: pct(t.rate) }),
-        el("td", { class: "num", text: String(t.requests) })
-      ]));
-      body.appendChild(el("details", { class: "cachehistory" }, [
-        el("summary", { text: "\uD134\uBCC4 \uD45C \uBCF4\uAE30" }),
-        el("div", { class: "md-tablewrap" }, [
-          el("table", { class: "md-table cachetable" }, [el("thead", {}, [head]), el("tbody", {}, rows)])
-        ])
-      ]));
-    };
-    refresh3.addEventListener("click", () => void load());
-    turnsSel.addEventListener("change", () => void load());
-    const card2 = el("div", { class: "card", id: "cache-card" }, [
-      el("h2", { text: "\uCE90\uC2DC \uAE30\uB85D (\uD134\uBCC4 \uCE90\uC2DC\uC728)" }),
-      el("div", { class: "hint", style: { marginBottom: "6px" }, text: "\uB9C9\uB300 \uD558\uB098 = AI \uB300\uD654 \uD55C \uD134(\uC67C\uCABD\uC774 \uC624\uB798\uB41C \uD134), \uB192\uC774 = \uADF8 \uD134\uC758 \uC785\uB825 \uC911 \uC81C\uACF5\uC790\uAC00 \uD504\uB86C\uD504\uD2B8 \uCE90\uC2DC\uB85C \uC77D\uC5B4 \uD560\uC778\uD55C \uBE44\uC728. 0%\uAC00 \uC774\uC5B4\uC9C0\uBA74 \uADF8 \uC81C\uACF5\uC790\xB7\uBAA8\uB378\uC774 \uCE90\uC2DC\uB97C \uD558\uC9C0 \uC54A\uAC70\uB098 \uCE90\uC2DC \uD1A0\uD070\uC744 \uBCF4\uACE0\uD558\uC9C0 \uC54A\uB294 \uAC83\uC785\uB2C8\uB2E4. \uC790\uB3D9 \uC694\uC57D\uC774\uB098 \uC9C0\uCE68\xB7\uB3C4\uAD6C\uAC00 \uBC14\uB010 \uC9C1\uD6C4\uC758 \uD134\uC740 \uCE90\uC2DC\uAC00 \uAE68\uC838 \uB0AE\uAC8C \uB098\uC624\uB294 \uAC8C \uC815\uC0C1\uC785\uB2C8\uB2E4. \uB9C9\uB300\uC5D0 \uB9C8\uC6B0\uC2A4\uB97C \uC62C\uB9AC\uBA74 \uADF8 \uD134\uC774 \uBCF4\uC785\uB2C8\uB2E4." }),
-      el("div", { class: "row" }, [turnsSel, refresh3]),
-      body
-    ]);
-    const again = lazy(card2, load);
-    onMount?.(again);
-    return card2;
-  }
-  function closeSettings() {
-    if (state.activeTab === "settings") document.getElementById("open-settings")?.dispatchEvent(new Event("click", { bubbles: true }));
-  }
-  function buildSessionsCard(onMount) {
-    const search = el("input", { type: "search", placeholder: "\uCC3E\uAE30: \uB300\uD654 \uC81C\uBAA9 \xB7 \uBD07 \uC774\uB984 \xB7 \uCC57 \uC774\uB984 \xB7 \uB0B4\uAC00 \uC4F4 \uB9D0" });
-    const meta = el("div", { class: "hint" });
-    const list2 = el("div");
-    const out = el("div");
-    const PAGE3 = 50;
-    const more = el("button", { class: "ghost tiny", text: "\uB354 \uBCF4\uAE30" });
-    more.style.display = "none";
-    let seq = 0;
-    let shown = 0;
-    const rowFor = (r) => {
-      const here = r.chatKey === state.agentChatKey;
-      const place = r.bot || r.chat ? `${r.bot || "\uBD07 \uC5C6\uC74C"} \xB7 ${r.chat || "\uCC57"}` : "\uBD07 \uC5C6\uC74C(\uD398\uB974\uC18C\uB098\xB7\uBAA8\uB4C8)";
-      const row = el("div", { class: "sessrow" + (here ? " here" : ""), title: "\uC774 \uB300\uD654\uB97C AI \uD328\uB110\uC5D0 \uC5FD\uB2C8\uB2E4" }, [
-        el("div", { class: "grow" }, [
-          el("div", {}, [
-            el("span", { text: r.title }),
-            ...here ? [el("span", { class: "sesshere", text: "\uC9C0\uAE08 \uCC57" })] : []
-          ]),
-          el("div", { class: "hint", text: `${place} \xB7 ${when(r.updatedAt)} \xB7 ${r.turns}\uD134` + (r.cost != null ? ` \xB7 $${Number(r.cost).toFixed(4)}` : "") })
-        ])
-      ]);
-      const del = el("button", { class: "ghost tiny sessdel", title: "\uC774 AI \uB300\uD654\uB97C \uC9C0\uC6C1\uB2C8\uB2E4 (\uBD07\xB7\uCC57\uC5D0 \uBC18\uC601\uB41C \uB0B4\uC6A9\uACFC \uB300\uAE30 \uC911\uC778 \uC81C\uC548\uC740 \uADF8\uB300\uB85C)" });
-      del.addEventListener("click", (e) => e.stopPropagation());
-      armed(del, "\uC0AD\uC81C", "\uC815\uB9D0 \uC0AD\uC81C?", async () => {
-        del.disabled = true;
-        try {
-          if (await state.deleteAgentSession(r.sessionId)) resetAgentPane();
-          row.remove();
-          shown = Math.max(0, shown - 1);
-          meta.textContent = `\u300C${r.title}\u300D \uB300\uD654\uB97C \uC0AD\uC81C\uD588\uC2B5\uB2C8\uB2E4.`;
-        } catch (e) {
-          del.disabled = false;
-          clear(out);
-          out.appendChild(el("div", { class: "notice err", text: "\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg21(e) }));
-        }
-      });
-      row.appendChild(del);
-      row.addEventListener("click", async () => {
-        clear(out);
-        out.appendChild(el("div", { class: "hint", text: "\uC5EC\uB294 \uC911\u2026" }));
-        let why = "";
-        try {
-          why = await agentPanel().openSession(r.sessionId, r.chatKey, place);
-        } catch (e) {
-          why = msg21(e);
-        }
-        clear(out);
-        if (why) {
-          out.appendChild(el("div", { class: "notice err", text: why }));
-          return;
-        }
-        closeSettings();
-      });
-      return row;
-    };
-    const load = async (next = false) => {
-      const mine = next ? seq : ++seq;
-      if (!next) {
-        clear(out);
-        shown = 0;
-      }
-      more.disabled = true;
-      meta.textContent = next ? meta.textContent : "\uC77D\uB294 \uC911\u2026";
-      const q = search.value.trim();
-      let page;
-      try {
-        page = await state.allAgentSessions(q, PAGE3, shown);
-      } catch (e) {
-        if (mine !== seq) return;
-        more.disabled = false;
-        if (!next) {
-          meta.textContent = "";
-          clear(list2);
-          more.style.display = "none";
-        }
-        list2.appendChild(el("div", { class: "hint warn", text: "\uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694\uD560 \uC218 \uC788\uC74C): " + msg21(e) }));
-        return;
-      }
-      if (mine !== seq) return;
-      if (!next) clear(list2);
-      for (const r of page.sessions) list2.appendChild(rowFor(r));
-      shown += page.sessions.length;
-      more.disabled = false;
-      more.style.display = page.hasMore ? "" : "none";
-      more.textContent = `\uB354 \uBCF4\uAE30 (${PAGE3}\uAC1C\uC529)`;
-      meta.textContent = shown ? `${q ? `\u300C${q}\u300D ` : ""}${shown}\uAC1C${page.hasMore ? " \uD45C\uC2DC \uC911 (\uB354 \uC788\uC74C)" : ""} \xB7 \uB204\uB974\uBA74 \uC624\uB978\uCABD AI \uD328\uB110\uC5D0 \uC5F4\uB9BD\uB2C8\uB2E4.` : q ? `\u300C${q}\u300D\uC5D0 \uB9DE\uB294 \uB300\uD654\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.` : "\uC544\uC9C1 AI \uB300\uD654\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.";
-    };
-    more.addEventListener("click", () => void load(true));
-    let timer2 = null;
-    search.addEventListener("input", () => {
-      if (timer2) clearTimeout(timer2);
-      timer2 = setTimeout(() => void load(), 300);
-    });
-    const refresh3 = el("button", { class: "ghost tiny", text: "\uC0C8\uB85C \uC77D\uAE30" });
-    refresh3.addEventListener("click", () => void load());
-    const card2 = el("div", { class: "card", id: "sessions-card" }, [
-      el("h2", { text: "AI \uB300\uD654 \uBAA9\uB85D (\uBAA8\uB4E0 \uBD07\xB7\uCC57)" }),
-      el("div", { class: "hint", style: { marginBottom: "6px" }, text: "AI \uD328\uB110\uC758 \u300C\uC774\uC804 \uB300\uD654\u300D\uB294 \uC9C0\uAE08 \uC5F4\uB9B0 \uCC57\uC758 \uB300\uD654\uB9CC \uBCF4\uC5EC \uC90D\uB2C8\uB2E4. \uC5EC\uAE30\uC11C\uB294 \uBAA8\uB4E0 \uBD07\xB7\uCC57\uC758 \uB300\uD654\uB97C \uCD5C\uADFC \uC21C\uC73C\uB85C \uCC3E\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uB2E4\uB978 \uBD07\xB7\uCC57\uC758 \uB300\uD654\uB97C \uB204\uB974\uBA74 \uD328\uB110\uC5D0 \uB744\uC6B4 \uB4A4 \u300C\uC5EC\uAE30\uC11C \uC774\uC5B4\uAC00\uAE30\u300D(\uC9C0\uAE08 \uBD07\xB7\uCC57\uC73C\uB85C \uC62E\uAE40) \uB610\uB294 \u300C\uC774 \uCC57\uC758 \uB300\uD654\uB85C \uC804\uD658\u300D\uC744 \uBB3B\uC2B5\uB2C8\uB2E4. \uC77D\uAE30\uB9CC \uD558\uB824\uBA74 \uB458 \uB2E4 \uB204\uB974\uC9C0 \uC54A\uC73C\uBA74 \uB429\uB2C8\uB2E4. \uC0AD\uC81C\uB294 \uB300\uD654 \uAE30\uB85D\uB9CC \uC9C0\uC6C1\uB2C8\uB2E4. \uADF8 \uB300\uD654\uB85C \uBD07\xB7\uCC57\uC5D0 \uBC18\uC601\uD55C \uB0B4\uC6A9, \uB300\uAE30 \uC911\uC778 \uC81C\uC548, \uBE44\uC6A9 \uAE30\uB85D\uC740 \uB0A8\uC2B5\uB2C8\uB2E4." }),
-      el("div", { class: "row" }, [search, refresh3]),
-      meta,
-      out,
-      el("div", { class: "sesslist" }, [list2, more])
-    ]);
-    const again = lazy(card2, load);
-    onMount?.(again);
-    return card2;
-  }
-
-  // src/ui/tab-settings.ts
-  var aboutMount = null;
-  var refreshers = [];
-  var watchedHealth = null;
-  var watchedVersion = "";
-  function refreshSettingsCards() {
-    for (const fn of refreshers) {
-      try {
-        void fn();
-      } catch {
-      }
-    }
-  }
-  state.onChange(() => {
-    const ok = !!state.health;
-    const version = state.health?.version ?? "";
-    if (watchedHealth === null) {
-      watchedHealth = ok;
-      watchedVersion = version;
-      return;
-    }
-    if (ok && !watchedHealth || ok && version && version !== watchedVersion) refreshSettingsCards();
-    watchedHealth = ok;
-    if (version) watchedVersion = version;
-  });
-  function renderSettingsTab(mount2) {
-    if (mount2.querySelector(".pad")) {
-      refreshAbout();
-      return;
-    }
-    clear(mount2);
-    refreshers.length = 0;
-    watchedHealth = !!state.health;
-    aboutMount = el("div");
-    refreshAbout();
-    const sections = [
-      // The backend update sits with the connection, right under it: it is the
-      // first thing to press when the two sides disagree, and it was buried on
-      // the last page before.
-      ["\uC5F0\uACB0", [buildConnectionCard(), buildUpdateCard(), buildSpaceCard(), buildDiagnosticCard(), buildAssetsCard()]],
-      ["API \uD0A4/\uC778\uC99D", [buildKeysCard()]],
-      ["\uC5D0\uC774\uC804\uD2B8", [buildPresetsCard({
-        onMount: (refresh3) => {
-          refreshers.push(refresh3);
-        },
-        onChanged: async () => {
-          await state.connect();
-          agentPanel().invalidate();
-        }
-      }), buildAdvancedCard(buildAgentNotesCard((refresh3) => refreshers.push(refresh3)))]],
-      ["\uC2A4\uD0AC", [buildSkillsCard({ onMount: (refresh3) => {
-        refreshers.push(refresh3);
-      } })]],
-      // Opt-in extras that are not part of the release bundle.
-      ["\uACE0\uAE09 \uAE30\uB2A5", [buildMcpCard((refresh3) => {
-        refreshers.push(refresh3);
-      })]],
-      // Its own tab (§1-102, user): some people have hundreds of bots. Four
-      // sections since §1-106: 봇·챗·모듈 · 스냅샷 · 이미지 · 임시파일.
-      ["\uC800\uC7A5\uACF5\uAC04 \uC815\uB9AC", [buildStorageCleanup((refresh3) => {
-        refreshers.push(refresh3);
-      })]],
-      // §1-142: the cache history (moved from 고급 설정) and every chat's AI
-      // conversations on top - both were hard to find where they were.
-      ["\uC815\uBCF4 \xB7 \uB85C\uADF8", [
-        buildCacheCard((r) => refreshers.push(r)),
-        buildSessionsCard((r) => refreshers.push(r)),
-        buildCatalogCard(),
-        buildDebugCard(),
-        aboutMount
-      ]]
-    ];
-    const bar3 = el("div", { class: "subtabs" });
-    const body = el("div", { class: "pad" });
-    const panes = sections.map(([label2, cards], i) => {
-      const pane = el("div", { class: "subpane" + (i === 0 ? " active" : "") }, cards);
-      const btn = el("button", { class: "subtab" + (i === 0 ? " active" : ""), text: label2 });
-      btn.addEventListener("click", () => {
-        for (const [j, other] of panes.entries()) {
-          other.pane.classList.toggle("active", j === i);
-          other.btn.classList.toggle("active", j === i);
-        }
-        paneShown(pane);
-      });
-      bar3.appendChild(btn);
-      body.appendChild(pane);
-      return { pane, btn };
-    });
-    const closeBtn = el("button", { class: "ghost tiny settingsclose", text: "\u2715 \uB2EB\uAE30", title: "\uC124\uC815\uC744 \uB2EB\uACE0 \uBCF4\uB358 \uD0ED\uC73C\uB85C \uB3CC\uC544\uAC11\uB2C8\uB2E4" });
-    closeBtn.addEventListener("click", () => {
-      document.getElementById("open-settings")?.dispatchEvent(new Event("click", { bubbles: true }));
-    });
-    bar3.appendChild(el("span", { class: "spacer" }));
-    bar3.appendChild(closeBtn);
-    settingsBar = bar3;
-    mount2.appendChild(el("div", { class: "settingswrap" }, [body]));
-  }
-  var settingsBar = null;
-  function getSettingsBar() {
-    return settingsBar;
-  }
-  function refreshAbout() {
-    if (!aboutMount) return;
-    clear(aboutMount);
-    aboutMount.appendChild(buildAboutCard());
-  }
-  function buildConnectionCard() {
-    const cfg = transport.config;
-    const url = el("input", { value: cfg.url, placeholder: "http://127.0.0.1:6020" });
-    const token2 = el("input", { value: cfg.token, type: "password", placeholder: "data/token.txt" });
-    const out = el("div", { class: "hint" });
-    const httpsWarn = el("div", { class: "hint schemewarn" });
-    const checkScheme = () => {
-      httpsWarn.textContent = localHttpsHint(url.value);
-    };
-    url.addEventListener("input", checkScheme);
-    checkScheme();
-    const save = el("button", { class: "primary", text: "\uC800\uC7A5\uD558\uACE0 \uC5F0\uACB0" });
-    save.addEventListener("click", async () => {
-      save.disabled = true;
-      out.textContent = "\uC5F0\uACB0\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026";
-      try {
-        await Risuai.pluginStorage.setItem("backend", { url: url.value, token: token2.value });
-        transport.configure({ url: url.value, token: token2.value });
-        const ok = await state.connect();
-        out.textContent = ok ? `\uC5F0\uACB0\uB418\uC5C8\uC2B5\uB2C8\uB2E4 \xB7 \uBC31\uC5D4\uB4DC v${state.health?.version}` : "\uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + state.connectError;
-        if (ok) refreshSettingsCards();
-      } finally {
-        save.disabled = false;
-      }
-    });
-    return el("div", { class: "card" }, [
-      el("h2", { text: "\uBC31\uC5D4\uB4DC \uC5F0\uACB0" }),
-      el("label", { class: "field" }, [el("span", { text: "URL" }), url]),
-      httpsWarn,
-      el("label", { class: "field" }, [
-        el("span", { text: "\uD1A0\uD070 (\uB8E8\uD504\uBC31\uC774\uBA74 \uBE44\uC6CC \uB450\uC154\uB3C4 \uB429\uB2C8\uB2E4)" }),
-        token2
-      ]),
-      el("div", { class: "row" }, [save]),
-      out,
-      el("div", { class: "hint", style: { marginTop: "8px" } }, [
-        "127.0.0.1\uC740 PocketRisu \uC11C\uBC84 \uC785\uC7A5\uC758 \uB8E8\uD504\uBC31\uC785\uB2C8\uB2E4. \uC774 \uBE0C\uB77C\uC6B0\uC800\uAC00 \uB3C4\uB294 PC\uAC00 \uC544\uB2D9\uB2C8\uB2E4."
-      ])
-    ]);
-  }
-  function buildSpaceCard() {
-    const path = el("input", { placeholder: "(\uBE44\uC6B0\uBA74 \uAE30\uBCF8: <data>/space)" });
-    const out = el("div", { class: "hint" });
-    const save = el("button", { class: "primary tiny", text: "\uC800\uC7A5" });
-    const load = async () => {
-      try {
-        const d = await state.diagnostics(false);
-        const sp = d.space ?? {};
-        out.textContent = `\uD604\uC7AC: ${sp.path ?? state.health?.space ?? "(\uC5F0\uACB0 \uC548 \uB428)"}` + (sp.migrated ? " \xB7 \uAE30\uC874 \uD30C\uC77C \uC774\uAD00 \uC644\uB8CC" : "");
-      } catch {
-        out.textContent = state.health?.space ? `\uD604\uC7AC: ${state.health.space}` : "";
-      }
-    };
-    save.addEventListener("click", async () => {
-      save.disabled = true;
-      try {
-        await transport.post("/config", { config: { workspace: { globalPath: path.value.trim() } } });
-        out.textContent = "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uD30C\uC77C\uC740 \uC790\uB3D9\uC73C\uB85C \uC62E\uACA8\uC9C0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4 \u2014 \uACBD\uB85C\uB97C \uBC14\uAFE8\uB2E4\uBA74 \uAE30\uC874 \uD3F4\uB354\uB97C \uC9C1\uC811 \uC62E\uACA8 \uC8FC\uC138\uC694.";
-      } catch (e) {
-        out.textContent = "\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg22(e);
-      } finally {
-        save.disabled = false;
-      }
-    });
-    refreshers.push(load);
-    void load();
-    const copy = el("button", { class: "ghost tiny", text: "\uBCF5\uC0AC", title: "\uACBD\uB85C\uB97C \uD074\uB9BD\uBCF4\uB4DC\uB85C" });
-    copy.addEventListener("click", () => {
-      const v = path.value.trim() || state.health?.space || "";
-      copy.textContent = v && copyToClipboard(v) ? "\uBCF5\uC0AC\uB428" : "\uBCF5\uC0AC";
-      setTimeout(() => {
-        copy.textContent = "\uBCF5\uC0AC";
-      }, 1500);
-    });
-    return el("div", { class: "card" }, [
-      el("h2", { text: "\uD30C\uC77C \uACF5\uAC04" }),
-      el("div", { class: "hint", text: "\uBAA8\uB4E0 \uBD07\uC774 \uACF5\uC720\uD558\uB294 \uD558\uB098\uC758 \uD30C\uC77C \uACF5\uAC04\uC785\uB2C8\uB2E4: projects(\uC9C1\uC811 \uAD00\uB9AC) \xB7 studio(\uC774\uBBF8\uC9C0 \uB77C\uC774\uBE0C\uB7EC\uB9AC) \xB7 hina(AI \uC791\uC5C5)." }),
-      el("label", { class: "field" }, [el("span", { text: "\uACBD\uB85C" }), path]),
-      el("div", { class: "row" }, [save, copy]),
-      out
-    ]);
-  }
-  function buildDiagnosticCard() {
-    const out = el("div", { class: "outbox" });
-    const run = el("button", { text: "\uC5F0\uACB0 \uC9C4\uB2E8" });
-    run.addEventListener("click", async () => {
-      run.disabled = true;
-      clear(out);
-      try {
-        await transport.detectPlatform();
-        const t0 = Date.now();
-        const ok = await state.connect();
-        const ms = Date.now() - t0;
-        const h = state.health;
-        const rows = [
-          ["\uD638\uC2A4\uD2B8", transport.hostPlatform],
-          ["\uB77C\uC6B0\uD305", transport.routeKind === "direct" ? "\uC9C1\uC811 \uC5F0\uACB0 \uD655\uC778\uB428" : "\uD655\uC778 \uC548 \uB428"],
-          ["\uD1A0\uD070 \uBD80\uCC29", transport.tokenAttached ? "\uD5C8\uC6A9\uB428" : "\uBCF4\uB958 \uC911"],
-          ["\uC655\uBCF5 \uC2DC\uAC04", ms + "ms"]
-        ];
-        if (h) {
-          rows.push(["\uBC31\uC5D4\uB4DC \uBC84\uC804", h.version]);
-          rows.push(["\uBC31\uC5D4\uB4DC\uAC00 \uBCF8 \uD074\uB77C\uC774\uC5B8\uD2B8", String(h.clientIp)]);
-          rows.push(["\uB8E8\uD504\uBC31\uC73C\uB85C \uC778\uC2DD", h.loopback ? "\uC608 (\uD1A0\uD070 \uBA74\uC81C)" : "\uC544\uB2C8\uC624 (\uD1A0\uD070 \uD544\uC218)"]);
-          rows.push(["\uC5D0\uC774\uC804\uD2B8 \uC124\uC815", h.agentReady ? "\uC644\uB8CC" : "\uBBF8\uC644\uB8CC"]);
-        }
-        out.appendChild(el(
-          "div",
-          { class: ok ? "notice ok" : "notice err" },
-          [ok ? "\uBC31\uC5D4\uB4DC\uC5D0 \uC9C1\uC811 \uB2FF\uC558\uC2B5\uB2C8\uB2E4." : "\uC5F0\uACB0\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + state.connectError]
-        ));
-        out.appendChild(el("pre", {
-          class: "mono",
-          text: rows.map(([k, v]) => `${k.padEnd(22)} ${v}`).join("\n")
-        }));
-        if (!ok && transport.hostPlatform === "web" && !transport.tokenAttached) {
-          out.appendChild(el("div", { class: "notice" }, [
-            el("div", { text: "web RisuAI\uC5D0\uC11C \uC9C1\uC811 \uC5F0\uACB0\uC774 \uD655\uC778\uB418\uC9C0 \uC54A\uC544 \uD1A0\uD070\uC744 \uBCF4\uB0B4\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4." }),
-            el("div", {
-              class: "hint",
-              text: '\uB300\uAC1C\uB294 \uBC31\uC5D4\uB4DC \uC55E\uC758 \uD130\uB110\xB7VPN \uC774 \uC544\uC9C1 \uC548 \uC5F4\uB9B0 \uAC83\uC774\uACE0, \uD328\uB110\uC774 30\uCD08\uB9C8\uB2E4 \uB2E4\uC2DC \uC2DC\uB3C4\uD569\uB2C8\uB2E4. \uACC4\uC18D \uC2E4\uD328\uD558\uBA74 \uC704\uC5D0 \uC778\uC6A9\uB41C \uC751\uB2F5\uC744 \uBCF4\uC138\uC694 \u2014 HTML \uC774\uB098 \uB2E4\uB978 \uC11C\uBC84\uC758 \uB2F5\uC774\uBA74 URL \uC774 \uC798\uBABB\uB41C \uAC83\uC774\uACE0, sv.risuai.xyz \uC758 \uC624\uB958\uBA74 RisuAI \uC758 \uACE0\uAE09 \uC124\uC815 \u2192 \uBE44\uAD8C\uC7A5 \uC124\uC815 \uBCF4\uC774\uAE30 \u2192 "\uC9C1\uC811 \uC694\uCCAD \uBCF4\uB0B4\uAE30"(Use Plain Fetch)\uAC00 \uAEBC\uC838 \uC694\uCCAD\uC774 \uB9B4\uB808\uC774\uB41C \uAC83\uC785\uB2C8\uB2E4.'
-            })
-          ]));
-        }
-      } finally {
-        run.disabled = false;
-      }
-    });
-    return el("div", { class: "card" }, [
-      el("h2", { text: "\uC5F0\uACB0 \uC9C4\uB2E8" }),
-      el("div", { class: "row" }, [run]),
-      out
-    ]);
-  }
-  function buildAssetsCard() {
-    const savePath = el("input", { placeholder: "D:\\path\\to\\Risuai-NodeOnly\\save  (PocketRisu \uC758 save \uD3F4\uB354, \uBC31\uC5D4\uB4DC\uC640 \uAC19\uC740 PC\uC77C \uB54C)" });
-    const stats = el("div", { class: "hint" });
-    const out = el("div", { class: "outbox" });
-    const load = async () => {
-      try {
-        const { config } = await state.getConfig();
-        const pr = config.pocketrisu || {};
-        savePath.value = pr.savePath || "";
-      } catch {
-      }
-      try {
-        const d = await state.diagnostics(false);
-        const a = d.assets || {};
-        stats.textContent = `\uC2A4\uD1A0\uC5B4 ${a.blobs ?? "?"}\uAC1C \xB7 ${((a.bytes ?? 0) / 1048576).toFixed(1)}MB \xB7 ${a.dir ?? ""}` + (a.fastPath ? " \xB7 SQLite \uACE0\uC18D \uACBD\uB85C \uC0AC\uC6A9 \uC911" : "") + (a.serverWrite ? " \xB7 \uC11C\uBC84 \uC4F0\uAE30 \uAC00\uB2A5" : "");
-      } catch {
-        stats.textContent = "";
-      }
-    };
-    void load();
-    const save = el("button", { class: "primary", text: "\uC800\uC7A5" });
-    save.addEventListener("click", async () => {
-      save.disabled = true;
-      clear(out);
-      try {
-        await state.setConfig({ pocketrisu: { savePath: savePath.value.trim() } });
-        await load();
-        out.appendChild(el("div", { class: "notice ok", text: "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uB2E4\uC74C \uC5D0\uC14B \uB3D9\uAE30\uD654\uBD80\uD130 \uC801\uC6A9\uB429\uB2C8\uB2E4." }));
-      } catch (e) {
-        out.appendChild(el("div", { class: "notice err", text: "\uC800\uC7A5 \uC2E4\uD328: " + (e instanceof Error ? e.message : String(e)) }));
-      } finally {
-        save.disabled = false;
-      }
-    });
-    const gc = el("button", { text: "\uC2A4\uD1A0\uC5B4 \uC815\uB9AC (GC)" });
-    gc.title = "\uC5B4\uB290 \uBD07\uC758 \uBAA9\uB85D\uC5D0\uB3C4 \uC5C6\uB294 \uD30C\uC77C \uC911 7\uC77C\uC774 \uC9C0\uB09C \uAC83\uC744 \uC9C0\uC6C1\uB2C8\uB2E4";
-    gc.addEventListener("click", async () => {
-      gc.disabled = true;
-      clear(out);
-      try {
-        const r = await transport.post("/assets/gc", {});
-        await load();
-        out.appendChild(el("div", { class: "notice ok", text: `\uC815\uB9AC\uD588\uC2B5\uB2C8\uB2E4: \uD30C\uC77C ${r.removed}\uAC1C \xB7 ${(r.freed / 1048576).toFixed(1)}MB \uD655\uBCF4 \xB7 \uACE0\uC544 \uD0A4 ${r.orphanKeys}\uAC1C` }));
-      } catch (e) {
-        out.appendChild(el("div", { class: "notice err", text: "GC \uC2E4\uD328: " + (e instanceof Error ? e.message : String(e)) }));
-      } finally {
-        gc.disabled = false;
-      }
-    });
-    return el("div", { class: "card" }, [
-      el("h2", { text: "\uD3EC\uCF13\uB9AC\uC2A4 \uC9C1\uB82C\uC5F0\uACB0 (\uD3EC\uCF13\uB9AC\uC2A4 \uC0AC\uC6A9\uC2DC\uB9CC)" }),
-      el("label", { class: "field" }, [el("span", { text: "PocketRisu save \uD3F4\uB354 (\uC120\uD0DD \xB7 \uBC31\uC5D4\uB4DC\uC640 \uAC19\uC740 PC\uC77C \uB54C\uB9CC)" }), savePath]),
-      el("div", { class: "row" }, [save, gc]),
-      stats,
-      out,
-      el("div", { class: "hint", style: { marginTop: "8px" } }, [
-        "\uBE44\uC6CC \uB450\uBA74 \uD50C\uB7EC\uADF8\uC778\uC774 \uC5D0\uC14B\uC744 \uC77D\uC5B4 \uC62C\uB9BD\uB2C8\uB2E4(\uC6F9 \uACC4\uC815 \uC0AC\uC6A9\uC790\uB294 \uBC31\uC5D4\uB4DC\uAC00 \uD5C8\uBE0C\uC5D0\uC11C \uC9C1\uC811 \uBC1B\uC2B5\uB2C8\uB2E4). ",
-        "\uACBD\uB85C\uB97C \uC8FC\uBA74 \uBC31\uC5D4\uB4DC\uAC00 risuai.db \uB97C \uC77D\uAE30 \uC804\uC6A9\uC73C\uB85C \uC5F4\uC5B4 \uBE60\uC9C4 \uC5D0\uC14B\uC744 \uACE7\uBC14\uB85C \uCC44\uC6C1\uB2C8\uB2E4."
-      ])
-    ]);
-  }
-  function msg22(e) {
-    return e instanceof Error ? e.message : String(e);
-  }
-  function buildNaiCard() {
-    const meters = el("div", { class: "row", style: { gap: "8px", marginBottom: "8px" } });
-    const input2 = el("input", { type: "password", placeholder: "NovelAI \uD37C\uC2DC\uC2A4\uD134\uD2B8 \uD1A0\uD070" });
-    const out = el("div", { class: "outbox" });
-    const save = el("button", { class: "primary tiny", text: "\uC800\uC7A5" });
-    const test = el("button", { class: "ghost tiny", text: "\uC5F0\uACB0 \uD655\uC778" });
-    let existingId = "";
-    const refresh3 = async () => {
-      clear(meters);
-      let st;
-      try {
-        st = await state.studio.status();
-      } catch (e) {
-        meters.appendChild(el("span", { class: "hint err", text: msg22(e) }));
-        return;
-      }
-      if (!st.configured) {
-        meters.appendChild(el("span", { class: "hint", text: st.note || "\uD1A0\uD070\uC774 \uC544\uC9C1 \uC5C6\uC2B5\uB2C8\uB2E4." }));
-      } else if (st.account) {
-        const a = st.account;
-        meters.append(
-          el("span", { class: "badge", title: "\uB808\uD37C\uB7F0\uC2A4 \uC778\uCF54\uB529\uACFC \uB514\uB809\uD130 \uD234\uC774 \uC4F0\uB294 \uC794\uB7C9", text: `Anlas ${a.anlas}` }),
-          // Two currencies, neither derived from the other (docs/09 §2).
-          el("span", { class: "badge" + (a.usageNegative ? " warn" : ""), title: v5UsageTitle(a), text: v5UsageText(a) }),
-          el("span", { class: "hint", text: `tier ${a.tier ?? "?"}${a.active ? "" : " \xB7 \uB9CC\uB8CC"}` })
-        );
-      } else if (st.error) {
-        meters.appendChild(el("span", { class: "hint err", text: st.error }));
-      }
-      try {
-        const { keys } = await state.apiKeys();
-        const hit = keys.find((k) => (k.provider || "").toLowerCase() === "novelai");
-        existingId = hit?.id ?? "";
-        input2.placeholder = hit?.apiKey?.set ? `\uC124\uC815\uB428 (${hit.apiKey.length}\uC790) \u2014 \uBC14\uAFC0 \uB54C\uB9CC \uC785\uB825` : "NovelAI \uD37C\uC2DC\uC2A4\uD134\uD2B8 \uD1A0\uD070";
-      } catch {
-      }
-    };
-    save.addEventListener("click", async () => {
-      const v = input2.value.trim();
-      if (!v) {
-        out.textContent = "\uD1A0\uD070\uC744 \uC785\uB825\uD574 \uC8FC\uC138\uC694.";
-        return;
-      }
-      save.disabled = true;
-      out.textContent = "";
-      try {
-        await state.saveApiKey(
-          { name: "NovelAI", provider: "novelai", apiKey: v, baseUrl: "", note: "" },
-          existingId || void 0
-        );
-        input2.value = "";
-        await refresh3();
-        out.textContent = "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4.";
-      } catch (e) {
-        out.textContent = msg22(e);
-      } finally {
-        save.disabled = false;
-      }
-    });
-    test.addEventListener("click", async () => {
-      test.disabled = true;
-      out.textContent = "\uD655\uC778 \uC911\u2026";
-      try {
-        const st = await state.studio.status();
-        out.textContent = st.configured && st.account ? `\uC5F0\uACB0\uB428 \u2014 Anlas ${st.account.anlas}, tier ${st.account.tier}` : st.error || st.note || "\uD1A0\uD070\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.";
-      } catch (e) {
-        out.textContent = msg22(e);
-      } finally {
-        test.disabled = false;
-      }
-    });
-    const root2 = el("div", { class: "card" }, [
-      el("h2", { text: "NovelAI" }),
-      el("div", { class: "hint", style: { marginBottom: "8px" }, text: "\uC5D0\uC14B \uC2A4\uD29C\uB514\uC624\uAC00 \uC774\uBBF8\uC9C0\uB97C \uC0DD\uC131\uD560 \uB54C \uC501\uB2C8\uB2E4. NovelAI \uACC4\uC815 \uC124\uC815\uC758 \uD37C\uC2DC\uC2A4\uD134\uD2B8 \uD1A0\uD070\uC744 \uB123\uC73C\uC138\uC694. \uD1A0\uD070 \uC5C6\uC774\uB3C4 \uC2A4\uD29C\uB514\uC624\uC5D0\uC11C \uC774\uBBF8\uC9C0\uB97C \uB123\uACE0, \uACE0\uB974\uACE0, \uBD07\uC5D0 \uBC18\uC601\uD558\uB294 \uAC83\uC740 \uB429\uB2C8\uB2E4." }),
-      meters,
-      el("label", { class: "field" }, [el("span", { text: "\uD37C\uC2DC\uC2A4\uD134\uD2B8 \uD1A0\uD070" }), input2]),
-      el("div", { class: "row" }, [save, test]),
-      out
-    ]);
-    return { root: root2, refresh: refresh3 };
-  }
-  function buildKeysCard() {
-    const listMount2 = el("div");
-    const out = el("div", { class: "outbox" });
-    const say = (text2, kind = "") => {
-      clear(out);
-      out.appendChild(el("div", { class: "notice " + kind, text: text2 }));
-    };
-    let keepSentinel = "__keep__";
-    const openForm = (existing) => {
-      let close = () => {
-      };
-      const box = form(existing, () => close());
-      close = modal(existing ? "API \uD0A4 \uC218\uC815" : "API \uD0A4 \uCD94\uAC00", box, { sticky: true });
-    };
-    const form = (existing, onClose) => {
-      const name = el("input", { value: existing?.name ?? "", placeholder: "\uC774\uB984 (\uD655\uC778\uC6A9, \uC608: \uB0B4 Gemini \uD0A4)" });
-      const provider = el("input", { value: existing?.provider ?? "", placeholder: "\uD504\uB85C\uBC14\uC774\uB354 (\uC608: google, openai, openrouter, vercel)", list: "hina-providers" });
-      const providerList = el("datalist", { id: "hina-providers" }, ["google", "openai", "anthropic", "openrouter", "vercel", "github-copilot", "groq", "deepseek", "xai", "mistral", "ollama"].map((p) => el("option", { value: p })));
-      const provNote = el("div", { class: "notice", style: { marginTop: "-4px", marginBottom: "10px", display: "none" } });
-      let profiles = [];
-      const syncProv = () => {
-        const want = provider.value.trim().toLowerCase();
-        const p = want ? profiles.find((x) => x.id === want || x.name.toLowerCase() === want || x.hosts.some((h) => want.includes(h))) : null;
-        const vertex = p?.id === "vertex" || ["vertex", "vertex ai", "vertexai"].includes(want);
-        copilot = p?.id === "github-copilot" || ["copilot", "github copilot", "github-copilot"].includes(want);
-        keyRow.style.display = copilot ? "none" : "";
-        ghBox.style.display = copilot ? "" : "none";
-        if (copilot && !name.value.trim()) name.value = "GitHub Copilot";
-        clear(provNote);
-        provNote.style.display = p ? "" : "none";
-        vertexRow.style.display = vertex ? "" : "none";
-        vertexPicker.style.display = vertex ? "" : "none";
-        keyLabel.textContent = vertex ? "\uC11C\uBE44\uC2A4 \uACC4\uC815 JSON" : "API \uD0A4";
-        apiKey.placeholder = existing?.apiKey?.set ? `\uC124\uC815\uB428 (${existing.apiKey.length}\uC790) \u2014 \uBC14\uAFC0 \uB54C\uB9CC \uC785\uB825` : vertex ? "JSON \uD30C\uC77C\uC744 \uC120\uD0DD\uD558\uAC70\uB098 \uB0B4\uC6A9\uC744 \uBD99\uC5EC\uB123\uC73C\uC138\uC694" : "API \uD0A4";
-        if (vertex) syncVertexUrl();
-        if (!p) return;
-        provNote.appendChild(el("div", {}, [el("b", { text: p.name })]));
-        provNote.appendChild(el("div", { class: "hint", text: p.api ? "API \uC8FC\uC18C: " + p.api : vertex ? "API \uC8FC\uC18C: JSON\uC758 \uD504\uB85C\uC81D\uD2B8 ID\uC640 \uB9AC\uC804\uC73C\uB85C \uC790\uB3D9 \uC124\uC815" : "API \uC8FC\uC18C: \uD504\uB85C\uC81D\uD2B8\uB9C8\uB2E4 \uB2E4\uB985\uB2C8\uB2E4 \u2014 \uC544\uB798 Base URL \uC9C1\uC811 \uC9C0\uC815" }));
-        provNote.appendChild(el("div", { class: "hint", text: "\uC778\uC99D: " + p.auth }));
-        if (p.modelExample) provNote.appendChild(el("div", { class: "hint", text: "\uBAA8\uB378 \uC774\uB984 \uC608: " + p.modelExample }));
-        if (p.note) provNote.appendChild(el("div", { class: "hint", text: p.note }));
-        if (p.docs) provNote.appendChild(el("a", { href: p.docs, target: "_blank", rel: "noopener", class: "hint", text: "\uBB38\uC11C \u2197" }));
-        if (!p.api) urlRow.style.display = "";
-      };
-      provider.addEventListener("input", syncProv);
-      void state.providers().then((list2) => {
-        profiles = list2;
-        clear(providerList);
-        for (const p of list2) providerList.appendChild(el("option", { value: p.id, text: p.name }));
-        syncProv();
-      }).catch(() => {
-      });
-      const apiKey = el("input", { type: "password", placeholder: existing?.apiKey?.set ? `\uC124\uC815\uB428 (${existing.apiKey.length}\uC790) \u2014 \uBC14\uAFC0 \uB54C\uB9CC \uC785\uB825` : "API \uD0A4" });
-      const keyLabel = el("span", { text: "API \uD0A4" });
-      const keyRow = el("label", { class: "field" }, [keyLabel, apiKey]);
-      let copilot = false;
-      let ghClaim = "";
-      let stopGh = null;
-      const ghLine = el("div", { class: "hint", text: existing?.provider === "github-copilot" && existing.apiKey.set ? `\uB85C\uADF8\uC778\uB428${existing.note ? " \xB7 " + existing.note : ""} \u2014 \uACC4\uC815\uC744 \uBC14\uAFB8\uB824\uBA74 \uB2E4\uC2DC \uB85C\uADF8\uC778` : "GitHub \uACC4\uC815\uC73C\uB85C \uB85C\uADF8\uC778\uD558\uBA74 \uD0A4 \uB300\uC2E0 \uC4F0\uC785\uB2C8\uB2E4." });
-      const ghOut = el("div");
-      const ghBtn = el("button", { class: "primary tiny", text: "GitHub \uB85C\uADF8\uC778 (\uAE30\uAE30 \uCF54\uB4DC)" });
-      ghBtn.addEventListener("click", async () => {
-        ghBtn.disabled = true;
-        stopGh?.();
-        clear(ghOut);
-        ghClaim = "";
-        try {
-          const r = await state.copilotLoginStart();
-          const code = el("div", { class: "mono", style: { fontSize: "1.6em", letterSpacing: "0.12em", fontWeight: "700", margin: "4px 0" }, text: r.userCode });
-          const copy = el("button", { class: "ghost tiny", text: "\uCF54\uB4DC \uBCF5\uC0AC" });
-          copy.addEventListener("click", () => {
-            copy.textContent = copyToClipboard(r.userCode) ? "\uBCF5\uC0AC\uB428" : "\uBCF5\uC0AC \uC2E4\uD328";
-          });
-          const wait = el("div", { class: "hint", text: "GitHub \uC2B9\uC778\uC744 \uAE30\uB2E4\uB9AC\uB294 \uC911\u2026" });
-          const notice10 = el("div", { class: "notice ghdevice" }, [
-            el("div", { class: "row" }, [code, copy]),
-            el("div", {}, [el("a", { href: r.verificationUri, target: "_blank", rel: "noopener", text: r.verificationUri + " \uC5F4\uAE30" })]),
-            el("div", { class: "hint", text: `\uCF54\uB4DC\uB97C \uBCF5\uC0AC\uD55C \uB4A4 \uC704 \uC8FC\uC18C(\uB2E4\uB978 \uAE30\uAE30\uC5EC\uB3C4 \uB428)\uC5D0 \uC785\uB825\uD558\uACE0 \uC2B9\uC778\uD558\uC138\uC694. ${Math.round(r.expiresIn / 60)}\uBD84 \uC548\uC5D0 \uD574\uC57C \uD569\uB2C8\uB2E4. \uC2B9\uC778\uD558\uACE0 \uC774 \uD654\uBA74\uC73C\uB85C \uB3CC\uC544\uC624\uBA74 \uC790\uB3D9\uC73C\uB85C \uC774\uC5B4\uC9D1\uB2C8\uB2E4.` }),
-            wait
-          ]);
-          ghOut.appendChild(notice10);
-          try {
-            notice10.scrollIntoView({ block: "center", behavior: "smooth" });
-          } catch {
-          }
-          const phone = window.matchMedia?.("(max-width: 760px), (pointer: coarse)").matches;
-          if (!phone) {
-            try {
-              window.open(r.verificationUri, "_blank", "noopener");
-            } catch {
-            }
-          }
-          let alive = true;
-          stopGh = () => {
-            alive = false;
-          };
-          const tick2 = async () => {
-            if (!alive || !ghOut.isConnected) return;
-            try {
-              const st = await state.copilotLoginStatus(r.state);
-              if (st.done) {
-                ghClaim = r.state;
-                clear(ghOut);
-                ghOut.appendChild(el("div", { class: "notice ok", text: `GitHub ${st.login || ""} \uB85C\uADF8\uC778 \uC644\uB8CC \u2014 Copilot \uC0AC\uC6A9 \uAC00\uB2A5 \uD655\uC778. \uC800\uC7A5\uC744 \uB204\uB974\uC138\uC694.` }));
-                ghLine.textContent = "";
-                return;
-              }
-              if (st.error) {
-                clear(ghOut);
-                ghOut.appendChild(el("div", { class: "notice err", text: st.error }));
-                return;
-              }
-            } catch {
-            }
-            setTimeout(() => void tick2(), Math.max(3, r.interval) * 1e3);
-          };
-          setTimeout(() => void tick2(), Math.max(3, r.interval) * 1e3);
-        } catch (e) {
-          ghOut.appendChild(el("div", { class: "notice err", text: e instanceof Error ? e.message : String(e) }));
-        } finally {
-          ghBtn.disabled = false;
-        }
-      });
-      const ghBox = el("div", { style: { display: "none", marginBottom: "10px" } }, [
-        el("div", { class: "field" }, [el("span", { text: "GitHub \uACC4\uC815" }), ghLine, el("div", { class: "row" }, [ghBtn])]),
-        ghOut,
-        el("div", { class: "notice warn", style: { marginTop: "6px" }, text: "GitHub Copilot \uC744 GitHub \uD3B8\uC9D1\uAE30 \uBC16\uC5D0\uC11C \uC4F0\uB294 \uAC83\uC740 GitHub \uC57D\uAD00\uC0C1 \uD68C\uC0C9\uC9C0\uB300\uC785\uB2C8\uB2E4. \uC790\uC2E0\uC758 \uCC45\uC784 \uD558\uC5D0 \uC0AC\uC6A9\uD574 \uC8FC\uC138\uC694." })
-      ]);
-      const note = el("input", { value: existing?.note ?? "", placeholder: "\uBA54\uBAA8 (\uC120\uD0DD)" });
-      const baseUrl = el("input", { value: existing?.baseUrl ?? "", placeholder: "Base URL (\uD504\uB85C\uBC14\uC774\uB354 \uC774\uB984\uC73C\uB85C \uBABB \uCC3E\uC744 \uB54C\uB9CC \xB7 \uC608: https://generativelanguage.googleapis.com/v1beta/openai)" });
-      const urlRow = el("label", { class: "field", style: { display: existing?.baseUrl ? "" : "none" } }, [el("span", { text: "Base URL \uC9C1\uC811 \uC9C0\uC815" }), baseUrl]);
-      const oldRegion = existing?.baseUrl?.match(/locations\/([^/]+)/)?.[1] ?? "global";
-      const region = el("input", { value: oldRegion, placeholder: "global" });
-      const vertexFile = el("input", { type: "file", accept: ".json,application/json", style: { display: "none" } });
-      const vertexPicker = el("button", { class: "ghost tiny", text: "\uC11C\uBE44\uC2A4 \uACC4\uC815 JSON \uC120\uD0DD", style: { display: "none" } });
-      const vertexRow = el("label", { class: "field", style: { display: "none" } }, [el("span", { text: "Vertex \uB9AC\uC804" }), region]);
-      const syncVertexUrl = () => {
-        try {
-          const data = JSON.parse(apiKey.value || "{}");
-          const project = String(data.project_id ?? "").trim();
-          const location = region.value.trim().toLowerCase() || "global";
-          if (!project) return;
-          const host = location === "global" ? "aiplatform.googleapis.com" : `${location}-aiplatform.googleapis.com`;
-          baseUrl.value = `https://${host}/v1/projects/${project}/locations/${location}/endpoints/openapi`;
-          urlRow.style.display = "";
-        } catch {
-        }
-      };
-      vertexPicker.addEventListener("click", () => vertexFile.click());
-      vertexFile.addEventListener("change", async () => {
-        const file = vertexFile.files?.[0];
-        if (!file) return;
-        apiKey.value = await file.text();
-        if (!name.value.trim()) name.value = "Google Vertex AI";
-        syncVertexUrl();
-      });
-      region.addEventListener("input", syncVertexUrl);
-      const urlToggle = el("button", { class: "ghost tiny", text: "Base URL \uC9C1\uC811 \uC9C0\uC815" });
-      urlToggle.addEventListener("click", () => {
-        urlRow.style.display = urlRow.style.display === "none" ? "" : "none";
-      });
-      const save = el("button", { class: "primary tiny", text: existing ? "\uC800\uC7A5" : "\uCD94\uAC00" });
-      const cancel = el("button", { class: "ghost tiny", text: "\uCDE8\uC18C" });
-      const box = el("div", { class: "keyform" }, [
-        el("label", { class: "field" }, [el("span", { text: "\uC774\uB984" }), name]),
-        el("label", { class: "field" }, [el("span", { text: "\uD504\uB85C\uBC14\uC774\uB354" }), provider, providerList]),
-        el("div", { class: "hint", style: { marginTop: "-4px", marginBottom: "10px" }, text: "\uC774\uB984\uC744 \uACE0\uB974\uBA74 \uC8FC\uC18C\uB97C \uC555\uB2C8\uB2E4. \uC8FC\uC18C\uAC00 \uB530\uB85C \uC788\uC73C\uBA74 \uC544\uB798 \uC9C1\uC811 \uC9C0\uC815." }),
-        // Copilot's login sits right under the provider: the profile note
-        // below it is long, and on a phone it pushed the code off-screen.
-        ghBox,
-        provNote,
-        keyRow,
-        vertexPicker,
-        vertexFile,
-        vertexRow,
-        el("label", { class: "field" }, [el("span", { text: "\uBA54\uBAA8" }), note]),
-        urlRow,
-        el("div", { class: "row" }, [save, cancel, urlToggle])
-      ]);
-      cancel.addEventListener("click", () => {
-        stopGh?.();
-        onClose();
-      });
-      save.addEventListener("click", async () => {
-        save.disabled = true;
-        try {
-          await state.saveApiKey({
-            name: name.value,
-            provider: provider.value,
-            baseUrl: baseUrl.value,
-            note: note.value,
-            region: region.value || "global",
-            apiKey: copilot ? ghClaim ? "copilot-device:" + ghClaim : existing ? keepSentinel : "" : apiKey.value ? apiKey.value : existing ? keepSentinel : ""
-          }, existing?.id);
-          stopGh?.();
-          say(existing ? "\uD0A4\uB97C \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uC774 \uD0A4\uB97C \uC4F0\uB294 \uD504\uB9AC\uC14B\uC5D0 \uBC14\uB85C \uC801\uC6A9\uB429\uB2C8\uB2E4." : "\uD0A4\uB97C \uCD94\uAC00\uD588\uC2B5\uB2C8\uB2E4. \uC5D0\uC774\uC804\uD2B8 \uD0ED\uC758 \uD504\uB9AC\uC14B\uC5D0\uC11C \uACE0\uB97C \uC218 \uC788\uC2B5\uB2C8\uB2E4.", "ok");
-          onClose();
-          await draw2();
-        } catch (e) {
-          say(e instanceof Error ? e.message : String(e), "err");
-        } finally {
-          save.disabled = false;
-        }
-      });
-      return box;
-    };
-    const draw2 = async () => {
-      clear(listMount2);
-      listMount2.appendChild(el("div", { class: "hint", text: "\uC77D\uB294 \uC911\uC785\uB2C8\uB2E4\u2026" }));
-      try {
-        const r = await state.apiKeys();
-        keepSentinel = r.keepSentinel || keepSentinel;
-        clear(listMount2);
-        if (!r.keys.length) listMount2.appendChild(el("div", { class: "hint", text: "\uC800\uC7A5\uB41C \uD0A4\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4." }));
-        for (const k of r.keys) {
-          const edit = el("button", { class: "ghost tiny", text: "\uC218\uC815" });
-          const del = el("button", { class: "ghost tiny" });
-          const row = el("div", { class: "verrow keyrow" }, [
-            el("div", { class: "grow" }, [
-              el("div", {}, [
-                el("span", { text: k.name }),
-                k.provider ? el("span", { class: "badge", style: { marginLeft: "6px" }, text: k.provider }) : null,
-                !k.apiKey.set ? el("span", { class: "badge warn", style: { marginLeft: "6px" }, text: "\uD0A4 \uC5C6\uC74C" }) : null
-              ]),
-              el("div", { class: "hint", text: [k.baseUrl || "(URL \uC5C6\uC74C)", k.apiKey.set ? `\uD0A4 ${k.apiKey.length}\uC790` : "", k.note].filter(Boolean).join(" \xB7 ") })
-            ]),
-            edit,
-            del
-          ]);
-          edit.addEventListener("click", () => {
-            openForm(k);
-          });
-          armed(del, "\uC0AD\uC81C", "\uC815\uB9D0?", async () => {
-            try {
-              await state.deleteApiKey(k.id);
-              await draw2();
-            } catch (e) {
-              say(e instanceof Error ? e.message : String(e), "err");
-            }
-          });
-          listMount2.appendChild(row);
-        }
-      } catch (e) {
-        clear(listMount2);
-        listMount2.appendChild(el("div", { class: "notice err", text: e instanceof Error ? e.message : String(e) }));
-      }
-    };
-    const add = el("button", { class: "primary", text: "\uD0A4 \uCD94\uAC00" });
-    add.addEventListener("click", () => {
-      openForm(null);
-    });
-    refreshers.push(draw2);
-    void draw2();
-    const offered = true;
-    const nai = buildNaiCard();
-    refreshers.push(nai.refresh);
-    void nai.refresh();
-    const codex = buildCodexBox(null, true);
-    codex.root.style.display = "";
-    if (offered) {
-      refreshers.push(codex.refresh);
-      void codex.refresh();
-    }
-    return el("div", {}, [
-      el("div", { class: "card" }, [
-        el("h2", { text: "API \uD0A4" }),
-        el("div", { class: "hint", style: { marginBottom: "8px" }, text: "\uD504\uB85C\uBC14\uC774\uB354\xB7\uAC8C\uC774\uD2B8\uC6E8\uC774\uC758 \uD0A4\uB97C \uD55C \uACF3\uC5D0 \uB461\uB2C8\uB2E4. \uC5D0\uC774\uC804\uD2B8 \uD504\uB9AC\uC14B\uC740 \uC5EC\uAE30 \uD0A4\uB97C \uACE0\uB974\uAC70\uB098 \uC9C1\uC811 \uC785\uB825\uD560 \uC218 \uC788\uACE0, \uD0A4\uB97C \uBC14\uAFB8\uBA74 \uADF8 \uD0A4\uB97C \uC4F0\uB294 \uD504\uB9AC\uC14B \uC804\uBD80\uC5D0 \uBC14\uB85C \uC801\uC6A9\uB429\uB2C8\uB2E4. \uD0A4\uB294 \uBC31\uC5D4\uB4DC data/ \uC5D0\uB9CC \uC800\uC7A5\uB418\uBA70 \uD654\uBA74\uC5D0\uB294 \uAE38\uC774\uB9CC \uBCF4\uC785\uB2C8\uB2E4." }),
-        listMount2,
-        el("div", { class: "row", style: { marginTop: "8px" } }, [add]),
-        out
-      ]),
-      // NovelAI below the general keys: exactly one is ever in play, and what
-      // belongs beside it is the balance, not a key length in a list.
-      nai.root,
-      offered ? codex.root : null
-    ]);
-  }
-  function buildCatalogCard() {
-    const input2 = el("input", { placeholder: "\uD504\uB85C\uBC14\uC774\uB354\uB098 \uBAA8\uB378 \uC774\uB984 (\uC608: gemini, anthropic, deepseek)" });
-    const out = el("div", { class: "outbox" });
-    const meta = el("div", { class: "hint" });
-    let timer2 = null;
-    const run = async (refresh3 = false) => {
-      const q = input2.value.trim();
-      clear(out);
-      if (q.length < 2 && !refresh3) {
-        meta.textContent = "";
-        return;
-      }
-      out.appendChild(el("div", { class: "hint", text: "\uCC3E\uB294 \uC911\u2026" }));
-      try {
-        const r = await state.modelCatalog(q, "", refresh3);
-        clear(out);
-        meta.textContent = `models.dev \xB7 \uD504\uB85C\uBC14\uC774\uB354 ${r.totalProviders}\uAC1C` + (r.cachedAt ? ` \xB7 \uAC31\uC2E0 ${new Date(r.cachedAt * 1e3).toLocaleString()}` : "") + (r.stale ? " \xB7 \uC624\uB798\uB428" : "");
-        if (r.providers.length) {
-          out.appendChild(el("div", { class: "sectiontitle", text: `\uD504\uB85C\uBC14\uC774\uB354 ${r.providers.length}` }));
-          for (const p of r.providers.slice(0, 20)) {
-            out.appendChild(el("div", { class: "verrow" }, [
-              el("div", { class: "grow" }, [
-                el("div", { text: `${p.name} (${p.id}) \xB7 \uBAA8\uB378 ${p.models}\uAC1C` }),
-                el("div", { class: "hint mono", text: p.api || "(OpenAI \uD638\uD658 URL \uBBF8\uAE30\uC7AC)" }),
-                p.doc ? el("div", { class: "hint", text: p.doc }) : null
-              ])
-            ]));
-          }
-        }
-        if (r.models.length) {
-          out.appendChild(el("div", { class: "sectiontitle", style: { marginTop: "8px" }, text: `\uBAA8\uB378 ${r.models.length}${r.truncated ? "+" : ""}` }));
-          const rows = r.models.map((m) => `${m.provider.padEnd(14)} ${m.id.padEnd(40)} ${m.context ? Math.round(m.context / 1e3) + "k" : "-"}`.padEnd(62) + ` ${m.costIn != null ? "$" + m.costIn + "/" + m.costOut : "-"}${m.reasoning ? " \xB7 reasoning" : ""}${m.toolCall ? " \xB7 tools" : ""}`);
-          out.appendChild(el("pre", { class: "mono", style: { maxHeight: "360px" }, text: rows.join("\n") }));
-        }
-        if (!r.providers.length && !r.models.length) out.appendChild(el("div", { class: "hint", text: "\uC5C6\uC2B5\uB2C8\uB2E4." }));
-      } catch (e) {
-        clear(out);
-        out.appendChild(el("div", { class: "notice err", text: e instanceof Error ? e.message : String(e) }));
-      }
-    };
-    input2.addEventListener("input", () => {
-      if (timer2) clearTimeout(timer2);
-      timer2 = setTimeout(() => void run(), 300);
-    });
-    const refreshBtn = el("button", { class: "ghost tiny", text: "\uC9C0\uAE08 \uAC31\uC2E0" });
-    refreshBtn.addEventListener("click", () => void run(true));
-    return el("div", { class: "card" }, [
-      el("h2", { text: "\uBAA8\uB378 \uCE74\uD0C8\uB85C\uADF8" }),
-      el("div", { class: "hint", style: { marginBottom: "8px" }, text: "\uC8FC\uC694 \uD504\uB85C\uBC14\uC774\uB354\uC758 API \uC8FC\uC18C\uC640 \uBAA8\uB378 \uC774\uB984\xB7\uCEE8\uD14D\uC2A4\uD2B8\xB7\uAC00\uACA9\uC744 models.dev \uC5D0\uC11C \uCC3E\uC2B5\uB2C8\uB2E4(\uBC31\uC5D4\uB4DC\uAC00 \uD558\uB8E8 \uD55C \uBC88 \uBC1B\uC544 \uB460). \uD504\uB9AC\uC14B \uD3B8\uC9D1\uAE30\uC758 \u201C\uCE74\uD0C8\uB85C\uADF8\uC5D0\uC11C \uCC3E\uAE30\u201D\uB3C4 \uAC19\uC740 \uC790\uB8CC\uC785\uB2C8\uB2E4." }),
-      el("div", { class: "row" }, [input2, refreshBtn]),
-      meta,
-      out
-    ]);
-  }
-  function buildAboutCard() {
-    const h = state.health;
-    return el("div", { class: "card" }, [
-      el("h2", { text: "\uC815\uBCF4" }),
-      el("pre", {
-        class: "mono",
-        text: [
-          `\uD50C\uB7EC\uADF8\uC778   v${"0.15.67"}`,
-          `\uBC31\uC5D4\uB4DC     ${h ? "v" + h.version : "\uBBF8\uC5F0\uACB0"}`,
-          `\uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 ${h?.workspaces ?? "?"}\uAC1C`
-        ].join("\n")
-      })
-    ]);
   }
 
   // src/ui/tab-meta.ts
@@ -21211,8 +22302,8 @@ ${t.title || "\u2014"}
   var full = true;
   var filterText2 = "";
   var ui4 = null;
-  function notice5(text2, kind = "") {
-    ui4?.notice(text2, kind);
+  function notice5(text3, kind = "") {
+    ui4?.notice(text3, kind);
   }
   var renderMetaTab = makeTab({
     gate: "bot",
@@ -21247,7 +22338,7 @@ ${t.title || "\u2014"}
       full = r.full;
     } catch (e) {
       clear(treeMount3);
-      treeMount3.appendChild(el("div", { class: "notice err", text: msg23(e) }));
+      treeMount3.appendChild(el("div", { class: "notice err", text: msg24(e) }));
       return;
     }
     drawTree3();
@@ -21278,7 +22369,7 @@ ${t.title || "\u2014"}
         const fresh = fields.find((f) => f.id === made.id);
         if (fresh) open2(fresh);
       } catch (e) {
-        notice5("\uCD94\uAC00\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(e), "err");
+        notice5("\uCD94\uAC00\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(e), "err");
       }
     });
     const reloadBtn = el("button", { class: "ghost tiny", text: "\uC0C8\uB85C\uACE0\uCE68" });
@@ -21321,7 +22412,7 @@ ${t.title || "\u2014"}
       notice5(savedText("\uCE74\uB4DC \uD544\uB4DC\uB97C"), "ok");
       await refreshNow3();
     } catch (e) {
-      notice5("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(e), "err");
+      notice5("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(e), "err");
     } finally {
       btn.disabled = false;
     }
@@ -21411,7 +22502,7 @@ ${t.title || "\u2014"}
         notice5(f.deleted ? "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uC0AD\uC81C \uD45C\uC2DC\uB294 \uD574\uC81C\uB418\uC5C8\uC2B5\uB2C8\uB2E4." : savedText("\uCE74\uB4DC \uD544\uB4DC\uB97C"), "ok");
         await refreshNow3();
       } catch (e) {
-        notice5("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(e), "err");
+        notice5("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(e), "err");
       } finally {
         save.disabled = false;
       }
@@ -21426,7 +22517,7 @@ ${t.title || "\u2014"}
           if (viewMount3) clear(viewMount3);
           await refreshNow3();
         } catch (e) {
-          notice5("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg23(e), "err");
+          notice5("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(e), "err");
         }
       });
       buttons.push(del);
@@ -21462,7 +22553,7 @@ ${t.title || "\u2014"}
       el("div", { class: "row" }, buttons)
     ]));
   }
-  function msg23(e) {
+  function msg24(e) {
     return e instanceof Error ? e.message : String(e);
   }
 
@@ -21498,8 +22589,8 @@ ${t.title || "\u2014"}
   var bgFields = [];
   var filterText3 = "";
   var ui5 = null;
-  function notice6(text2, kind = "") {
-    ui5?.notice(text2, kind);
+  function notice6(text3, kind = "") {
+    ui5?.notice(text3, kind);
   }
   var renderRegexTab = makeTab({
     gate: "bot",
@@ -21534,7 +22625,7 @@ ${t.title || "\u2014"}
       bgFields = r.fields.filter((f) => f.field in BG_LABEL);
     } catch (e) {
       clear(treeMount4);
-      treeMount4.appendChild(el("div", { class: "notice err", text: msg24(e) }));
+      treeMount4.appendChild(el("div", { class: "notice err", text: msg25(e) }));
       return;
     }
     drawTree4();
@@ -21565,7 +22656,7 @@ ${t.title || "\u2014"}
         const made = items3.find((s2) => s2.id === id);
         if (made) open3(made);
       } catch (e) {
-        notice6("\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(e), "err");
+        notice6("\uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(e), "err");
       }
     });
     const reloadBtn = el("button", { class: "ghost tiny", text: "\uC0C8\uB85C\uACE0\uCE68" });
@@ -21612,7 +22703,7 @@ ${t.title || "\u2014"}
           await state.moveScript(s2.id, to);
           await refreshNow4();
         } catch (err) {
-          notice6("\uC21C\uC11C\uB97C \uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(err), "err");
+          notice6("\uC21C\uC11C\uB97C \uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(err), "err");
         }
       };
       const size = String(e.out ?? "").length;
@@ -21655,7 +22746,7 @@ ${t.title || "\u2014"}
         notice6(savedText(BG_LABEL[f.field] + " \uC744(\uB97C)"), "ok");
         await refreshNow4();
       } catch (err) {
-        notice6("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(err), "err");
+        notice6("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(err), "err");
       } finally {
         save.disabled = false;
       }
@@ -21721,7 +22812,7 @@ ${t.title || "\u2014"}
         notice6(savedText("\uC2A4\uD06C\uB9BD\uD2B8\uB97C"), "ok");
         await refreshNow4();
       } catch (err) {
-        notice6("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(err), "err");
+        notice6("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(err), "err");
       } finally {
         save.disabled = false;
       }
@@ -21734,7 +22825,7 @@ ${t.title || "\u2014"}
         if (viewMount4) clear(viewMount4);
         await refreshNow4();
       } catch (err) {
-        notice6("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg24(err), "err");
+        notice6("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(err), "err");
       }
     });
     const orig = s2.origin === "edited" && s2.original ? s2.original : null;
@@ -21769,7 +22860,7 @@ ${t.title || "\u2014"}
       el("div", { class: "row" }, [save, del])
     ]));
   }
-  function msg24(e) {
+  function msg25(e) {
     return e instanceof Error ? e.message : String(e);
   }
 
@@ -21782,8 +22873,8 @@ ${t.title || "\u2014"}
   var items4 = [];
   var filter3 = "";
   var ui6 = null;
-  function notice7(text2, kind = "") {
-    ui6?.notice(text2, kind);
+  function notice7(text3, kind = "") {
+    ui6?.notice(text3, kind);
   }
   var renderTriggerTab = makeTab({
     gate: "bot",
@@ -21812,7 +22903,7 @@ ${t.title || "\u2014"}
       items4 = await state.cardScripts("triggerscript");
     } catch (e) {
       items4 = [];
-      notice7("\uD2B8\uB9AC\uAC70\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(e), "err");
+      notice7("\uD2B8\uB9AC\uAC70\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e), "err");
     }
     drawSide();
     drawView();
@@ -21877,7 +22968,7 @@ ${t.title || "\u2014"}
       await refreshNow5();
       notice7("\uBAA8\uB4DC\uB97C \uBC14\uAFE8\uC2B5\uB2C8\uB2E4. " + savedText("\uD2B8\uB9AC\uAC70\uB97C"), "ok");
     } catch (e) {
-      notice7("\uBAA8\uB4DC\uB97C \uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(e), "err");
+      notice7("\uBAA8\uB4DC\uB97C \uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e), "err");
     }
   }
   function drawView() {
@@ -21909,7 +23000,7 @@ ${t.title || "\u2014"}
           notice7(savedText("Lua \uD2B8\uB9AC\uAC70\uB97C"), "ok");
           await refreshNow5();
         } catch (err) {
-          notice7("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg25(err), "err");
+          notice7("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(err), "err");
         } finally {
           save.disabled = false;
         }
@@ -21940,7 +23031,7 @@ ${t.title || "\u2014"}
           await state.deleteScript(s2.id);
           await refreshNow5();
         } catch (err) {
-          notice7(msg25(err), "err");
+          notice7(msg26(err), "err");
         }
       });
       return el("div", { class: "verrow" }, [
@@ -21957,7 +23048,7 @@ ${t.title || "\u2014"}
       ...rows.length ? rows : [el("div", { class: "hint", text: "\uC774\uBCA4\uD2B8\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4." })]
     ]));
   }
-  function msg25(e) {
+  function msg26(e) {
     return e instanceof Error ? e.message : String(e);
   }
 
@@ -22042,7 +23133,7 @@ ${t.title || "\u2014"}
         const n = await state.cardReset();
         shellNotice("\uCE74\uB4DC\uC758 \uBBF8\uBC18\uC601 \uBCC0\uACBD\uC744 \uBC84\uB838\uC2B5\uB2C8\uB2E4" + (n ? ` (${n}\uAC74)` : "") + ". \uC791\uC5C5\uBCF8\uC774 \uAE30\uC900\uC120(RisuAI \uC0C1\uD0DC)\uC73C\uB85C \uB3CC\uC544\uAC14\uC2B5\uB2C8\uB2E4.", "ok");
       } catch (e) {
-        shellNotice("\uBCC0\uACBD \uCDE8\uC18C\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e), "err");
+        shellNotice("\uBCC0\uACBD \uCDE8\uC18C\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
       }
     });
     summaryEl2 = el("span", { class: "dim changesum", title: "\uC774 \uBD07\uC758 \uCE74\uB4DC\uC5D0\uC11C \uC544\uC9C1 RisuAI\uC5D0 \uC4F0\uC9C0 \uC54A\uC740 \uBCC0\uACBD" });
@@ -22086,7 +23177,7 @@ ${t.title || "\u2014"}
           });
           out.appendChild(anyway);
         } else {
-          out.appendChild(el("div", { class: "notice err", text: "\uB0B4\uBCF4\uB0B4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e) }));
+          out.appendChild(el("div", { class: "notice err", text: "\uB0B4\uBCF4\uB0B4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e) }));
         }
       } finally {
         btn.disabled = false;
@@ -22146,7 +23237,7 @@ ${t.title || "\u2014"}
           out.appendChild(el("div", { class: "notice err", text: `\uC5D0\uC14B ${missing.length}\uAC1C\uAC00 \uC2A4\uD1A0\uC5B4\uC5D0 \uC5C6\uC5B4 \uB9CC\uB4E4\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4: ` + missing.slice(0, 6).map((m) => m.name || m.type).join(", ") + (missing.length > 6 ? " \u2026" : "") }));
           buildAnyway.style.display = "";
         } else {
-          out.appendChild(el("div", { class: "notice err", text: "charx \uB97C \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e) }));
+          out.appendChild(el("div", { class: "notice err", text: "charx \uB97C \uB9CC\uB4E4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e) }));
         }
       } finally {
         build.disabled = !!charxBlockReason();
@@ -22218,7 +23309,7 @@ ${t.title || "\u2014"}
     if (x.deleted) bits.push(`\u2212${x.deleted}`);
     return bits.join(" ");
   }
-  function msg26(e) {
+  function msg27(e) {
     return e instanceof Error ? e.message : String(e);
   }
   async function openApply2(anchor) {
@@ -22258,8 +23349,8 @@ ${t.title || "\u2014"}
     apply.addEventListener("click", async () => {
       apply.disabled = true;
       try {
-        const r = await state.cardWriteBack((text2) => {
-          out.textContent = text2;
+        const r = await state.cardWriteBack((text3) => {
+          out.textContent = text3;
         });
         if (r.mode === "noop") {
           out.textContent = "\uBC18\uC601\uD560 \uBCC0\uACBD\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.";
@@ -22273,7 +23364,7 @@ ${t.title || "\u2014"}
           close();
         }
       } catch (e) {
-        const m = msg26(e);
+        const m = msg27(e);
         out.textContent = m;
         void clientLog("error", "cardWriteBack failed", { error: m });
         shellNotice("\uCE74\uB4DC \uBC18\uC601\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + m, "err");
@@ -22294,7 +23385,7 @@ ${t.title || "\u2014"}
           shellNotice(n ? `RisuAI \uCABD \uBCC0\uACBD\uC744 \uBC1B\uC558\uC2B5\uB2C8\uB2E4 (${Object.entries(m).map(([k, v]) => `${k} ${v}`).join(" \xB7 ")}).` : "RisuAI \uCABD\uC5D0\uC11C \uBC14\uB010 \uAC83\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.", "ok");
           close();
         } catch (e) {
-          out.textContent = "\uB2E4\uC2DC \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e);
+          out.textContent = "\uB2E4\uC2DC \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e);
           reread.disabled = false;
         }
       });
@@ -22337,7 +23428,7 @@ ${t.title || "\u2014"}
             close();
             shellNotice(restoredText(r), "ok");
           } catch (e) {
-            shellNotice("\uBCF5\uC6D0\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e), "err");
+            shellNotice("\uBCF5\uC6D0\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
           }
         });
         const title = el("div", {}, [
@@ -22370,7 +23461,7 @@ ${t.title || "\u2014"}
           } catch (e) {
             row.classList.remove("deleting");
             del.disabled = false;
-            shellNotice("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg26(e), "err");
+            shellNotice("\uC0AD\uC81C\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
           }
         });
         row.append(
@@ -22390,21 +23481,21 @@ ${t.title || "\u2014"}
       if (users.length > 12) body.appendChild(el("div", { class: "hint", text: `\uADF8 \uC678 ${users.length - 12}\uAC1C` }));
       if (autos.length) {
         const fold2 = el("div", { class: "autofold" });
-        const toggle = el("button", { class: "ghost tiny", text: `\uC790\uB3D9 \uBC31\uC5C5 ${autos.length}\uAC1C \uBCF4\uAE30` });
-        toggle.addEventListener("click", () => {
+        const toggle2 = el("button", { class: "ghost tiny", text: `\uC790\uB3D9 \uBC31\uC5C5 ${autos.length}\uAC1C \uBCF4\uAE30` });
+        toggle2.addEventListener("click", () => {
           if (fold2.childElementCount) {
             clear(fold2);
-            toggle.textContent = `\uC790\uB3D9 \uBC31\uC5C5 ${autos.length}\uAC1C \uBCF4\uAE30`;
+            toggle2.textContent = `\uC790\uB3D9 \uBC31\uC5C5 ${autos.length}\uAC1C \uBCF4\uAE30`;
             return;
           }
-          toggle.textContent = "\uC790\uB3D9 \uBC31\uC5C5 \uC811\uAE30";
+          toggle2.textContent = "\uC790\uB3D9 \uBC31\uC5C5 \uC811\uAE30";
           fold2.appendChild(el("div", {
             class: "hint",
             text: "\uC790\uB3D9 \uBC31\uC5C5\uC740 \uBC18\uC601\xB7\uB418\uB3CC\uB9AC\uAE30 \uC9C1\uC804\uC5D0 \uB0A8\uAE34 \uB0B4\uBD80\uC6A9 \uC0AC\uBCF8\uC785\uB2C8\uB2E4. RisuAI\uC758 \uD604\uC7AC \uB0B4\uC6A9\uBCF4\uB2E4 \uACFC\uAC70\uC77C \uC218 \uC788\uC2B5\uB2C8\uB2E4."
           }));
           for (const c of autos) fold2.appendChild(verRow(c, { auto: true }));
         });
-        body.appendChild(el("div", { class: "row", style: { marginTop: "8px" } }, [toggle]));
+        body.appendChild(el("div", { class: "row", style: { marginTop: "8px" } }, [toggle2]));
         body.appendChild(fold2);
       }
       body.appendChild(snapshotCleanup(users.length, async (keep) => {
@@ -22414,7 +23505,7 @@ ${t.title || "\u2014"}
       }));
     } catch (e) {
       clear(body);
-      body.appendChild(el("div", { class: "hint", text: msg26(e) }));
+      body.appendChild(el("div", { class: "hint", text: msg27(e) }));
     }
   }
   function restoredText(r) {
@@ -22444,8 +23535,8 @@ ${t.title || "\u2014"}
   var cells = [];
   var filterText4 = "";
   var ui7 = null;
-  function notice8(text2, kind = "") {
-    ui7?.notice(text2, kind);
+  function notice8(text3, kind = "") {
+    ui7?.notice(text3, kind);
   }
   var renderAssetsTab = makeTab({
     gate: "bot",
@@ -22800,7 +23891,7 @@ ${t.title || "\u2014"}
   init_blobimg();
   init_persona();
   var IMAGE_RE3 = /\.(png|jpe?g|webp|gif|avif)$/i;
-  function msg27(e) {
+  function msg28(e) {
     return e instanceof Error ? e.message : String(e);
   }
   var builtFor = "";
@@ -22832,7 +23923,7 @@ ${t.title || "\u2014"}
     const list2 = el("div", { class: "tree personatree" });
     const reread = el("button", { class: "ghost tiny", text: "\uB2E4\uC2DC \uC77D\uAE30", title: "RisuAI\uC5D0\uC11C \uD398\uB974\uC18C\uB098 \uBAA9\uB85D\uC744 \uB2E4\uC2DC \uC77D\uC5B4 \uC635\uB2C8\uB2E4" });
     reread.addEventListener("click", () => {
-      void state.loadPersonas().catch((e) => shellNotice(msg27(e), "err"));
+      void state.loadPersonas().catch((e) => shellNotice(msg28(e), "err"));
     });
     pane.left.append(el("div", { class: "row treehead", style: { padding: "6px 8px", flexWrap: "wrap", gap: "4px" } }, [
       el("span", { class: "sectiontitle grow", style: { marginBottom: "0" }, text: "\uD398\uB974\uC18C\uB098" }),
@@ -22856,7 +23947,7 @@ ${t.title || "\u2014"}
           try {
             await state.openPersona(r.key);
           } catch (e) {
-            shellNotice("\uD398\uB974\uC18C\uB098\uB97C \uC5F4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
+            shellNotice("\uD398\uB974\uC18C\uB098\uB97C \uC5F4\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg28(e), "err");
           }
         });
         list2.appendChild(row);
@@ -22885,7 +23976,7 @@ ${t.title || "\u2014"}
         saved2.textContent = "\uC791\uC5C5\uBCF8\uC5D0 \uC800\uC7A5\uB428";
       } catch (e) {
         saved2.textContent = "";
-        shellNotice("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
+        shellNotice("\uC800\uC7A5\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg28(e), "err");
       }
     };
     const queue2 = (f) => {
@@ -22930,7 +24021,7 @@ ${t.title || "\u2014"}
         await state.editPersona({ image: up.path });
         state.touchFiles([up.path]);
       } catch (e) {
-        shellNotice("\uC774\uBBF8\uC9C0\uB97C \uC62C\uB9AC\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
+        shellNotice("\uC774\uBBF8\uC9C0\uB97C \uC62C\uB9AC\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg28(e), "err");
       }
     });
     const upBtn = el("button", { class: "ghost tiny", text: "\uC774\uBBF8\uC9C0 \uC62C\uB9AC\uAE30" });
@@ -22963,7 +24054,7 @@ ${t.title || "\u2014"}
               await state.editPersona({ image: f.path });
               clear(pickList);
             } catch (e) {
-              shellNotice(msg27(e), "err");
+              shellNotice(msg28(e), "err");
               cell2.disabled = false;
             }
           });
@@ -22971,12 +24062,12 @@ ${t.title || "\u2014"}
         }
       } catch (e) {
         clear(pickList);
-        pickList.appendChild(el("div", { class: "notice err", text: "\uD3F4\uB354\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e) }));
+        pickList.appendChild(el("div", { class: "notice err", text: "\uD3F4\uB354\uB97C \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg28(e) }));
       }
     });
     const undoPic = el("button", { class: "ghost tiny", text: "\uC0AC\uC9C4 \uB418\uB3CC\uB9AC\uAE30" });
     undoPic.addEventListener("click", () => {
-      void state.editPersona({ image: "" }).catch((e) => shellNotice(msg27(e), "err"));
+      void state.editPersona({ image: "" }).catch((e) => shellNotice(msg28(e), "err"));
     });
     const lockNote = el("div", { class: "notice", style: { display: "none", marginBottom: "10px" }, text: SELECTED_COPY_NOTE });
     const driftNote = el("div", {
@@ -23027,7 +24118,7 @@ ${t.title || "\u2014"}
         const r = await state.personaWriteBack();
         shellNotice(r.copied ? `\uC120\uD0DD\uB41C \uD398\uB974\uC18C\uB098\uB77C \uC0C8 \uD398\uB974\uC18C\uB098 '${r.name}' (\uC0AC\uBCF8)\uC73C\uB85C RisuAI\uC5D0 \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uC6D0\uBCF8\uC740 \uADF8\uB300\uB85C\uC785\uB2C8\uB2E4.` : r.written ? `\uD398\uB974\uC18C\uB098 '${r.name}' \uC744(\uB97C) RisuAI\uC5D0 \uBC18\uC601\uD558\uACE0 \uC800\uC7A5\uC744 \uD655\uC778\uD588\uC2B5\uB2C8\uB2E4.` : "\uBC18\uC601\uD560 \uBCC0\uACBD\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.", "ok");
       } catch (e) {
-        shellNotice("\uBC18\uC601\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
+        shellNotice("\uBC18\uC601\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg28(e), "err");
       } finally {
         applyBtn3.disabled = false;
       }
@@ -23054,7 +24145,7 @@ ${t.title || "\u2014"}
         const n = await state.personaReset();
         shellNotice("\uD398\uB974\uC18C\uB098\uC758 \uBBF8\uBC18\uC601 \uBCC0\uACBD\uC744 \uBC84\uB838\uC2B5\uB2C8\uB2E4" + (n ? ` (${n}\uAC74)` : "") + ".", "ok");
       } catch (e) {
-        shellNotice("\uBCC0\uACBD \uCDE8\uC18C\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
+        shellNotice("\uBCC0\uACBD \uCDE8\uC18C\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg28(e), "err");
       }
     });
     const summary = el("span", { class: "dim changesum" });
@@ -23127,7 +24218,7 @@ ${t.title || "\u2014"}
             close();
             shellNotice("\uD398\uB974\uC18C\uB098\uB97C \uB418\uB3CC\uB838\uC2B5\uB2C8\uB2E4. \uB418\uB3CC\uB9AC\uAE30 \uC9C1\uC804 \uC0C1\uD0DC\uB3C4 \uC2A4\uB0C5\uC0F7\uC73C\uB85C \uB0A8\uACA8 \uB450\uC5C8\uC2B5\uB2C8\uB2E4.", "ok");
           } catch (e) {
-            shellNotice("\uBCF5\uC6D0\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e), "err");
+            shellNotice("\uBCF5\uC6D0\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg28(e), "err");
             back.disabled = false;
           }
         });
@@ -23150,7 +24241,7 @@ ${t.title || "\u2014"}
               r.remove();
             } catch (e) {
               r.classList.remove("deleting");
-              shellNotice(msg27(e), "err");
+              shellNotice(msg28(e), "err");
             }
           });
           r.append(ren, del);
@@ -23173,7 +24264,7 @@ ${t.title || "\u2014"}
       }
     } catch (e) {
       clear(body);
-      body.appendChild(el("div", { class: "notice err", text: "\uC2A4\uB0C5\uC0F7 \uBAA9\uB85D\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg27(e) }));
+      body.appendChild(el("div", { class: "notice err", text: "\uC2A4\uB0C5\uC0F7 \uBAA9\uB85D\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + msg28(e) }));
     }
   }
 
@@ -23199,26 +24290,26 @@ ${t.title || "\u2014"}
   async function suggestFolderRename() {
     const ck = state.activeCharKey;
     if (!ck || !state.health) return;
-    let info = null;
+    let info2 = null;
     try {
-      info = await state.botFolderInfo();
+      info2 = await state.botFolderInfo();
     } catch {
       return;
     }
-    if (!info || !info.suggested || !info.reason || ck !== state.activeCharKey) return;
-    if (dismissed()[ck] === info.suggested) return;
-    const tag = ck + "\0" + info.suggested + "\0" + info.folder;
+    if (!info2 || !info2.suggested || !info2.reason || ck !== state.activeCharKey) return;
+    if (dismissed()[ck] === info2.suggested) return;
+    const tag = ck + "\0" + info2.suggested + "\0" + info2.folder;
     if (askedFor === tag) return;
     askedFor = tag;
-    const why = info.reason === "renamed" ? `\uBD07 \uC774\uB984\uC774 \uBC14\uB00C\uC5C8\uC9C0\uB9CC \uC791\uC5C5 \uD3F4\uB354\uB294 \uC61B \uC774\uB984(projects/${info.folder}) \uADF8\uB300\uB85C\uC785\uB2C8\uB2E4.` : `\uC774 \uBD07\uC758 \uC791\uC5C5 \uD3F4\uB354\uAC00 \uC774\uB984\uC774 \uC815\uD574\uC9C0\uAE30 \uC804\uC5D0 \uC784\uC2DC \uC774\uB984(projects/${info.folder})\uC73C\uB85C \uB9CC\uB4E4\uC5B4\uC84C\uC2B5\uB2C8\uB2E4.`;
-    const merge = info.merge ? ` \uC774\uBBF8 \uC788\uB294 projects/${info.suggested} \uD3F4\uB354\uC640 \uD569\uCE69\uB2C8\uB2E4(\uAC19\uC740 \uD30C\uC77C\uC774 \uC788\uC73C\uBA74 \uBC14\uAFB8\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4).` : "";
-    shellPrompt(`${why} \uBD07 \uC774\uB984\uC5D0 \uB9DE\uCDB0 projects/${info.suggested} \uB85C \uBC14\uAFC0\uAE4C\uC694? (\uD3F4\uB354 \uC548 \uD30C\uC77C\xB7AI \uBA54\uBAA8\xB7\uC5D0\uC14B \uADDC\uCE59\xB7\uC2A4\uD29C\uB514\uC624 \uACB0\uACFC\uB3C4 \uD568\uAED8 \uC62E\uAE41\uB2C8\uB2E4)${merge}`, [
+    const why = info2.reason === "renamed" ? `\uBD07 \uC774\uB984\uC774 \uBC14\uB00C\uC5C8\uC9C0\uB9CC \uC791\uC5C5 \uD3F4\uB354\uB294 \uC61B \uC774\uB984(projects/${info2.folder}) \uADF8\uB300\uB85C\uC785\uB2C8\uB2E4.` : `\uC774 \uBD07\uC758 \uC791\uC5C5 \uD3F4\uB354\uAC00 \uC774\uB984\uC774 \uC815\uD574\uC9C0\uAE30 \uC804\uC5D0 \uC784\uC2DC \uC774\uB984(projects/${info2.folder})\uC73C\uB85C \uB9CC\uB4E4\uC5B4\uC84C\uC2B5\uB2C8\uB2E4.`;
+    const merge = info2.merge ? ` \uC774\uBBF8 \uC788\uB294 projects/${info2.suggested} \uD3F4\uB354\uC640 \uD569\uCE69\uB2C8\uB2E4(\uAC19\uC740 \uD30C\uC77C\uC774 \uC788\uC73C\uBA74 \uBC14\uAFB8\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4).` : "";
+    shellPrompt(`${why} \uBD07 \uC774\uB984\uC5D0 \uB9DE\uCDB0 projects/${info2.suggested} \uB85C \uBC14\uAFC0\uAE4C\uC694? (\uD3F4\uB354 \uC548 \uD30C\uC77C\xB7AI \uBA54\uBAA8\xB7\uC5D0\uC14B \uADDC\uCE59\xB7\uC2A4\uD29C\uB514\uC624 \uACB0\uACFC\uB3C4 \uD568\uAED8 \uC62E\uAE41\uB2C8\uB2E4)${merge}`, [
       {
-        label: `${info.suggested} \uB85C \uBC14\uAFB8\uAE30`,
+        label: `${info2.suggested} \uB85C \uBC14\uAFB8\uAE30`,
         primary: true,
         run: async () => {
           try {
-            const r = await state.renameBotFolder(info.suggested);
+            const r = await state.renameBotFolder(info2.suggested);
             shellNotice(`\uC791\uC5C5 \uD3F4\uB354\uB97C projects/${r.folder} \uB85C \uBC14\uAFE8\uC2B5\uB2C8\uB2E4.`, "ok");
           } catch (e) {
             shellNotice("\uD3F4\uB354 \uC774\uB984\uC744 \uBC14\uAFB8\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + (e instanceof Error ? e.message : String(e)), "err");
@@ -23226,7 +24317,7 @@ ${t.title || "\u2014"}
         }
       },
       { label: "\uADF8\uB300\uB85C \uB450\uAE30", run: () => {
-        dismiss2(ck, info.suggested);
+        dismiss2(ck, info2.suggested);
       } }
     ]);
   }
@@ -23275,8 +24366,8 @@ ${t.title || "\u2014"}
     node.addEventListener("change", () => change(selectedValue(node)));
     return node;
   }
-  function button(text2, action) {
-    const b = el("button", { class: "ghost tiny", text: text2 });
+  function button2(text3, action) {
+    const b = el("button", { class: "ghost tiny", text: text3 });
     b.addEventListener("click", action);
     return b;
   }
@@ -23335,8 +24426,8 @@ ${t.title || "\u2014"}
     };
     root2.append(
       field("\uD504\uB85C\uC81D\uD2B8 \uD3F4\uB354\uBA85", project),
-      button("\uD504\uB85C\uC81D\uD2B8 \uBD88\uB7EC\uC624\uAE30", () => void load()),
-      button("\uC5D0\uC14B \uADDC\uCE59 \uD3B8\uC9D1", () => void openAssetRules(project.value)),
+      button2("\uD504\uB85C\uC81D\uD2B8 \uBD88\uB7EC\uC624\uAE30", () => void load()),
+      button2("\uC5D0\uC14B \uADDC\uCE59 \uD3B8\uC9D1", () => void openAssetRules(project.value)),
       choices,
       notice10
     );
@@ -23359,7 +24450,7 @@ ${t.title || "\u2014"}
         ruleId = v;
         draw2();
       });
-      rules.append(rulePicker, button("\uADDC\uCE59 \uCD94\uAC00", () => {
+      rules.append(rulePicker, button2("\uADDC\uCE59 \uCD94\uAC00", () => {
         ruleId = uid();
         doc.rules.push({ id: ruleId, name: "\uC0C8 \uADDC\uCE59", template: "{character}-{emotion}", extension: "webp", allowed: {}, empty: {} });
         draw2();
@@ -23379,7 +24470,7 @@ ${t.title || "\u2014"}
           field("\uD655\uC7A5\uC790", select([["webp", "webp"], ["png", "png"], ["jpg", "jpg"]], rule.extension, (v) => {
             rule.extension = v;
           })),
-          button("\uC774 \uADDC\uCE59 \uC0AD\uC81C", () => {
+          button2("\uC774 \uADDC\uCE59 \uC0AD\uC81C", () => {
             doc.rules = doc.rules.filter((r) => r.id !== rule.id);
             ruleId = doc.rules[0]?.id || "";
             draw2();
@@ -23407,7 +24498,7 @@ ${t.title || "\u2014"}
           setId = v;
           draw2();
         }),
-        button("\uC138\uD2B8 \uCD94\uAC00", () => {
+        button2("\uC138\uD2B8 \uCD94\uAC00", () => {
           if (!doc.rules.length) {
             notice10.textContent = "\uBA85\uBA85 \uADDC\uCE59\uC744 \uBA3C\uC800 \uCD94\uAC00\uD558\uC138\uC694.";
             return;
@@ -23445,14 +24536,14 @@ ${t.title || "\u2014"}
             select(modes, slot.status, (v) => {
               slot.status = v;
             }),
-            button("\uC2AC\uB86F \uC0AD\uC81C", () => {
+            button2("\uC2AC\uB86F \uC0AD\uC81C", () => {
               aset.slots = aset.slots.filter((s2) => s2 !== slot);
               draw2();
             })
           );
           sets.appendChild(row);
         }
-        sets.appendChild(button("\uC2AC\uB86F \uCD94\uAC00", () => {
+        sets.appendChild(button2("\uC2AC\uB86F \uCD94\uAC00", () => {
           aset.slots.push({ id: uid(), fields: {}, status: "required" });
           draw2();
         }));
@@ -23465,7 +24556,7 @@ ${t.title || "\u2014"}
               select(modes, mode2, (v) => {
                 statuses[sid] = v;
               }),
-              button("\uC608\uC678 \uC0AD\uC81C", () => {
+              button2("\uC608\uC678 \uC0AD\uC81C", () => {
                 delete statuses[sid];
                 draw2();
               })
@@ -23483,7 +24574,7 @@ ${t.title || "\u2014"}
           select(modes, how, (v) => {
             how = v;
           }),
-          button("\uC608\uC678 \uCD94\uAC00", () => {
+          button2("\uC608\uC678 \uCD94\uAC00", () => {
             if (!who.trim() || !which) {
               notice10.textContent = "\uCE90\uB9AD\uD130\uBA85\uACFC \uC2AC\uB86F\uC744 \uC9C0\uC815\uD558\uC138\uC694.";
               return;
@@ -23492,13 +24583,13 @@ ${t.title || "\u2014"}
             draw2();
           })
         );
-        sets.append(exceptions, button("\uC774 \uC138\uD2B8 \uC0AD\uC81C", () => {
+        sets.append(exceptions, button2("\uC774 \uC138\uD2B8 \uC0AD\uC81C", () => {
           doc.sets = doc.sets.filter((s2) => s2 !== aset);
           setId = doc.sets[0]?.id || "";
           draw2();
         }));
       }
-      const save = button("\uADDC\uCE59\xB7\uC138\uD2B8 \uC800\uC7A5", () => void (async () => {
+      const save = button2("\uADDC\uCE59\xB7\uC138\uD2B8 \uC800\uC7A5", () => void (async () => {
         try {
           doc = await state.studio.saveAssetRules(doc);
           notice10.textContent = "\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4. \uAE30\uC874 \uC774\uBBF8\uC9C0\uB294 \uC801\uC6A9 \uB2F9\uC2DC\uC758 \uBA85\uBA85 \uADDC\uCE59\uC744 \uC720\uC9C0\uD569\uB2C8\uB2E4.";
@@ -23525,7 +24616,7 @@ ${t.title || "\u2014"}
         notice10.textContent = msg(e);
       }
     };
-    root2.append(field("\uD504\uB85C\uC81D\uD2B8 \uD3F4\uB354\uBA85", project), button("\uBD88\uB7EC\uC624\uAE30", () => void load()), editor, notice10);
+    root2.append(field("\uD504\uB85C\uC81D\uD2B8 \uD3F4\uB354\uBA85", project), button2("\uBD88\uB7EC\uC624\uAE30", () => void load()), editor, notice10);
     modal("\uD504\uB85C\uC81D\uD2B8 \uC5D0\uC14B \uADDC\uCE59", root2, { sticky: true });
     await load();
   }
@@ -23543,7 +24634,7 @@ ${t.title || "\u2014"}
     body.append(
       el("div", { text: item.exportName || item.filename }),
       choice,
-      button("\uD30C\uC77C\uBA85\uC5D0\uC11C \uADDC\uCE59 \uCC3E\uAE30", () => void (async () => {
+      button2("\uD30C\uC77C\uBA85\uC5D0\uC11C \uADDC\uCE59 \uCC3E\uAE30", () => void (async () => {
         try {
           const r = await state.studio.assetMatch(binding.project, item.path);
           clear(notice10);
@@ -23552,7 +24643,7 @@ ${t.title || "\u2014"}
             return;
           }
           notice10.appendChild(el("div", { text: "\uC801\uC6A9\uD560 \uC138\uD2B8\uB97C \uC120\uD0DD\uD558\uC138\uC694." }));
-          for (const m of r.matches) notice10.appendChild(button(m.setId + " \xB7 " + m.exportName, () => {
+          for (const m of r.matches) notice10.appendChild(button2(m.setId + " \xB7 " + m.exportName, () => {
             binding = { project: m.project, setId: m.setId, slotId: m.slotId, fields: m.fields };
             draw2();
           }));
@@ -23560,7 +24651,7 @@ ${t.title || "\u2014"}
           notice10.textContent = msg(e);
         }
       })()),
-      button("\uC774 \uC774\uBBF8\uC9C0\uC5D0 \uC801\uC6A9", () => void (async () => {
+      button2("\uC774 \uC774\uBBF8\uC9C0\uC5D0 \uC801\uC6A9", () => void (async () => {
         try {
           const result = await state.studio.assetBind(item.path, binding);
           notice10.textContent = "\uC801\uC6A9\uD588\uC2B5\uB2C8\uB2E4: " + result.exportName;
@@ -23585,7 +24676,7 @@ ${t.title || "\u2014"}
         character = v;
       })),
       el("div", { class: "hint", text: folder + " \uBC0F \uD558\uC704 \uD3F4\uB354\uC758 \uD604\uC7AC \uCC44\uD0DD \uC0C1\uD0DC\uB97C \uC9D1\uACC4\uD569\uB2C8\uB2E4." }),
-      button("\uBD80\uC871\uBD84 \uD655\uC778", () => void (async () => {
+      button2("\uBD80\uC871\uBD84 \uD655\uC778", () => void (async () => {
         try {
           const r = await state.studio.assetCoverage(project, character, folder);
           clear(result);
@@ -23866,8 +24957,8 @@ ${t.title || "\u2014"}
   }
   function triField(label2, key, wire) {
     const sel = el("select", { title: wire });
-    for (const [value, text2] of [["", "\uAE30\uBCF8 (\uBCF4\uB0B4\uC9C0 \uC54A\uC74C)"], ["true", "\uCF2C"], ["false", "\uB054"]]) {
-      const opt = el("option", { value, text: text2 });
+    for (const [value, text3] of [["", "\uAE30\uBCF8 (\uBCF4\uB0B4\uC9C0 \uC54A\uC74C)"], ["true", "\uCF2C"], ["false", "\uB054"]]) {
+      const opt = el("option", { value, text: text3 });
       if ((gen[key] === null ? "" : String(gen[key])) === value) opt.setAttribute("selected", "selected");
       sel.appendChild(opt);
     }
@@ -24123,16 +25214,16 @@ ${t.title || "\u2014"}
 
   // src/ui/studio/stylefile.ts
   var FRONT_RE = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*\r?\n?/;
-  function splitFront(text2) {
+  function splitFront(text3) {
     const meta = /* @__PURE__ */ new Map();
-    const m = text2.match(FRONT_RE);
-    if (!m) return { meta, body: text2 };
+    const m = text3.match(FRONT_RE);
+    if (!m) return { meta, body: text3 };
     for (const line of m[1].split("\n")) {
       const at = line.indexOf(":");
       if (at < 0) continue;
       meta.set(line.slice(0, at).trim(), line.slice(at + 1).trim().replace(/^["']|["']$/g, ""));
     }
-    return { meta, body: text2.slice(m[0].length) };
+    return { meta, body: text3.slice(m[0].length) };
   }
   function joinFront(meta, body) {
     const lines = [...meta.entries()].filter(([, v]) => v !== "").map(([k, v]) => `${k}: ${v}`);
@@ -24142,8 +25233,8 @@ ${lines.join("\n")}
 ${body}` : body;
   }
   var STYLE_SECTION = /^##+\s*(positive|negative|프롬프트|네거티브)\s*$/im;
-  function parseStyleDoc(text2) {
-    const { meta, body } = splitFront(text2);
+  function parseStyleDoc(text3) {
+    const { meta, body } = splitFront(text3);
     const parts = body.split(new RegExp(STYLE_SECTION.source, "gim"));
     let positive = "";
     let negative = "";
@@ -24902,10 +25993,10 @@ ${negative.value.trim()}
         out.textContent = msg(e);
       }
     });
-    const field2 = (label2, node, hint = "") => el("label", { class: "field" }, [
+    const field2 = (label2, node, hint2 = "") => el("label", { class: "field" }, [
       el("span", { text: label2 }),
       node,
-      hint ? el("div", { class: "hint", text: hint }) : null
+      hint2 ? el("div", { class: "hint", text: hint2 }) : null
     ]);
     let section2 = "prompt";
     const promptPane = el("div", {}, [
@@ -25202,12 +26293,12 @@ ${negative.value.trim()}
     mount2.appendChild(matSec.node);
     updateSaveBar();
   }
-  function section(title, note) {
+  function section(title, note2) {
     const body = el("div", { class: "studiosecbody" });
     const node = el("div", { class: "studiosec" }, [
       el("div", { class: "studiosechead" }, [
         el("span", { class: "studiosectitle", text: title }),
-        note ? el("span", { class: "studiosecnote", text: note }) : null
+        note2 ? el("span", { class: "studiosecnote", text: note2 }) : null
       ]),
       body
     ]);
@@ -25242,7 +26333,7 @@ ${negative.value.trim()}
     const label2 = negative ? "\uC784\uC2DC \uB124\uAC70\uD2F0\uBE0C \uD504\uB86C\uD504\uD2B8" : "\uC784\uC2DC \uD504\uB86C\uD504\uD2B8";
     const textKey = negative ? "negativeText" : "text";
     const expandedKey = negative ? "negativeExpanded" : "expanded";
-    const toggle = el("button", { class: "ghost tiny foldcaret", title: label2 + " \uD3BC\uCE58\uAE30" });
+    const toggle2 = el("button", { class: "ghost tiny foldcaret", title: label2 + " \uD3BC\uCE58\uAE30" });
     const status = el("span", { class: "badge ok tempon" });
     const input2 = el("textarea", {
       rows: "4",
@@ -25257,15 +26348,15 @@ ${negative.value.trim()}
       el("div", { class: "row", style: { justifyContent: "flex-end" } }, [reset])
     ]);
     const sync = () => {
-      toggle.textContent = temporaryPrompt[expandedKey] ? "\u25BE" : "\u25B8";
-      toggle.setAttribute("aria-expanded", String(temporaryPrompt[expandedKey]));
-      toggle.title = label2 + (temporaryPrompt[expandedKey] ? " \uC811\uAE30" : " \uD3BC\uCE58\uAE30");
+      toggle2.textContent = temporaryPrompt[expandedKey] ? "\u25BE" : "\u25B8";
+      toggle2.setAttribute("aria-expanded", String(temporaryPrompt[expandedKey]));
+      toggle2.title = label2 + (temporaryPrompt[expandedKey] ? " \uC811\uAE30" : " \uD3BC\uCE58\uAE30");
       body.style.display = temporaryPrompt[expandedKey] ? "" : "none";
       const on = !!temporaryPrompt[textKey].trim();
       status.textContent = on ? "\uC801\uC6A9 \uC911" : "";
       status.style.display = on ? "" : "none";
     };
-    toggle.addEventListener("click", () => {
+    toggle2.addEventListener("click", () => {
       temporaryPrompt[expandedKey] = !temporaryPrompt[expandedKey];
       sync();
     });
@@ -25280,9 +26371,9 @@ ${negative.value.trim()}
       sync();
       checkUnresolved();
     });
-    const head = el("div", { class: "row promptfoldhead" }, [toggle, el("span", { class: "promptfoldlabel", text: label2 }), status]);
+    const head = el("div", { class: "row promptfoldhead" }, [toggle2, el("span", { class: "promptfoldlabel", text: label2 }), status]);
     head.addEventListener("click", (ev) => {
-      if (ev.target !== toggle) toggle.click();
+      if (ev.target !== toggle2) toggle2.click();
     });
     mount2.appendChild(el("div", { class: "temporary promptfold" }, [head, body]));
     attachHilite(input2, { mode: "nai", fragments: () => fragKeys() });
@@ -25301,7 +26392,7 @@ ${negative.value.trim()}
       fragErrBadge.title = "\uD504\uB86C\uD504\uD2B8\uAC00 \uCC38\uC870\uD558\uB294\uB370 \uC870\uAC01\uC774 \uC5C6\uB294 \uC774\uB984: " + S.unresolvedRefs.join(", ");
     }
   }
-  function askChoice(title, text2, choices) {
+  function askChoice(title, text3, choices) {
     return new Promise((resolve) => {
       let done = false;
       let close = () => {
@@ -25318,7 +26409,7 @@ ${negative.value.trim()}
         return b;
       });
       close = modal(title, el("div", { class: "unsavedask" }, [
-        el("div", { text: text2 }),
+        el("div", { text: text3 }),
         el("div", { class: "row", style: { gap: "6px", justifyContent: "flex-end", marginTop: "12px", flexWrap: "wrap" } }, btns2)
       ]), { onClose: () => finish("cancel") });
     });
@@ -25535,13 +26626,13 @@ ${negative.value.trim()}
   }
   function promptFold(which, label2, input2) {
     let open4 = promptOpen(which);
-    const toggle = el("button", { class: "ghost tiny foldcaret" });
+    const toggle2 = el("button", { class: "ghost tiny foldcaret" });
     const peek = el("span", { class: "hint grow promptpeek" });
     const body = el("div", {}, [input2]);
     const sync = () => {
-      toggle.textContent = open4 ? "\u25BE" : "\u25B8";
-      toggle.title = label2 + (open4 ? " \uC811\uAE30" : " \uD3BC\uCE58\uAE30");
-      toggle.setAttribute("aria-expanded", String(open4));
+      toggle2.textContent = open4 ? "\u25BE" : "\u25B8";
+      toggle2.title = label2 + (open4 ? " \uC811\uAE30" : " \uD3BC\uCE58\uAE30");
+      toggle2.setAttribute("aria-expanded", String(open4));
       body.style.display = open4 ? "" : "none";
       peek.style.display = open4 ? "none" : "";
     };
@@ -25550,14 +26641,14 @@ ${negative.value.trim()}
       peek.textContent = first || "(\uBE44\uC5B4 \uC788\uC74C)";
       peek.title = first;
     };
-    toggle.addEventListener("click", () => {
+    toggle2.addEventListener("click", () => {
       open4 = !open4;
       setPromptOpen(which, open4);
       sync();
     });
-    const head = el("div", { class: "row promptfoldhead" }, [toggle, el("span", { class: "promptfoldlabel", text: label2 }), peek]);
+    const head = el("div", { class: "row promptfoldhead" }, [toggle2, el("span", { class: "promptfoldlabel", text: label2 }), peek]);
     head.addEventListener("click", (ev) => {
-      if (ev.target !== toggle && !open4) toggle.click();
+      if (ev.target !== toggle2 && !open4) toggle2.click();
     });
     sync();
     preview2();
@@ -26155,7 +27246,7 @@ ${negative.value.trim()}
     let filter6 = "";
     let root2 = null;
     const expanded2 = /* @__PURE__ */ new Set();
-    const hint = el("div", {
+    const hint2 = el("div", {
       class: "hint",
       style: { marginBottom: "8px" },
       text: "\uADF8\uB9BC\uC774 \uB4E0 \uD3F4\uB354\uB9CC \uBCF4\uC785\uB2C8\uB2E4. \uD3F4\uB354\uB97C \uACE0\uB974\uBA74 \uC67C\uCABD \u201C\uB2E4\uB978 \uD3F4\uB354\u201D\uC5D0 \uB4E4\uC5B4\uAC00\uACE0 \uAC80\uC218\uAC00 \uC5F4\uB9BD\uB2C8\uB2E4. \uC22B\uC790\uB294 \uD558\uC704 \uD3F4\uB354\uAE4C\uC9C0 \uD569\uD55C \uC7A5\uC218\uC785\uB2C8\uB2E4."
@@ -26164,7 +27255,7 @@ ${negative.value.trim()}
       filter6 = v.trim().toLowerCase();
       draw2();
     }, "\uD3F4\uB354 \uC774\uB984\uC73C\uB85C \uC881\uD788\uAE30");
-    const close = modal("\uAC80\uC218\uD560 \uD3F4\uB354", el("div", {}, [hint, box, listMount2]), { wide: true });
+    const close = modal("\uAC80\uC218\uD560 \uD3F4\uB354", el("div", {}, [hint2, box, listMount2]), { wide: true });
     const build = (paths) => {
       const top = { path: "", name: "", kids: /* @__PURE__ */ new Map(), own: 0, total: 0 };
       for (const p of paths) {
@@ -26608,10 +27699,10 @@ ${negative.value.trim()}
     const running = !!S.jobId;
     const saved2 = S.queueJob?.payload?.saved ?? [];
     const pinned = S.viewPath;
-    const showEmpty = (text2, force = false) => {
+    const showEmpty = (text3, force = false) => {
       if (shownKey && !force) return;
       shownKey = "";
-      emptyEl.textContent = text2;
+      emptyEl.textContent = text3;
       emptyEl.style.display = "";
       img.style.display = "none";
       captionEl.style.display = "none";
@@ -26692,13 +27783,13 @@ ${negative.value.trim()}
       });
     });
   }
-  function setState(text2, retry) {
+  function setState(text3, retry) {
     if (!stateEl) return;
     stateEl.textContent = "";
-    stateEl.style.display = text2 ? "" : "none";
+    stateEl.style.display = text3 ? "" : "none";
     stateEl.classList.toggle("err", !!retry);
-    if (!text2) return;
-    stateEl.appendChild(el("span", { text: text2 }));
+    if (!text3) return;
+    stateEl.appendChild(el("span", { text: text3 }));
     if (retry) {
       const b = el("button", { class: "ghost tiny", text: "\uB2E4\uC2DC" });
       b.addEventListener("click", retry);
@@ -28585,13 +29676,13 @@ ${negative.value.trim()}
     drawAnlas();
     if (S.centreMode === "tab" && !S.selectedFile) drawCentre2();
   }
-  function notice9(text2, kind = "") {
+  function notice9(text3, kind = "") {
     let wrap = document.querySelector(".toastwrap");
     if (!wrap) {
       wrap = el("div", { class: "toastwrap" });
       document.body.appendChild(wrap);
     }
-    const t = el("div", { class: "toast " + kind, text: text2, title: "\uB204\uB974\uBA74 \uB2EB\uD799\uB2C8\uB2E4" });
+    const t = el("div", { class: "toast " + kind, text: text3, title: "\uB204\uB974\uBA74 \uB2EB\uD799\uB2C8\uB2E4" });
     t.addEventListener("click", () => t.remove());
     wrap.appendChild(t);
     while (wrap.children.length > 4) wrap.firstChild?.remove();
@@ -29122,21 +30213,21 @@ ${negative.value.trim()}
       return;
     }
     const busy = syncBusy(p);
-    let text2 = "";
+    let text3 = "";
     if (busy) {
       let ratio = -1;
       if (p.phase === "pulling" && p.pull && p.pull.total) ratio = p.pull.done / p.pull.total;
       else if (p.phase === "pushing" && p.toPush) ratio = (p.read + p.readFailed) / p.toPush;
-      text2 = "\uC5D0\uC14B " + (ratio >= 0 ? Math.round(ratio * 100) + "%" : "\uB300\uC870 \uC911");
+      text3 = "\uC5D0\uC14B " + (ratio >= 0 ? Math.round(ratio * 100) + "%" : "\uB300\uC870 \uC911");
     } else if (p.phase === "error" || p.phase === "cancelled") {
-      text2 = "\uC5D0\uC14B \uB3D9\uAE30\uD654 \uC911\uB2E8";
+      text3 = "\uC5D0\uC14B \uB3D9\uAE30\uD654 \uC911\uB2E8";
     } else if (p.total) {
-      text2 = `\uC5D0\uC14B ${p.present}/${p.total}` + (p.failed ? ` (\uC2E4\uD328 ${p.failed})` : "");
+      text3 = `\uC5D0\uC14B ${p.present}/${p.total}` + (p.failed ? ` (\uC2E4\uD328 ${p.failed})` : "");
     }
-    syncBadge.textContent = text2;
+    syncBadge.textContent = text3;
     syncBadge.title = describeSync(p);
     syncBadge.className = "syncbadge" + (busy ? " busy" : p.phase === "error" ? " err" : "");
-    syncBadge.style.display = text2 ? "" : "none";
+    syncBadge.style.display = text3 ? "" : "none";
   }
   function setToolbar(node) {
     if (!tabSlot) return;
@@ -29254,16 +30345,26 @@ ${negative.value.trim()}
       healthEl.appendChild(el("span", { text: "\uBC31\uC5D4\uB4DC \uC5F0\uACB0 \uC548 \uB428" }));
       healthEl.title = (state.connectError || "\uC124\uC815\uC5D0\uC11C URL\uACFC \uD1A0\uD070\uC744 \uD655\uC778\uD574 \uC8FC\uC138\uC694") + (reconnectTimer ? ` (\uC790\uB3D9 \uC7AC\uC2DC\uB3C4 ${reconnectAttempts + 1}\uD68C\uC9F8)` : "");
       if (reconnectTimer) healthEl.appendChild(el("span", { class: "hint", text: "\uC7AC\uC2DC\uB3C4 \uC911" }));
+    } else if (state.tokenNeeded) {
+      healthEl.className = "status bad tokenneeded";
+      healthEl.appendChild(el("span", { text: "\u{1F512} \uD1A0\uD070 \uD544\uC694" }));
+      const go = el("button", { class: "primary tiny", text: "\uD1A0\uD070 \uB123\uAE30", "aria-label": "\uD1A0\uD070 \uB123\uAE30 - \uC124\uC815\uC758 \uC5F0\uACB0 \uCE74\uB4DC \uD1A0\uD070 \uCE78\uC73C\uB85C \uC774\uB3D9" });
+      go.addEventListener("click", () => {
+        if (active2 !== "settings") setTab("settings");
+        focusTokenField();
+      });
+      healthEl.appendChild(go);
+      healthEl.title = transport.unauthorized ? "\uBC31\uC5D4\uB4DC\uAC00 \uD1A0\uD070\uC744 \uAC70\uBD80\uD588\uC2B5\uB2C8\uB2E4. \uD1A0\uD070\uC744 \uC785\uB825\uD558\uAC70\uB098 \uD50C\uB7EC\uADF8\uC778\uC744 \uC5C5\uB370\uC774\uD2B8\uD574 \uC8FC\uC138\uC694." : "\uC774 \uBC31\uC5D4\uB4DC\uB294 \uD1A0\uD070\uC774 \uD544\uC694\uD569\uB2C8\uB2E4 (127.0.0.1 \uD3EC\uD568). \u2699 \u2192 \uC5F0\uACB0 \u2192 \uD1A0\uD070\uC5D0 \uB123\uC5B4 \uC8FC\uC138\uC694.";
     } else if (transport.versionGate) {
       healthEl.className = "status bad";
-      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.15.67"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
+      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.16.0"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
       const go = el("button", { class: "primary tiny", text: transport.versionGate.includes("\uBC31\uC5D4\uB4DC\uB97C \uC5C5\uB370\uC774\uD2B8") ? "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8\uB85C" : "\uC548\uB0B4 \uBCF4\uAE30" });
       go.addEventListener("click", () => setTab("settings"));
       healthEl.appendChild(go);
       healthEl.title = transport.versionGate;
     } else {
       healthEl.appendChild(el("span", { class: "hint", text: `\uBC31\uC5D4\uB4DC v${h.version}` }));
-      const behind = backendBehind("0.15.67", h.version, h.installKind);
+      const behind = backendBehind("0.16.0", h.version, h.installKind);
       if (behind) {
         const b = el("button", { class: "ghost tiny behindchip", text: "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694", title: behind });
         b.addEventListener("click", () => {
@@ -29300,6 +30401,11 @@ ${negative.value.trim()}
       }));
     }
   }
+  var earlyNotices = [];
+  state.onNotice = (text3, kind) => {
+    if (healthEl) mcpToast(text3, kind);
+    else earlyNotices.push([text3, kind]);
+  };
   function buildShell() {
     injectStyles();
     installDropGuard(document);
@@ -29364,7 +30470,7 @@ ${negative.value.trim()}
     document.body.appendChild(el("div", { class: "wrap" }, [
       el("header", {}, [
         el("h1", { html: ICON.app + "<span>Risu Hina</span>" }),
-        el("span", { class: "dim", text: "v0.15.67" }),
+        el("span", { class: "dim", text: "v0.16.0" }),
         healthEl,
         el("span", { class: "spacer" }),
         // 승인 / 반영 for the whole bot, from every tab (§1-76).
@@ -29394,6 +30500,8 @@ ${negative.value.trim()}
     syncModeTabs();
     refreshStatus();
     syncToolslot();
+    for (const [text3, kind] of earlyNotices) mcpToast(text3, kind);
+    earlyNotices = [];
   }
   function refreshTabBadges() {
     const badge = document.querySelector("#tab-files .tabbadge");
@@ -29513,8 +30621,8 @@ ${negative.value.trim()}
   function bootState() {
     return { booting, phase: bootPhase, steps: bootSteps };
   }
-  function setBootPhase(text2) {
-    bootPhase = text2;
+  function setBootPhase(text3) {
+    bootPhase = text3;
     refreshStatus();
     if (active2 === "chats" && mounts.chats) refreshBootBox(mounts.chats);
   }
@@ -29631,10 +30739,10 @@ ${negative.value.trim()}
     let url = "";
     let token2 = "";
     try {
-      const stored = await Risuai.pluginStorage.getItem("backend");
-      if (stored && typeof stored === "object") {
-        url = String(stored.url ?? "");
-        token2 = String(stored.token ?? "");
+      const stored2 = await Risuai.pluginStorage.getItem("backend");
+      if (stored2 && typeof stored2 === "object") {
+        url = String(stored2.url ?? "");
+        token2 = String(stored2.token ?? "");
       }
     } catch {
     }
@@ -29726,6 +30834,6 @@ ${negative.value.trim()}
       });
     } catch {
     }
-    console.log(`[risu-hina] v${"0.15.67"} loaded`);
+    console.log(`[risu-hina] v${"0.16.0"} loaded`);
   })();
 })();

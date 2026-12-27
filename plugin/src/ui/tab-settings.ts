@@ -14,7 +14,7 @@ import { buildSkillsCard } from './skills';
 import { buildAgentNotesCard } from './agent-notes';
 import { agentPanel } from './agentpane';
 import { buildDebugCard, buildUpdateCard } from './debugpanel';
-import { localHttpsHint, transport } from '../transport';
+import { localHttpsHint, transport, TOKEN_HOWTO } from '../transport';
 import { copyToClipboard } from '../host';
 import { buildMcpCard } from './mcp-ui';
 import { buildStorageCleanup } from './storage-cleanup';
@@ -81,6 +81,7 @@ export function renderSettingsTab(mount: HTMLElement): void {
     // first thing to press when the two sides disagree, and it was buried on
     // the last page before.
     ['연결', [buildConnectionCard(), buildUpdateCard(), buildSpaceCard(), buildDiagnosticCard(), buildAssetsCard()]],
+    ['MCP 연결', [buildMcpCard((refresh) => { refreshers.push(refresh); })]],
     ['API 키/인증', [buildKeysCard()]],
     ['에이전트', [buildPresetsCard({
       onMount: (refresh) => { refreshers.push(refresh); },
@@ -92,8 +93,6 @@ export function renderSettingsTab(mount: HTMLElement): void {
       },
     }), buildAdvancedCard(buildAgentNotesCard(refresh => refreshers.push(refresh)))]],
     ['스킬', [buildSkillsCard({ onMount: (refresh) => { refreshers.push(refresh); } })]],
-    // Opt-in extras that are not part of the release bundle.
-    ['고급 기능', [buildMcpCard((refresh) => { refreshers.push(refresh); })]],
     // Its own tab (§1-102, user): some people have hundreds of bots. Four
     // sections since §1-106: 봇·챗·모듈 · 스냅샷 · 이미지 · 임시파일.
     ['저장공간 정리', [buildStorageCleanup((refresh) => { refreshers.push(refresh); })]],
@@ -135,6 +134,26 @@ export function renderSettingsTab(mount: HTMLElement): void {
 
 let settingsBar: HTMLElement | null = null;
 
+/** ⚙ → 연결, token field focused (the title row's [토큰 넣기]). The settings
+ * page may have been on another sub-tab; it is built on first open, so this
+ * waits a frame for it. */
+export function focusTokenField(): void {
+  const go = (): boolean => {
+    const input = document.getElementById('backend-token') as HTMLInputElement | null;
+    if (!input) return false;
+    const pane = input.closest('.subpane');
+    if (pane && !pane.classList.contains('active')) {
+      const panes = [...document.querySelectorAll('.subpane')];
+      const i = panes.indexOf(pane);
+      const btn = settingsBar?.querySelectorAll('.subtab')[i] as HTMLElement | undefined;
+      btn?.dispatchEvent(new Event('click', { bubbles: true }));
+    }
+    try { input.focus(); input.scrollIntoView?.({ block: 'center' }); } catch { /* bare DOM */ }
+    return true;
+  };
+  if (!go()) setTimeout(go, 0);
+}
+
 /** The sub-tab bar, for the shell to place in the tab row (null until first render). */
 export function getSettingsBar(): HTMLElement | null {
   return settingsBar;
@@ -149,7 +168,8 @@ function refreshAbout(): void {
 function buildConnectionCard(): HTMLElement {
   const cfg = transport.config;
   const url = el('input', { value: cfg.url, placeholder: 'http://127.0.0.1:6020' });
-  const token = el('input', { value: cfg.token, type: 'password', placeholder: 'data/token.txt' });
+  const token = el('input', { value: cfg.token, type: 'password', placeholder: 'data/token.txt', id: 'backend-token',
+    autocomplete: 'off', 'aria-describedby': 'backend-token-help' }) as HTMLInputElement;
   const out = el('div', { class: 'hint' });
   // https:// on a loopback/private address never connects (plain-HTTP backend).
   const httpsWarn = el('div', { class: 'hint schemewarn' });
@@ -177,14 +197,44 @@ function buildConnectionCard(): HTMLElement {
     }
   });
 
+  // See / copy the token in use: another device needs the same one, and
+  // after an automatic claim the user never typed it (Phase 0).
+  const showToken = el('button', { class: 'ghost tiny', text: '토큰 보기', 'aria-pressed': 'false' }) as HTMLButtonElement;
+  showToken.addEventListener('click', () => {
+    const shown = token.type === 'password';
+    token.type = shown ? 'text' : 'password';
+    showToken.textContent = shown ? '토큰 숨기기' : '토큰 보기';
+    showToken.setAttribute('aria-pressed', String(shown));
+  });
+  const copyToken = el('button', { class: 'ghost tiny', text: '토큰 복사' }) as HTMLButtonElement;
+  copyToken.addEventListener('click', () => {
+    const v = token.value.trim() || transport.config.token;
+    copyToken.textContent = v && copyToClipboard(v) ? '복사됨' : '복사할 토큰 없음';
+    setTimeout(() => { copyToken.textContent = '토큰 복사'; }, 1500);
+  });
+  // A token the panel got by itself (the claim) shows up in the field.
+  const syncTokenControls = (): void => {
+    const live = transport.config.token;
+    if (live && !token.value && document.activeElement !== token) token.value = live;
+    const has = !!(token.value.trim() || live);
+    showToken.style.display = has ? '' : 'none';
+    copyToken.style.display = has && !!state.health ? '' : 'none';
+  };
+  token.addEventListener('input', syncTokenControls);
+  state.onChange(syncTokenControls);
+  syncTokenControls();
+
   return el('div', { class: 'card' }, [
     el('h2', { text: '백엔드 연결' }),
     el('label', { class: 'field' }, [el('span', { text: 'URL' }), url]),
     httpsWarn,
     el('label', { class: 'field' }, [
-      el('span', { text: '토큰 (루프백이면 비워 두셔도 됩니다)' }), token,
+      el('span', { text: '토큰 (항상 필요합니다 — 127.0.0.1 포함)' }), token,
     ]),
-    el('div', { class: 'row' }, [save]),
+    el('div', { class: 'hint', id: 'backend-token-help' }, [
+      '백엔드 PC 에서 토큰 확인: ', el('code', { text: TOKEN_HOWTO }),
+    ]),
+    el('div', { class: 'row' }, [save, showToken, copyToken]),
     out,
     el('div', { class: 'hint', style: { marginTop: '8px' } }, [
       '127.0.0.1은 PocketRisu 서버 입장의 루프백입니다. 이 브라우저가 도는 PC가 아닙니다.',

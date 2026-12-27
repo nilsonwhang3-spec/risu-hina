@@ -15,11 +15,15 @@ The actual host and account of the developer's personal server are in `docs/00-e
 ```
 
 **Important consequence:** the client IP the backend sees is always **127.0.0.1** — because PocketRisu's
-node server makes the call on its behalf from the same machine. So on this path the **token is waived**,
-the backend only needs to bind to loopback, and there is **no need to open it externally at all.**
+node server makes the call on its behalf from the same machine. As of 0.16.0, **a token is required by default
+for every connection, including loopback**. The backend only needs to bind to loopback, and there is
+**no need to open it externally at all.** Existing local installations have a one-time automatic token
+handoff over a direct loopback connection within 14 days of the first upgraded startup. After handoff or
+expiry, enter `data/token.txt` in the plugin's connection settings if needed. Update both the backend
+and plugin to 0.16.0 together.
 
-Token, CORS and mixed-content problems only come into play when connecting from web RisuAI (risuai.xyz). In that case
-it is non-loopback, so the **token is enforced**, and this cannot be turned off by configuration — as long as `run_python`
+CORS and mixed-content problems also need attention when connecting from web RisuAI (risuai.xyz).
+For non-loopback connections, the **token is enforced** and cannot be turned off by configuration — as long as `run_python`
 exists, anyone who knows the token is someone who can run code on that machine.
 
 ## Requirements

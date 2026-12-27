@@ -10,6 +10,9 @@ plugin = ROOT / f"plugin/dist/risu-hina-{version}.js"
 files = [(p, p.relative_to(ROOT).as_posix()) for p in sorted((ROOT / "pyserver/app").rglob("*"))
          if p.is_file() and "__pycache__" not in p.parts and p.suffix not in (".pyc", ".log", ".db")]
 files.append((plugin, "plugin/" + plugin.name))
+for relative in ("LICENSE", "pyserver/run.py", "pyserver/manage.ps1",
+                 "pyserver/setup.sh", "pyserver/RELEASE_README.md"):
+    files.append((ROOT / relative, relative))
 output = ROOT / ".cache" / f"staging-{version}.zip"
 output.parent.mkdir(exist_ok=True)
 manifest = {"version": version, "files": []}

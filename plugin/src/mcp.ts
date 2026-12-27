@@ -18,6 +18,13 @@
 import { transport } from './transport';
 import { state } from './state';
 import { evictBlob } from './ui/blobimg';
+import { pollWhileVisible } from './ui/dom';
+import type { McpReach, McpStatusReply } from './mcp-phase';
+
+export type { McpStatusReply } from './mcp-phase';
+
+const URL_KEY = 'mcpUrl';
+const KNOCK_POLL_MS = 30_000;
 
 export interface McpAddonStatus {
   installed: boolean;
@@ -39,9 +46,15 @@ export interface McpBridgeStatus {
   calls: number;
   lastCall: { tool: string; at: number; ok: boolean } | null;
   clientName: string;
+  lastAttemptAt?: number | null;
+  lastAuthenticatedAt?: number | null;
+  auth?: { lastFailAt: number; failsLastMin: number; locked: boolean } | null;
+  clients?: Array<{ name: string; firstSeen: number; lastSeen: number }>;
 }
 
 interface PollReply {
+  lastAuthenticatedAt?: number;
+  clientName?: string;
   enabled: boolean;
   jobs: { type: string; id: string; charKey: string; chatKey: string; kind?: string; screen?: string; folder?: string; paths?: string[] }[];
   pending?: { actions: number; staged: number; rev: string };
@@ -57,6 +70,11 @@ class McpBridge {
   error = '';
   calls = 0;
   lastCall: McpBridgeStatus['lastCall'] = null;
+  /** The last /mcp/status reply and why the last read failed. */
+  lastStatus: McpStatusReply | null = null;
+  statusError = '';
+  /** The MCP address the user settled, '' when none is stored. */
+  savedUrl = '';
   private pendingRev = '';
   private loopId = 0;
   private listeners = new Set<() => void>();
@@ -79,8 +97,45 @@ class McpBridge {
     return !!state.health?.mcp?.mounted;
   }
 
-  async status(): Promise<{ addon: McpAddonStatus; bridge: McpBridgeStatus }> {
-    return await transport.post('/mcp/status', {}) as { addon: McpAddonStatus; bridge: McpBridgeStatus };
+  async status(): Promise<McpStatusReply> {
+    try {
+      this.lastStatus = await transport.post('/mcp/status', {}) as McpStatusReply;
+      this.statusError = '';
+    } catch (e) {
+      this.lastStatus = null;
+      this.statusError = e instanceof Error ? e.message : String(e);
+      this.changed();
+      throw e;
+    }
+    this.changed();
+    return this.lastStatus;
+  }
+
+  /** How the backend can be reached from outside; null on a backend without it. */
+  async fetchReach(checkUrl?: string): Promise<McpReach | null> {
+    try {
+      return await transport.post('/mcp/reach', checkUrl ? { url: checkUrl } : {}) as McpReach;
+    } catch { return null; }
+  }
+
+  async loadUrl(): Promise<string> {
+    try {
+      const v = await Risuai.pluginStorage.getItem(URL_KEY);
+      this.savedUrl = typeof v === 'string' ? v.trim() : '';
+    } catch { /* storage unavailable */ }
+    this.changed();
+    return this.savedUrl;
+  }
+
+  async saveUrl(url: string): Promise<void> {
+    this.savedUrl = url.trim();
+    try { await Risuai.pluginStorage.setItem(URL_KEY, this.savedUrl); } catch { /* not remembered */ }
+    this.changed();
+  }
+
+  /** The stored address, else the one derived from the backend's own. */
+  url(): string {
+    return this.savedUrl || (transport.config.url || '').replace(/\/+$/, '') + '/mcp';
   }
 
   async install(): Promise<{ started: boolean; reason?: string }> {
@@ -164,7 +219,14 @@ class McpBridge {
           if (!first) this.onPendingChanged();
         }
         for (const job of r.jobs || []) await this.run(job);
-        if (hadError || callsMoved) this.changed();
+        const b = this.lastStatus?.bridge;
+        let seen = false;
+        if (b) {
+          seen = (!!r.lastAuthenticatedAt && !b.lastAuthenticatedAt) || (!!r.clientName && r.clientName !== b.clientName);
+          b.lastAuthenticatedAt = r.lastAuthenticatedAt ?? b.lastAuthenticatedAt;
+          b.clientName = r.clientName || b.clientName;
+        }
+        if (hadError || callsMoved || seen) this.changed();
       } catch (e) {
         if (id !== this.loopId) return;
         this.error = e instanceof Error ? e.message : String(e);
@@ -236,6 +298,11 @@ class McpBridge {
 const CHAT_HOST_KINDS = new Set(['host_writeback', 'host_save_copy']);
 
 export const mcp = new McpBridge();
+
+// Switched off, a client's knock (lastAttemptAt) only shows in /mcp/status.
+// A panel closed with X keeps the page "visible" but has no width.
+pollWhileVisible(() => { void mcp.status().catch(() => { /* shown as unsupported */ }); }, KNOCK_POLL_MS,
+  () => mcp.available && !mcp.on && window.innerWidth > 0);
 
 // The bot/chat the MCP client acts on must follow the panel at once, not at
 // the next poll (which the backend may hold for 20s): a changed context is

@@ -101,9 +101,11 @@ Docker 는 같은 PC 에서 `127.0.0.1` 로 붙어도 **토큰이 필요하다**
 PocketRisu (브라우저)  ←→  리스히나 백엔드 (같은 PC)
 ```
 
-연결 주소: `http://127.0.0.1:6020` (설치 패키지는 토큰 불필요, Docker 는 토큰 필요)
+연결 주소: `http://127.0.0.1:6020`. 설치 패키지와 Docker 모두 같은 PC·루프백에서도 토큰이 필수다. `data/token.txt`의 값을 연결 설정에 넣는다.
 
 ### 방법 2 — 웹 RisuAI / 다른 기기 + Tailscale
+
+Tailscale 연동은 선택 사항이며 별도 설치가 필요합니다. Tailscale 호스팅 서비스에는 해당 서비스의 계정·이용약관·요금 정책이 적용됩니다. risu-hina는 Tailscale Inc.와 제휴하거나 공식 승인을 받은 프로젝트가 아닙니다.
 
 폰이나 다른 기기의 RisuAI 에서 내 PC 의 백엔드에 붙는다.
 
@@ -112,7 +114,7 @@ PocketRisu (브라우저)  ←→  리스히나 백엔드 (같은 PC)
   └─ Tailscale 네트워크 ─→  리스히나 백엔드 (내 PC)
 ```
 
-연결 주소: 다른 기기의 PocketRisu 는 `http://<Tailscale IP>:6020`. 루프백이 아니면 토큰이 필수다. 최초 기동 때 콘솔에 나오는 토큰(`data/token.txt`)을 연결 설정에 넣는다.
+연결 주소: 다른 기기의 PocketRisu 는 `http://<Tailscale IP>:6020`. 루프백을 포함해 토큰은 항상 필수다. 최초 기동 때 콘솔에 나오는 토큰(`data/token.txt`)을 연결 설정에 넣는다.
 
 **웹 RisuAI(risuai.xyz)** 는 RisuAI 설정 → 고급 설정 → **비권장 설정 보이기** → **직접 요청 보내기**(Use Plain Fetch)를 켜야 한다. 꺼져 있으면 요청이 RisuAI 중계 서버를 거쳐 내 PC 에 닿지 못한다.
 
@@ -138,3 +140,7 @@ uninstall.bat            # 서비스 제거
 설치 옵션 상세(연결 유형·토큰·포트·데이터 위치, 문제 해결)는 압축 안의 `INSTALL.md` 와 [docs/05-install.md](docs/05-install.md), Docker 는 [docs/17-docker.md](docs/17-docker.md),
 설계 문서는 [docs/](docs/), 변경 이력은 [docs/06-status.md](docs/06-status.md),
 문제 제보는 [Issues](https://github.com/nilsonwhang3-spec/risu-hina/issues).
+
+## 라이선스
+
+[MIT License](LICENSE)

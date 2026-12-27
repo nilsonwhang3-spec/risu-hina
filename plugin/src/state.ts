@@ -1033,10 +1033,39 @@ class AppState {
 
   // --- connection ---------------------------------------------------------
 
+  /**
+   * The backend wants a token this panel does not have (none set, or a 401
+   * since). The title row shows "🔒 토큰 필요" and a way to the token field.
+   */
+  get tokenNeeded(): boolean {
+    if (transport.unauthorized) return true;
+    return !!this.health?.tokenRequired && !transport.config.token;
+  }
+
+  /** Where a one-off notice goes (a toast, set by the shell). */
+  onNotice: (text: string, kind: 'ok' | 'err' | '') => void = () => { /* none yet */ };
+
   async connect(): Promise<boolean> {
     this.connectError = '';
     try {
-      this.health = await transport.connect();
+      let health = await transport.connect();
+      // Phase 0: loopback needs a token too now. An existing install offers
+      // it once to a direct loopback client - take it, keep it where ⚙ → 연결
+      // keeps it, and reconnect with it. Anything else: the token-needed state.
+      if (health.tokenRequired && !transport.config.token
+          && health.auth?.claimable === true && transport.routeKind === 'direct') {
+        try {
+          const token = await transport.claimToken();
+          const url = transport.config.url;
+          try { await Risuai.pluginStorage.setItem('backend', { url, token }); } catch { /* applied for this session only */ }
+          transport.configure({ url, token });
+          health = await transport.connect();
+          this.onNotice('보안 강화: 이 PC 연결용 토큰을 자동으로 저장했습니다', 'ok');
+        } catch (e) {
+          this.connectError = '토큰을 자동으로 받지 못했습니다: ' + (e instanceof Error ? e.message : String(e));
+        }
+      }
+      this.health = health;
       return true;
     } catch (e) {
       this.health = null;
@@ -3667,4 +3696,6 @@ async function reportOutcome(body: { chatKey: string; id: string; ok: boolean; d
 }
 
 export const state = new AppState();
+// A 401 on any call turns the title row to "🔒 토큰 필요" (once per episode).
+transport.onUnauthorized = () => state.emit();
 export { BackendError };

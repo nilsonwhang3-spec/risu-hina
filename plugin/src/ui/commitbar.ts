@@ -136,7 +136,7 @@ export function commitControls(): HTMLElement {
 /** Write every pending scope (or one), naming each before and after. */
 function openApplyPopover(anchor: HTMLElement, last: () => DirtySummary | null, refresh: () => Promise<void>): void {
   const body = el('div', { class: 'applypop commitpop' });
-  const close = popover(anchor, body);
+  const close = popover(anchor, body, { maxWidth: 486 });
   const head = el('div', { class: 'row', style: { marginBottom: '6px' } });
   const note = el('div');
   const list = el('div');

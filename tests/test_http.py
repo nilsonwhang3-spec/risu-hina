@@ -75,7 +75,7 @@ def free_port() -> int:
 
 
 class Server:
-    def __init__(self, require_token: bool = True, codex: bool = True, seed=None) -> None:
+    def __init__(self, require_token: bool | None = None, codex: bool = True, seed=None) -> None:
         self.port = free_port()
         self.token = "test-token-" + str(self.port)
         self.data = Path(tempfile.mkdtemp(prefix="risuhina-test-"))
@@ -101,12 +101,11 @@ class Server:
             "RISUHINA_HOST": "127.0.0.1",
             "RISUHINA_DATA_DIR": str(self.data),
             "RISUHINA_TOKEN": self.token,
-            # The suite talks to 127.0.0.1, where a token is optional by design.
-            # Forcing it on is what makes the 401 assertions mean anything; the
-            # exemption itself is covered by test_loopback_exemption.
-            "RISUHINA_REQUIRE_TOKEN": "1" if require_token else "0",
             "PYTHONIOENCODING": "utf-8",
         }
+        env.pop("RISUHINA_REQUIRE_TOKEN", None)
+        if require_token is not None:
+            env["RISUHINA_REQUIRE_TOKEN"] = "1" if require_token else "0"
         self.proc = subprocess.Popen(
             [py, entry], cwd=str(PYSERVER), env=env,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -147,10 +146,10 @@ class Server:
                 time.sleep(0.2)
         return False
 
-    def _req(self, method: str, path: str, payload=None, token: str | None = "__default__"):
+    def _req(self, method: str, path: str, payload=None, token: str | None = "__default__", extra_headers=None):
         url = f"http://127.0.0.1:{self.port}{path}"
         data = None
-        headers = {}
+        headers = dict(extra_headers or {})
         if payload is not None:
             data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             headers["Content-Type"] = "application/json"

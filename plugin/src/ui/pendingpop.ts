@@ -68,7 +68,7 @@ export function setAutoToggle(t: { isOn(): boolean; toggle(): void }): void { au
 
 export function openPendingPopover(anchor: HTMLElement): void {
   const body = el('div', { class: 'applypop pendingpop' });
-  const close = popover(anchor, body);
+  const close = popover(anchor, body, { maxWidth: 486 });
   const head = el('div', { class: 'row', style: { marginBottom: '6px' } });
   const note = el('div');
   const list = el('div', {});

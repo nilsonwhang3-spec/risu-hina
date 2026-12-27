@@ -1,4 +1,13 @@
-# 06. Implementation status — as of 2026-12-06 (v0.15.67, Risu Hina)
+# 06. Implementation status — as of 2026-12-27 (v0.16.0, Risu Hina)
+
+## 0.16.0 (2026-12-27): 인증 기본 정책 강화, MCP 온보딩, 디자인 시스템 개편
+
+- **함께 업데이트:** 백엔드와 플러그인을 반드시 함께 **0.16.0**으로 업데이트해야 합니다.
+- **인증:** 로컬 연결에도 토큰을 상시 요구하는 기본 정책으로 전환했습니다. 기존 로컬 사용자는 업그레이드 후 최초 실행부터 14일 이내에 직접 루프백 연결로 기존 토큰을 1회 자동 인계받습니다. 인계 후 또는 기간 만료 시 자동 인계가 닫히며, 필요하면 `data/token.txt`를 연결 설정에 직접 입력합니다.
+- **MCP 연결:** 상시 진입점과 4단계 온보딩 마법사를 제공하고 클라이언트별 연결 설정을 원클릭으로 복사할 수 있습니다.
+- **MCP 진단:** 인증된 `GET /mcp/status` 진단과 `POST /mcp/reach` 헤어핀 검사를 추가했습니다. Tailscale 주소 검증과 SSRF 방어를 적용합니다. Tailscale은 선택 기능이며 이 프로젝트는 Tailscale과 제휴하지 않습니다.
+- **UI:** 전체 프론트엔드 CSS 디자인 시스템을 전면 개편했습니다.
+- **라이선스:** MIT 라이선스를 도입했습니다.
 
 ## 0.15.67 (2026-12-06): §1-143 approved proposal cards no longer come back, the AI chat keeps the reader's scroll, Auto 모드 from the 승인 popover; §1-144 a Gemini thought signature from another endpoint is not replayed
 

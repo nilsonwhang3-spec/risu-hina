@@ -9,7 +9,7 @@ that refuses to start.
 Access policy (plan section 7.1), stated once here so the dispatcher does not
 have to re-derive it:
 
-  loopback client  -> token optional (RISUHINA_REQUIRE_TOKEN=1 forces it)
+  loopback client  -> token required by default (explicit opt-out supported)
   any other client -> token REQUIRED, and this cannot be switched off
 
 The second rule is not configurable on purpose. `run_python` has no permission
@@ -20,15 +20,18 @@ default and the operator has to opt into anything else.
 from __future__ import annotations
 
 import json
+import ipaddress
+import math
 import os
 import secrets
 import sys
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
 APP_NAME = "risu-hina"
-VERSION = "0.15.67"
+VERSION = "0.16.0"
 
 def _ENV(name: str, default: Any = None) -> Any:
     value = os.environ.get(name)
@@ -113,10 +116,13 @@ WORKSPACE_DIR = DATA_DIR / "workspace"
 DB_PATH = DATA_DIR / "risuhina.db"
 CONFIG_PATH = DATA_DIR / "config.json"
 TOKEN_PATH = DATA_DIR / "token.txt"
+AUTH_MIGRATION_PATH = DATA_DIR / "auth_migration.json"
+AUTH_INITIALIZED_PATH = DATA_DIR / "auth_initialized.json"
 
 HOST = _ENV("RISUHINA_HOST", "127.0.0.1")
 PORT = _env_int("RISUHINA_PORT", 6020)
-REQUIRE_TOKEN = _env_flag("RISUHINA_REQUIRE_TOKEN", False)
+REQUIRE_TOKEN_EXPLICIT = "RISUHINA_REQUIRE_TOKEN" in os.environ
+REQUIRE_TOKEN = _env_flag("RISUHINA_REQUIRE_TOKEN", True)
 ALLOWED_ORIGINS = (_ENV("RISUHINA_ALLOWED_ORIGINS") or "*").strip()
 
 LOOPBACK_ADDRS = frozenset({"127.0.0.1", "::1", "::ffff:127.0.0.1", "localhost", "testclient"})
@@ -453,6 +459,15 @@ def ensure_token() -> str:
     with _lock:
         if TOKEN:
             return TOKEN
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        # Mark fresh installs too: their generated token must not qualify them
+        # for the legacy migration on the next boot.
+        if not AUTH_MIGRATION_PATH.exists() and not AUTH_INITIALIZED_PATH.exists():
+            if TOKEN_PATH.exists():
+                with AUTH_MIGRATION_PATH.open("x", encoding="utf-8") as f:
+                    json.dump({"openUntil": time.time() + 14 * 86400, "claimed": False}, f)
+            else:
+                AUTH_INITIALIZED_PATH.write_text("{}", encoding="utf-8")
         env = (_ENV("RISUHINA_TOKEN") or "").strip()
         if env:
             TOKEN = env
@@ -475,6 +490,53 @@ def ensure_token() -> str:
 
 def is_loopback(addr: str) -> bool:
     return (addr or "") in LOOPBACK_ADDRS
+
+
+def direct_loopback(request) -> bool:
+    """Only a numeric loopback peer with no evidence of proxy forwarding."""
+    try:
+        ip = ipaddress.ip_address(request.client.host if request.client else "")
+    except ValueError:
+        return False
+    if not (ip.is_loopback or (getattr(ip, "ipv4_mapped", None)
+                              and ip.ipv4_mapped.is_loopback)):
+        return False
+    return not any(
+        name.lower() in {"forwarded", "via", "x-real-ip", "true-client-ip"}
+        or name.lower().startswith(("x-forwarded-", "tailscale-", "cf-", "x-original-"))
+        for name in request.headers
+    )
+
+
+def _auth_migration() -> dict:
+    try:
+        state = json.loads(AUTH_MIGRATION_PATH.read_text(encoding="utf-8"))
+        until = state.get("openUntil")
+        if (state.get("claimed") is False and type(until) in (int, float)
+                and math.isfinite(until) and time.time() < until):
+            return state
+    except (OSError, ValueError, AttributeError):
+        pass
+    return {}
+
+
+def auth_migration_open() -> bool:
+    with _lock:
+        return bool(_auth_migration())
+
+
+def claim_auth_token() -> str | None:
+    """Persist closure before releasing the token; serialize concurrent claims."""
+    with _lock:
+        state = _auth_migration()
+        if not state:
+            return None
+        token = ensure_token()
+        state["claimed"] = True
+        temporary = AUTH_MIGRATION_PATH.with_suffix(".tmp")
+        temporary.write_text(json.dumps(state), encoding="utf-8")
+        temporary.replace(AUTH_MIGRATION_PATH)
+        return token
 
 
 def token_required_for(addr: str) -> bool:

@@ -92,7 +92,7 @@ jobs:
             org.opencontainers.image.description=Risu Hina backend for RisuAI (plugin installed separately)
             org.opencontainers.image.version=${{ env.VERSION }}
             org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.licenses=NOASSERTION
+            org.opencontainers.image.licenses=MIT
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
 
       - name: Keep the digest for the manifest

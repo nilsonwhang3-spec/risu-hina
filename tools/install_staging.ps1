@@ -21,7 +21,7 @@ New-Item -ItemType Directory -Path $stage, $backup | Out-Null
 Expand-Archive -LiteralPath $Archive -DestinationPath $stage
 $manifest = Get-Content -LiteralPath "$stage\staging-manifest.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 foreach ($entry in $manifest.files) {
-    if ($entry.path -notmatch '^(pyserver/app/|plugin/risu-hina-[0-9.]+\.js$)') { throw 'Unexpected payload path' }
+    if ($entry.path -notmatch '^(pyserver/app/|plugin/risu-hina-[0-9.]+\.js$|LICENSE$|pyserver/(run\.py|manage\.ps1|setup\.sh|RELEASE_README\.md)$)') { throw 'Unexpected payload path' }
     $source = [IO.Path]::GetFullPath((Join-Path $stage $entry.path))
     if (-not $source.StartsWith($stage + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Payload traversal' }
     if ((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash -ne $entry.sha256) { throw "Payload checksum mismatch: $($entry.path)" }
@@ -31,9 +31,20 @@ $service = Get-Service -Name $ServiceName
 Stop-Service -Name $ServiceName
 $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
 $applied = $false
+$extraFiles = @($manifest.files | Where-Object { -not $_.path.StartsWith('pyserver/app/') -and -not $_.path.StartsWith('plugin/') })
+$tokenPath = In-Root 'data/token.txt'
+$tokenHash = if (Test-Path -LiteralPath $tokenPath) { (Get-FileHash -LiteralPath $tokenPath -Algorithm SHA256).Hash } else { $null }
 try {
     # Backups remain on this host. Images in studio/output are never rewritten.
     Copy-Item -LiteralPath (In-Root 'pyserver\app') -Destination "$backup\app" -Recurse
+    foreach ($entry in $extraFiles) {
+        $source = In-Root $entry.path
+        if (Test-Path -LiteralPath $source) {
+            $dest = Join-Path "$backup\extra" $entry.path
+            New-Item -ItemType Directory -Path (Split-Path $dest) -Force | Out-Null
+            Copy-Item -LiteralPath $source -Destination $dest
+        }
+    }
     foreach ($relative in @('data\skills', 'data\skill-history', 'data\agent-notes', 'data\space\studio\config', 'data\plugin')) {
         $source = In-Root $relative
         if (Test-Path -LiteralPath $source) {
@@ -72,13 +83,23 @@ try {
     $download = Join-Path $stage 'served-plugin.js'
     Invoke-WebRequest -Uri "http://127.0.0.1:$Port/plugin.js" -UseBasicParsing -OutFile $download
     if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ne $pluginEntry.sha256) { throw 'Served plugin checksum mismatch' }
-    Write-Output (ConvertTo-Json @{ version=$manifest.version; healthy=$true; backup=$backup; pluginVerified=$true } -Compress)
+    if ($tokenHash -and (Get-FileHash -LiteralPath $tokenPath -Algorithm SHA256).Hash -ne $tokenHash) { throw 'Existing token changed during staging' }
+    Write-Output (ConvertTo-Json @{ version=$manifest.version; healthy=$true; backup=$backup; pluginVerified=$true; tokenPreserved=[bool]$tokenHash; auth=$health.auth } -Compress)
 } catch {
     $problem = $_
     Stop-Service -Name $ServiceName -ErrorAction SilentlyContinue
     (Get-Service -Name $ServiceName).WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
     if ($applied) {
         Copy-Item -Path "$backup\app\*" -Destination (In-Root 'pyserver\app') -Recurse -Force
+        foreach ($entry in $extraFiles) {
+            $original = Join-Path "$backup\extra" $entry.path
+            $dest = In-Root $entry.path
+            if (Test-Path -LiteralPath $original) {
+                Copy-Item -LiteralPath $original -Destination $dest -Force
+            } elseif (Test-Path -LiteralPath $dest) {
+                Remove-Item -LiteralPath $dest -Force
+            }
+        }
         foreach ($entry in $manifest.files | Where-Object { $_.path.StartsWith('plugin/') }) {
             # This exact newly deployed file is confined before deletion.
             $deployedPlugin = In-Root ('data/' + $entry.path)

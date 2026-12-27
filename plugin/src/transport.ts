@@ -54,6 +54,9 @@ export interface HealthInfo {
   space?: string;
   /** The optional MCP add-on (docs/08): loaded, /mcp mounted, a panel holding the switch. */
   mcp?: { loaded: boolean; mounted: boolean; active: boolean };
+  /** Phase 0 token migration: `claimable` = this direct-loopback client may take
+   * the token once through POST /auth/claim (an existing install's grace window). */
+  auth?: { claimable?: boolean };
 }
 
 export type RouteKind = 'unknown' | 'direct' | 'blocked';
@@ -86,7 +89,9 @@ export class Transport {
       this.lastHealth = null;
       this.privateRefused = false;
     }
-    this.cfg = { url, token: (cfg.token || '').trim() };
+    const token = (cfg.token || '').trim();
+    if (url !== this.cfg.url || token !== this.cfg.token) this.unauthorized = false;
+    this.cfg = { url, token };
   }
 
   get config(): Config { return { ...this.cfg }; }
@@ -415,9 +420,34 @@ export class Transport {
     const url = this.cfg.url + path;
     const budget = opts.timeoutMs === undefined ? DEFAULT_TIMEOUT_MS : opts.timeoutMs;
     const call = Risuai.nativeFetch(url, init);
-    if (!budget) return await call;
+    const res = budget ? await withDeadline(call, path, budget) : await call;
+    // A refused token (or none where one is required) is a state the title
+    // row shows - "🔒 토큰 필요" - not only an error on whichever call hit it.
+    if (res.status === 401 && wantToken && !this.unauthorized) {
+      this.unauthorized = true;
+      try { this.onUnauthorized(); } catch { /* a listener must not break the call */ }
+    }
+    return res;
+  }
 
-    return await withDeadline(call, path, budget);
+  /** The backend refused this panel's token (or its lack of one) since the last connect. */
+  unauthorized = false;
+  /** Set by the state: a 401 arrived. */
+  onUnauthorized: () => void = () => { /* none yet */ };
+
+  /**
+   * Phase 0 migration: take the token once from a backend that offers it
+   * (`/health.auth.claimable`). Only over a proven direct route - the reply
+   * IS the token, and a relay must never carry it. The caller stores it.
+   */
+  async claimToken(): Promise<string> {
+    if (this.route !== 'direct') throw new BackendError(0, '직접 연결이 확인되지 않아 토큰을 받지 않았습니다');
+    const res = await this.raw('POST', '/auth/claim', {}, { withToken: false });
+    if (!res.ok) throw await toError(res);
+    const body = await readJson(res) as { token?: unknown } | null;
+    const token = body && typeof body === 'object' && typeof body.token === 'string' ? body.token.trim() : '';
+    if (!token) throw new BackendError(res.status, '백엔드가 토큰을 돌려주지 않았습니다');
+    return token;
   }
 
 }
@@ -609,7 +639,7 @@ export function webRelayHint(url: string): string {
 }
 
 /** Paths that work across versions: the ones an update needs. */
-const GATE_EXEMPT = new Set(['/health', '/update/check', '/update/apply', '/plugin', '/logs', '/diag', '/config']);
+const GATE_EXEMPT = new Set(['/health', '/auth/claim', '/update/check', '/update/apply', '/plugin', '/logs', '/diag', '/config']);
 
 /**
  * The refusal text when plugin and backend differ in major.minor, or ''.
@@ -647,6 +677,9 @@ export function versionGate(plugin: string, backend: string): string {
     : `백엔드 v${backend} 가 플러그인 v${plugin} 보다 새 버전입니다. RisuAI 플러그인 화면에서 Risu Hina 를 업데이트(+)해 주세요.`;
 }
 
+/** Where the backend token is read, per install kind (shown wherever a token is asked for). */
+export const TOKEN_HOWTO = 'Windows: powershell -File pyserver\\manage.ps1 -Action token · Linux: cat data/token.txt · Docker: docker compose exec risu-hina cat /data/token.txt';
+
 async function toError(res: Response): Promise<BackendError> {
   const body = await readJson(res);
   let msg = (body && typeof body === 'object' && 'error' in body)
@@ -654,7 +687,8 @@ async function toError(res: Response): Promise<BackendError> {
     : `HTTP ${res.status}`;
   // "unauthorized" names the rule, not the fix. Say where the token is.
   if (res.status === 401) {
-    msg = '토큰이 맞지 않습니다. 백엔드 PC 의 data/token.txt 내용을 ⚙ → 연결 → 토큰에 넣고 "저장하고 연결"을 눌러 주세요 (127.0.0.1 로 접속할 때는 비워도 됩니다).';
+    msg = '토큰이 없거나 맞지 않습니다. 토큰을 입력하거나 플러그인을 업데이트해 주세요 - 백엔드 PC 의 토큰(' + TOKEN_HOWTO
+      + ')을 ⚙ → 연결 → 토큰에 넣고 "저장하고 연결"을 눌러 주세요. 이제 127.0.0.1 로 접속할 때도 토큰이 필요합니다.';
   } else if (res.status === 429) {
     msg = '틀린 토큰이 여러 번 거부되어 잠시 막혔습니다. 1분 뒤 다시 시도해 주세요.';
   }

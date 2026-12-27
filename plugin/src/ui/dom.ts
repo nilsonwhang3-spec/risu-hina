@@ -1,4 +1,5 @@
 import { attachHilite, type HiliteOpts } from './hilite';
+import { copyToClipboard } from '../host';
 /** Small DOM helpers. No framework, no eval - the sandbox CSP blocks eval. */
 
 type Attrs = Record<string, unknown>;
@@ -136,6 +137,32 @@ export const ICON = {
  * old text label - the smoke tests find these controls by title prefix. */
 export function iconBtn(html: string, title: string): HTMLButtonElement {
   return el('button', { class: 'iconbtn', html, title }) as HTMLButtonElement;
+}
+
+// --- copy buttons and code blocks -------------------------------------------------
+
+/** Copies what `getText` returns at the click, and says whether it worked. */
+export function copyButton(getText: () => string, label = '복사', cls = 'ghost tiny'): HTMLButtonElement {
+  const b = el('button', { class: cls, text: label }) as HTMLButtonElement;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  b.addEventListener('click', () => {
+    const value = getText();
+    b.textContent = value && copyToClipboard(value) ? '복사됨' : '복사 실패';
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => { b.textContent = label; }, 1500);
+  });
+  return b;
+}
+
+/**
+ * A command or config snippet with its copy button in the corner. `getCopy`
+ * is for text that is shown masked but copied whole (a token in a command).
+ */
+export function codeBlock(text: string, getCopy: () => string = () => text): HTMLElement {
+  return el('div', { class: 'codeblock' }, [
+    el('pre', { class: 'mcpcmd', text }),
+    copyButton(getCopy),
+  ]);
 }
 
 // --- segmented controls -----------------------------------------------------------
@@ -323,14 +350,6 @@ export const PAPER_PLANE =
   '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>';
 
 /**
- * A popover anchored under an element, dismissed by click-away or Escape.
- *
- * Positioned against the viewport with `position: fixed` and a bounding rect,
- * not against `offsetParent`. The offset-parent chain depends on which
- * ancestor happens to be positioned, so the same call landed correctly from
- * one panel and far away from another; the rect is the same in both.
- */
-/**
  * A centred modal with its own backdrop.
  *
  * A popover is right for a short list next to the thing it belongs to. A
@@ -348,8 +367,11 @@ export function modal(title: string, body: HTMLElement, opts: {
   sticky?: boolean;
   /** Extra class on the box (the focus editor takes the whole screen). */
   cls?: string;
+  /** Pinned under the scrolling body: the row holding the modal's main verbs. */
+  footer?: HTMLElement;
   onClose?: () => void;
 } = {}): () => void {
+  opts.footer?.classList.add('modalfoot');
   const closeBtn = el('button', { class: 'iconbtn', html: ICON.close, title: '닫기' });
   const box = el('div', { class: 'modalbox' + (opts.wide ? ' wide' : '') + (opts.cls ? ' ' + opts.cls : '') }, [
     el('div', { class: 'modalhead' }, [
@@ -358,6 +380,7 @@ export function modal(title: string, body: HTMLElement, opts: {
       closeBtn,
     ]),
     el('div', { class: 'modalbody' }, [body]),
+    opts.footer,
   ]);
   const back = el('div', { class: 'modalback' }, [box]);
   document.body.appendChild(back);
@@ -610,7 +633,18 @@ export function menuAt(x: number, y: number, items: (MenuItem | null)[]): () => 
   return close;
 }
 
-export function popover(anchor: HTMLElement, content: HTMLElement): () => void {
+/**
+ * A popover anchored under an element, dismissed by click-away or Escape.
+ *
+ * Positioned against the viewport with `position: fixed` and a bounding rect,
+ * not against `offsetParent`. The offset-parent chain depends on which
+ * ancestor happens to be positioned, so the same call landed correctly from
+ * one panel and far away from another; the rect is the same in both.
+ */
+export function popover(anchor: HTMLElement, content: HTMLElement, opts: {
+  /** Widest the box may get, padding included; the viewport still caps it. */
+  maxWidth?: number;
+} = {}): () => void {
   const pop = el('div', { class: 'popover' }, [content]);
   document.body.appendChild(pop);
 
@@ -620,7 +654,7 @@ export function popover(anchor: HTMLElement, content: HTMLElement): () => void {
   // Never wider than the viewport: a content min-width (the catalog picker's
   // search box) would otherwise push the panel into a horizontal scroll on a
   // phone.
-  pop.style.maxWidth = Math.max(200, vw - 16) + 'px';
+  pop.style.maxWidth = Math.min(opts.maxWidth ?? 380, Math.max(200, vw - 16)) + 'px';
   // Measure after insertion, then keep it on screen: anchored near the right
   // edge it would otherwise open off-panel, and near the bottom it would open
   // below the fold.

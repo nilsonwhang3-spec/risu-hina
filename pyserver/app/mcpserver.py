@@ -28,8 +28,17 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextvars
 import json
+import http.client
+import ipaddress
+import secrets
+import shutil
+import socket
+import subprocess
+import threading
 import time
+import urllib.parse
 from collections import deque
 from typing import Any
 
@@ -70,7 +79,144 @@ How it works:
 _state: dict[str, Any] = {"server": None, "manager": None, "stop": None, "task": None, "route": None}
 _loop: asyncio.AbstractEventLoop | None = None
 _tool_agent: dict[str, Any] = {}
-_fails: deque = deque()
+_fails: dict[str, deque] = {}
+_fails_lock = threading.Lock()
+_last_fail_at = 0.0
+_authenticated = contextvars.ContextVar("mcp_authenticated", default=False)
+
+
+def _prune_fails(now: float) -> None:
+    for addr, q in list(_fails.items()):
+        while q and now - q[0] >= 60:
+            q.popleft()
+        if not q:
+            del _fails[addr]
+
+
+def auth_status() -> dict:
+    with _fails_lock:
+        _prune_fails(time.time())
+        return {"lastFailAt": _last_fail_at,
+                "failsLastMin": sum(len(q) for q in _fails.values()),
+                "locked": any(len(q) >= 20 for q in _fails.values())}
+
+
+# Reachability probes carry no backend/MCP credentials. Only addresses discovered
+# locally are candidates; neither Host nor forwarded headers establish trust.
+_probe_lock = threading.Lock()
+_probe_nonces: dict[str, float] = {}
+
+
+def _new_probe_nonce() -> str:
+    now = time.monotonic()
+    with _probe_lock:
+        for key, expiry in list(_probe_nonces.items()):
+            if expiry <= now:
+                del _probe_nonces[key]
+        if len(_probe_nonces) >= 128:
+            raise ValueError("too many reachability probes")
+        nonce = secrets.token_urlsafe(32)
+        _probe_nonces[nonce] = now + 15
+        return nonce
+
+
+def consume_probe_nonce(nonce: str) -> bool:
+    with _probe_lock:
+        expiry = _probe_nonces.pop(nonce, 0)
+    return expiry > time.monotonic()
+
+
+def _tailscale_summary() -> dict:
+    executable = shutil.which("tailscale")
+    summary = {"installed": bool(executable), "running": False, "dnsName": "", "ip": ""}
+    if not executable:
+        return summary
+    try:
+        result = subprocess.run([executable, "status", "--json"], capture_output=True,
+                                text=True, encoding="utf-8", timeout=3,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if result.returncode:
+            return summary
+        data = json.loads(result.stdout)
+        own = data.get("Self") or {}
+        summary["running"] = data.get("BackendState") == "Running"
+        dns = str(own.get("DNSName") or "").rstrip(".").lower()
+        if dns.endswith(".ts.net") and all(c.isalnum() or c in ".-" for c in dns):
+            summary["dnsName"] = dns
+        for value in own.get("TailscaleIPs") or []:
+            ip = ipaddress.ip_address(value)
+            if ip.version == 4 and ip in ipaddress.ip_network("100.64.0.0/10"):
+                summary["ip"] = str(ip)
+                break
+    except (OSError, ValueError, TypeError, AttributeError, subprocess.TimeoutExpired):
+        pass
+    return summary
+
+
+def _probe_get(url: str, address: str) -> tuple[int, bytes]:
+    parsed = urllib.parse.urlsplit(url)
+    cls = http.client.HTTPSConnection if parsed.scheme == "https" else http.client.HTTPConnection
+    connection = cls(parsed.hostname, parsed.port, timeout=4)
+    # Pin the validated address while preserving the hostname for TLS/SNI.
+    connection._create_connection = lambda target, timeout, source_address=None: socket.create_connection(
+        (address, target[1]), timeout, source_address)
+    try:
+        connection.request("GET", parsed.path + "?" + parsed.query)
+        response = connection.getresponse()
+        return response.status, response.read(1024)
+    finally:
+        connection.close()
+
+
+def _hairpin(url: str, candidates: list[str], tailscale: dict) -> dict:
+    if url not in candidates:
+        raise ValueError("URL is not an allowed reachability candidate")
+    parsed = urllib.parse.urlsplit(url)
+    host = parsed.hostname
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    try:
+        literal = ipaddress.ip_address(host)
+    except ValueError:
+        literal = None
+    addresses = [str(literal)] if literal else list({
+        row[4][0] for row in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    })
+    if not addresses:
+        raise ValueError("candidate has no addresses")
+    for address in addresses:
+        ip = ipaddress.ip_address(address)
+        own_ts = address == tailscale.get("ip") and ip in ipaddress.ip_network("100.64.0.0/10")
+        if not (ip.is_global or own_ts or (literal is not None and ip.is_loopback)):
+            raise ValueError("candidate resolves to a non-public address")
+    nonce = _new_probe_nonce()
+    try:
+        probe_url = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, "/mcp/probe", "nonce=" + nonce, ""))
+        status, body = _probe_get(probe_url, addresses[0])
+        # Redirects are never followed. An echo alone is insufficient: our
+        # endpoint must have atomically consumed the nonce as well.
+        with _probe_lock:
+            consumed = nonce not in _probe_nonces
+        ok = status == 200 and consumed and json.loads(body) == {"nonce": nonce}
+        return {"ok": ok, "status": status}
+    except (OSError, ValueError, http.client.HTTPException):
+        return {"ok": False}
+    finally:
+        with _probe_lock:
+            _probe_nonces.pop(nonce, None)
+
+
+def reach(url: str = "") -> dict:
+    tailscale = _tailscale_summary()
+    candidates = [f"http://127.0.0.1:{config.PORT}/mcp"]
+    if tailscale.get("dnsName"):
+        candidates.append(f"https://{tailscale['dnsName']}/mcp")
+    if tailscale.get("ip") and config.HOST in ("0.0.0.0", "::", tailscale["ip"]):
+        candidates.append(f"http://{tailscale['ip']}:{config.PORT}/mcp")
+    result = {"tailscale": tailscale, "bind": {"host": config.HOST, "port": config.PORT},
+              "candidates": candidates}
+    if url:
+        result["hairpin"] = _hairpin(url, candidates, tailscale)
+    return result
 
 
 def init(loop: asyncio.AbstractEventLoop) -> None:
@@ -679,6 +825,8 @@ async def _call_tool(ctx: Any, params: Any) -> Any:
     if name in _OWN_TOOLS:
         _, _, fn, needs_panel = _OWN_TOOLS[name]
         if needs_panel and not mcpbridge.active():
+            if _authenticated.get():
+                mcpbridge.note_rejected_attempt()
             return err(off)
         token = _BASE_URL.set(_base_url_from(getattr(ctx, "request", None)))
         try:
@@ -696,6 +844,8 @@ async def _call_tool(ctx: Any, params: Any) -> Any:
             mcpbridge.files_changed()
         return types.CallToolResult(content=_content(out))
     if not mcpbridge.active():
+        if _authenticated.get():
+            mcpbridge.note_rejected_attempt()
         return err(off)
     if name in EXCLUDED:
         return err(f"'{name}' 은 MCP 에서 쓸 수 없는 툴입니다.")
@@ -741,25 +891,41 @@ class _Gate:
         self.inner = inner
 
     async def __call__(self, scope: dict, receive: Any, send: Any) -> None:
+        global _last_fail_at
         if scope.get("type") != "http":
             return await self.inner(scope, receive, send)
         now = time.time()
-        while _fails and now - _fails[0] > 60:
-            _fails.popleft()
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers") or []}
         status, body = 0, b""
-        if len(_fails) >= 20:
-            status, body = 429, b'{"error":"too many failed attempts"}'
-        elif not mcpbridge.check_token(headers.get("authorization", "")):
-            _fails.append(now)
-            status, body = 401, b'{"error":"unauthorized - use the MCP token from Risu Hina settings"}'
+        # A valid key always works, even behind a shared tunnel/loopback IP.
+        if not mcpbridge.check_token(headers.get("authorization", "")):
+            addr = str((scope.get("client") or ("",))[0])
+            with _fails_lock:
+                _prune_fails(now)
+                if addr not in _fails and len(_fails) >= 4096:
+                    del _fails[next(iter(_fails))]
+                q = _fails.setdefault(addr, deque(maxlen=1000))
+                locked = len(q) >= 20
+                q.append(now)
+                _last_fail_at = now
+            if locked:
+                status, body = 429, b'{"error":"too many failed attempts"}'
+            else:
+                status, body = 401, b'{"error":"unauthorized - use the MCP token from Risu Hina settings"}'
         if status:
             log.warn("mcp %s %s -> %s", scope.get("method"), scope.get("path"), status)
             await send({"type": "http.response.start", "status": status,
-                        "headers": [(b"content-type", b"application/json"), (b"cache-control", b"no-store")]})
+                        "headers": [(b"content-type", b"application/json"),
+                                    (b"content-length", str(len(body)).encode("ascii")),
+                                    (b"cache-control", b"no-store")]})
             await send({"type": "http.response.body", "body": body})
             return
-        await self.inner(scope, receive, send)
+        mcpbridge.note_authenticated()
+        marker = _authenticated.set(True)
+        try:
+            await self.inner(scope, receive, send)
+        finally:
+            _authenticated.reset(marker)
 
 
 async def _run_manager(manager: Any, stop: asyncio.Event) -> None:

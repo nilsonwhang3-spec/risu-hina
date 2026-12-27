@@ -20,7 +20,7 @@ RisuAI 봇 제작·수정 통합 플러그인(+챗 수정). 봇 카드·로어�
 | | **유형 1 — PocketRisu 와 같은 PC** | **유형 2 — 별도 서버** (웹 RisuAI, 또는 다른 PC 의 PocketRisu) |
 |---|---|---|
 | 백엔드 주소 | `http://127.0.0.1:6020` | Tailscale / Cloudflare 터널 주소, 또는 LAN IP |
-| 토큰 | **필요 없음** (루프백 면제) | **필수** — `data/token.txt`, 끌 수 없음 |
+| 토큰 | **필수** — `data/token.txt` | **필수** — `data/token.txt`, 끌 수 없음 |
 | HTTPS | 불필요 | 웹 RisuAI(https://risu.xyz)에서 붙으려면 **필수** (Tailscale serve · Cloudflare 가 해결) |
 | RisuAI 설정 | 없음 | 웹 RisuAI 는 고급 설정 → 비권장 설정 보이기 → **직접 요청 보내기**(Use Plain Fetch) 켜기 |
 | 에셋 동기화 | **고속 경로** — PocketRisu 의 DB 를 직접 읽음 (수천 개도 수 초) | 플러그인이 올려 보냄 (느리지만 어디서나 됨) |
@@ -82,7 +82,7 @@ data/       DB · 설정(config.json) · 토큰(token.txt) · 워크스페이스
 가장 단순하고 가장 빠른 구성.
 
 1. §1 대로 설치한다. 주소는 `http://127.0.0.1:6020`.
-2. PocketRisu 에 플러그인을 넣는다 (§5). 백엔드 URL 은 그대로 `http://127.0.0.1:6020`, **토큰은 비워 둔다** — PocketRisu 의 노드 서버가 대신 요청하므로 백엔드가 보는 클라이언트는 언제나 127.0.0.1 이고, 루프백은 토큰 면제다.
+2. PocketRisu 에 플러그인을 넣는다 (§5). 백엔드 URL 은 그대로 `http://127.0.0.1:6020`, **토큰은 필수다** — 같은 PC·루프백에서도 `data/token.txt`의 값을 플러그인 ⚙ → 연결 → 토큰에 넣는다.
 3. **고속 경로**를 켠다: 플러그인 ⚙ → **연결** → *PocketRisu save 폴더* 에 PocketRisu 의 `save` 폴더 경로를 넣는다 (예: `D:\Risuai-NodeOnly\save`). 백엔드가 그 안의 `risuai.db` 를 **읽기 전용**으로 열어 에셋을 바로 가져온다. 수천 장의 이미지도 수 초 안에 동기화된다. 켜졌는지는 ⚙ → 정보·로그 → 진단의 `fastPath: true` 로 안다.
 
 > 이 경로는 PocketRisu 를 수정하지 않는다. 읽기만 하고, 쓰기는 늘 플러그인을 통해 RisuAI API 로 한다.
@@ -94,7 +94,7 @@ data/       DB · 설정(config.json) · 토큰(token.txt) · 워크스페이스
    `docker exec risuai-nodeonly node -e "fetch('http://host.docker.internal:6020/health').then(r=>r.text()).then(console.log,console.error)"`
 2. 그래도 `ECONNREFUSED` 면 `setx RISUHINA_HOST 0.0.0.0` → `powershell -ExecutionPolicy Bypass -File pyserver\manage.ps1 -Action restart`
    (방화벽 창은 개인 네트워크만 허용).
-3. 루프백이 아니게 되면 **토큰이 필요하다**: `data\token.txt` 의 값을 플러그인 ⚙ → 연결 → 토큰에.
+3. 루프백을 포함해 **토큰은 항상 필수다**: `data\token.txt` 의 값을 플러그인 ⚙ → 연결 → 토큰에.
 
 저장 폴더가 Docker 볼륨 안이라 고속 경로(3번)는 쓸 수 없다. 백엔드도 Docker 로 옮겨 같은 네트워크에 두면
 (`http://risu-hina:6020`) 저장 볼륨까지 붙일 수 있다 — 저장소 `docs/17-docker.md`.
@@ -117,6 +117,8 @@ data/       DB · 설정(config.json) · 토큰(token.txt) · 워크스페이스
 주소를 여는 방법은 세 가지. **①이 기본값**이다.
 
 ### 3-1. Tailscale (권장 — 사설망, HTTPS 자동)
+
+Tailscale 연동은 선택 사항이며 별도 설치가 필요합니다. Tailscale 호스팅 서비스에는 해당 서비스의 계정·이용약관·요금 정책이 적용됩니다. risu-hina는 Tailscale Inc.와 제휴하거나 공식 승인을 받은 프로젝트가 아닙니다.
 
 양쪽 기기에 Tailscale 을 설치해 같은 테일넷에 넣는다. 백엔드는 127.0.0.1 바인딩 그대로 두고 Tailscale 이 앞에서 받아 준다.
 
@@ -213,7 +215,7 @@ pm2 status / pm2 logs risu-hina / pm2 restart risu-hina
 
 1. RisuAI 설정 → 플러그인 → **Add Plugin** 에 `plugin/Risu.Hina.Plugin.js` 를 넣는다. 챗 화면에 **Risu Hina** 버튼이 생긴다.
 2. 열고 오른쪽 위 ⚙:
-   - **연결** — 백엔드 URL (유형 1: `http://127.0.0.1:6020`, 유형 2: 터널 주소) · 토큰(유형 2) · PocketRisu save 폴더(유형 1) · **연결 진단**.
+   - **연결** — 백엔드 URL (유형 1: `http://127.0.0.1:6020`, 유형 2: 터널 주소) · 토큰(모든 유형 필수) · PocketRisu save 폴더(유형 1) · **연결 진단**.
    - **API 키/인증** — 모델 프로바이더의 키를 저장한다. 프로바이더 이름을 고르면 API 주소·인증 형식·주의점이 뜬다.
    - **에이전트** — 일반 에이전트와 검색 에이전트 프리셋. 키 탭의 키를 고르고 모델을 적는다. 프로바이더에 따라 거부하는 파라미터가 다른데, 그 경우 오류 메시지가 **어떤 JSON 을 프리셋의 *파라미터 JSON* 에 넣을지** 알려준다(예: `{"temperature": null}`).
    - **연결 테스트** 로 일반 응답과 **툴 호출**을 따로 확인한다. 툴 호출이 안 되면 에이전트가 일할 수 없다.
@@ -243,7 +245,7 @@ pyserver/server.log                      (Linux 는 pm2 logs risu-hina)
 
 | 증상 | 원인·조치 |
 |---|---|
-| 플러그인 "백엔드 연결 안 됨" | URL 오타, 백엔드 미기동, 유형 2 에서 토큰 미입력. 처음 몇 분은 자동 재시도한다 |
+| 플러그인 "백엔드 연결 안 됨" | URL 오타, 백엔드 미기동, 토큰 미입력. 처음 몇 분은 자동 재시도한다 |
 | 웹 RisuAI 에서만 실패 | **직접 요청 보내기**(Use Plain Fetch)를 켜고 로컬 네트워크 액세스를 허용한다. 같은 PC 의 `http://127.0.0.1:6020` 은 이것으로 된다. 다른 기기는 3-1/3-2 의 https 주소 |
 | `unauthorized` | 토큰이 다르다. `data/token.txt` 의 값을 ⚙ → 연결 → 토큰에 |
 | 헤더에 "버전이 다릅니다" | §6 순서대로 플러그인 → 백엔드 |

@@ -4,7 +4,7 @@
  * Sections stay in the DOM and are toggled with CSS rather than being rebuilt,
  * so switching tabs does not lose scroll position or an in-progress edit.
  */
-import { mcpHeaderSwitch } from './mcp-ui';
+import { mcpHeaderSwitch, mcpToast } from './mcp-ui';
 import { commitControls } from './commitbar';
 import { mcp } from '../mcp';
 import { installFoldControls } from './panes';
@@ -35,7 +35,7 @@ import { renderAssetsTab } from './tab-assets';
 import { renderPersonaTab } from './tab-persona';
 import { suggestFolderRename } from './folder-suggest';
 import { noteStudioLeft, renderStudioTab } from './tab-studio';
-import { getSettingsBar } from './tab-settings';
+import { getSettingsBar, focusTokenField } from './tab-settings';
 import { installDropGuard } from './tree';
 import { openModulePicker, setModuleFocusHandler } from './module-picker';
 import { bugReportButton } from './bugreport';
@@ -468,6 +468,18 @@ export function refreshStatus(): void {
     healthEl.title = (state.connectError || '설정에서 URL과 토큰을 확인해 주세요')
       + (reconnectTimer ? ` (자동 재시도 ${reconnectAttempts + 1}회째)` : '');
     if (reconnectTimer) healthEl.appendChild(el('span', { class: 'hint', text: '재시도 중' }));
+  } else if (state.tokenNeeded) {
+    // Phase 0: every request needs the token, loopback included. Connected
+    // (the probe needs none) but every real call will be refused - say so in
+    // the title row, with the one thing that fixes it.
+    healthEl.className = 'status bad tokenneeded';
+    healthEl.appendChild(el('span', { text: '🔒 토큰 필요' }));
+    const go = el('button', { class: 'primary tiny', text: '토큰 넣기', 'aria-label': '토큰 넣기 - 설정의 연결 카드 토큰 칸으로 이동' });
+    go.addEventListener('click', () => { if (active !== 'settings') setTab('settings'); focusTokenField(); });
+    healthEl.appendChild(go);
+    healthEl.title = transport.unauthorized
+      ? '백엔드가 토큰을 거부했습니다. 토큰을 입력하거나 플러그인을 업데이트해 주세요.'
+      : '이 백엔드는 토큰이 필요합니다 (127.0.0.1 포함). ⚙ → 연결 → 토큰에 넣어 주세요.';
   } else if (transport.versionGate) {
     // Different major.minor on the two sides: ordinary calls are refused
     // (transport) and the strip says which side to update.
@@ -529,6 +541,15 @@ export function refreshStatus(): void {
     }));
   }
 }
+
+// The token migration's notice (state.connect) and any other one-off line.
+// Held until the shell is up: buildShell clears the body, a toast shown
+// before it would vanish unread.
+let earlyNotices: [string, 'ok' | 'err' | ''][] = [];
+state.onNotice = (text, kind) => {
+  if (healthEl) mcpToast(text, kind);
+  else earlyNotices.push([text, kind]);
+};
 
 export function buildShell(): void {
   injectStyles();
@@ -652,6 +673,8 @@ export function buildShell(): void {
   syncModeTabs();
   refreshStatus();
   syncToolslot();
+  for (const [text, kind] of earlyNotices) mcpToast(text, kind);
+  earlyNotices = [];
 }
 
 function refreshTabBadges(): void {

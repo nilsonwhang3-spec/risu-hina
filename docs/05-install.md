@@ -123,10 +123,8 @@ powershell -ExecutionPolicy Bypass -File D:\code\risu-hina\pyserver\manage.ps1 -
 token: 17sFfQSPMjg6kPH6gi_D8jLg_020Z5zJV1IEmhchbd0
 ```
 
-**No token is needed if you use PocketRisu on the same machine.** PocketRisu's node server makes the
-request on your behalf, so the client IP the backend sees is always 127.0.0.1, and loopback is exempt.
-It is only needed when connecting directly from web RisuAI or another machine — and there the token is
-**mandatory** and cannot be turned off in settings.
+**A token is always required, including PocketRisu on the same machine and loopback connections.**
+Enter the value from `data/token.txt` in the plugin's connection settings for every connection type.
 
 ---
 
@@ -235,7 +233,7 @@ Give the same `-Port` to `manage.ps1`'s `stop`, `status` and `token` (the status
 1. RisuAI → Settings → Plugins → **Add Plugin**, and put in `Risu.Hina.Plugin.js`.
 2. A **Risu Hina** button appears on the chat screen. Press it to open the panel.
 3. Enter the backend URL under **⚙ → 연결** (Connection) at the top right. Same machine:
-   `http://127.0.0.1:6020`. Another machine: that address plus the token from §1-5.
+   `http://127.0.0.1:6020`. Every connection requires the token from §1-5, including the same machine.
 4. Under **⚙ → 에이전트 → 수정** (Agent → Edit), enter Base URL, Model and API Key, then **연결 테스트**
    (test connection). The test checks an ordinary response and **a tool call separately** — an agent
    cannot work if tool calls fail, so it has to be caught here.
@@ -263,7 +261,7 @@ Neither one contains API keys or tokens.
 | `no Python found` | 3.10+ missing or not found → `-Python <path>` |
 | `venv missing - run -Action setup first` | Skipped 1-3 |
 | `listening NO` + `WinError 10048` in the log | Something else is using that port → `-Port` |
-| The plugin says "백엔드 연결 안 됨" (backend not connected) | Typo in the URL, backend not started, or no token entered in web RisuAI |
+| The plugin says "백엔드 연결 안 됨" (backend not connected) | Typo in the URL, backend not started, or no token entered |
 | "Risu Hina 응답을 받지 못했습니다" (no response received from Risu Hina) right after opening in web RisuAI | Usually the tunnel or VPN in front of the backend has not come up yet — the panel keeps retrying every 30 seconds, and the moment it connects `[plugin] connect recovered` is left in the server log (measured: 2026-08-27 19:30~19:32, the requests never reached the backend at all and it connected two minutes later with no config change). If the response quoted in the message is HTML or an answer from a different server, the URL has a typo. If it is an error from `sv.risuai.xyz`, **Use Plain Fetch** is off in RisuAI settings and the request was relayed |
 
 ### Before widening the binding
@@ -271,6 +269,8 @@ Neither one contains API keys or tokens.
 `RISUHINA_HOST=0.0.0.0` is **the same as handing arbitrary code execution on that machine to anyone who
 knows the token** — the agent's `run_python` runs on that machine. The server prints that warning at startup.
 If you must widen it, do it only inside a private network such as Tailscale, and never bind to the public internet.
+
+Tailscale 연동은 선택 사항이며 별도 설치가 필요합니다. Tailscale 호스팅 서비스에는 해당 서비스의 계정·이용약관·요금 정책이 적용됩니다. risu-hina는 Tailscale Inc.와 제휴하거나 공식 승인을 받은 프로젝트가 아닙니다.
 
 ---
 
