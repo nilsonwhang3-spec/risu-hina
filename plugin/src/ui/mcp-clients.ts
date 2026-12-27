@@ -2,8 +2,6 @@
  * One-click setup text per MCP client. Every generator returns two strings:
  * `preview` for the screen (token masked) and `copy` for the clipboard.
  */
-import { addressKind } from '../transport';
-
 export type McpClientId =
   | 'claude-code' | 'codex' | 'cursor' | 'vscode' | 'antigravity' | 'claude-desktop' | 'other';
 
@@ -58,13 +56,13 @@ function text(id: McpClientId, url: string, token: string, os: McpOs): string {
       // Antigravity wants `serverUrl`, not `url` / `httpUrl`.
       return json({ mcpServers: { 'risu-hina': { serverUrl: url, headers: bearer(token) } } });
     case 'claude-desktop': {
-      // The header goes through env: a space inside an argument is split on Windows.
-      const plainRemote = url.startsWith('http://') && addressKind(url).kind !== 'loopback';
+      // Our own stdio bridge. The token goes through env, not the arguments.
+      const root = os === 'windows' ? 'C:\\risu-hina' : '/path/to/risu-hina';
       return json({ mcpServers: { 'risu-hina': {
-        command: 'npx',
-        args: ['-y', 'mcp-remote', url, ...(plainRemote ? ['--allow-http'] : []),
-          '--header', 'Authorization:${AUTH_HEADER}'],
-        env: { AUTH_HEADER: `Bearer ${token}` },
+        command: os === 'windows' ? `${root}\\python\\python.exe` : `${root}/python/bin/python3`,
+        args: ['-m', 'app.mcp_stdio', '--url', url],
+        cwd: root,
+        env: { RISUHINA_MCP_TOKEN: token, ...(os !== 'windows' && { PYTHONPATH: root }) },
       } } });
     }
     default:
@@ -87,8 +85,11 @@ function note(id: McpClientId, os: McpOs): string {
     case 'antigravity':
       return 'mcp_config.json (~/.gemini/config/mcp_config.json) 에 넣고 새로고침하세요. 기존 서버가 있으면 "risu-hina" 항목만 추가합니다.';
     case 'claude-desktop':
-      return 'Claude Desktop 은 로컬 stdio 브리지(Phase 3 예정) 또는 자체 HTTPS 도메인이 필요합니다. '
-        + '아래는 mcp-remote(Node.js 필요)를 쓰는 claude_desktop_config.json 예시입니다.';
+      return (os === 'windows'
+        ? '%APPDATA%\\Claude\\claude_desktop_config.json'
+        : 'claude_desktop_config.json (macOS: ~/Library/Application Support/Claude/claude_desktop_config.json)')
+        + ' 에 넣고 Claude Desktop 을 다시 시작하세요. 설치 폴더 경로는 본인 환경에 맞게 고치세요. '
+        + 'Python 이 설치되지 않은 다른 PC 에서는 npx -y mcp-remote 를 쓸 수도 있습니다.';
     default:
       return 'Streamable HTTP 를 지원하는 클라이언트의 설정에 맞춰 넣으세요.';
   }

@@ -1,5 +1,11 @@
 # Risu Hina v0.16.0: 내 AI 에이전트를 RisuAI 봇 작업에 연결하기
 
+> **⚠️ 주의사항**
+>
+> 1. NSFW 요소를 다룰 때는 모든 등장인물이 명확히 '성인'임을 명시한 작품이어야 합니다.
+> 2. 구독제 AI Subscription을 활용하실 때에는 학습과 로깅 옵션에 주의하시기 바랍니다.
+> 3. risu-hina 및 제작자는 잘못된 사용에 대한 책임을 지지 않습니다. 각자의 책임하에 사용해 주세요.
+
 Claude Code, Codex, Cursor, VS Code, Antigravity. 평소 쓰던 AI 에이전트에게 이렇게 말해 보세요.
 
 > "지금 열린 봇 로어북에서 설정 충돌 찾아서 고쳐 줘."
@@ -105,6 +111,7 @@ http://127.0.0.1:6020/mcp
 | **Cursor** | `~/.cursor/mcp.json`에 저장 |
 | **VS Code** | bash·zsh·PowerShell 7.3 이상에서 실행 (cmd와 Windows PowerShell 5.1은 따옴표가 깨짐) |
 | **Antigravity** | `~/.gemini/config/mcp_config.json`에 넣고 새로고침 |
+| **Claude Desktop** | 자체 Python stdio 브리지(`python -m app.mcp_stdio`) 설정을 `claude_desktop_config.json`에 넣고 다시 시작. Node.js 불필요 |
 
 설정 파일에 다른 MCP 서버가 이미 있다면, 파일을 통째로 덮어쓰지 말고 `risu-hina` 항목만 `mcpServers` 안에 추가하세요.
 
@@ -192,7 +199,7 @@ MCP 접근도 꺼집니다. 보지 않는 사이에 원격 에이전트가 계�
 
 ### Q. Claude Desktop은 지원하나요?
 
-아직 원클릭으로 바로 붙는 수준은 아닙니다. 로컬 stdio 브리지는 추후 단계로 예정되어 있습니다. 지금은 자체 HTTPS 도메인을 쓰거나, 마법사의 **Claude Desktop** 탭에 있는 `mcp-remote`(Node.js 필요) 설정 예시를 `claude_desktop_config.json`에 넣어 시도할 수 있습니다.
+네. 자체 Python stdio 브리지(`python -m app.mcp_stdio`)로 Node.js 없이 바로 연결할 수 있습니다. 마법사의 **Claude Desktop** 탭에서 OS를 고르고, 복사한 설정을 `claude_desktop_config.json`(Windows `%APPDATA%\Claude\claude_desktop_config.json`, macOS `~/Library/Application Support/Claude/claude_desktop_config.json`)에 넣은 뒤 Claude Desktop을 다시 시작하세요. 설치 폴더 경로는 본인 환경에 맞게 고쳐야 합니다. Python이 설치되지 않은 다른 PC에서는 `npx -y mcp-remote`(Node.js 필요)도 쓸 수 있습니다.
 
 ### Q. 연결이 안 돼요.
 

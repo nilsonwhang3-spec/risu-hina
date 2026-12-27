@@ -1,7 +1,7 @@
 //@name risu-hina
-//@display-name Risu Hina v0.16.0
+//@display-name Risu Hina v0.16.1
 //@api 3.0
-//@version 0.16.0
+//@version 0.16.1
 //@update-url https://raw.githubusercontent.com/nilsonwhang3-spec/risu-hina/master/plugin/Risu.Hina.Plugin.js
 //@author Risu Hina
 
@@ -286,7 +286,7 @@
           this.tokenSafe = true;
           this.lastHealth = body;
           this.probeInfo = "";
-          this.gate = versionGate("0.16.0", String(body.version || ""));
+          this.gate = versionGate("0.16.1", String(body.version || ""));
           return body;
         }
         /** Why ordinary calls are refused right now (version mismatch), or ''. */
@@ -6607,7 +6607,6 @@ name: ${nm}
   }
 
   // src/ui/mcp-clients.ts
-  init_transport();
   var MCP_CLIENTS = [
     { id: "claude-code", label: "Claude Code" },
     { id: "codex", label: "Codex" },
@@ -6642,18 +6641,12 @@ codex mcp add risu-hina --url ${url} --bearer-token-env-var ${CODEX_ENV}`;
       case "antigravity":
         return json({ mcpServers: { "risu-hina": { serverUrl: url, headers: bearer(token2) } } });
       case "claude-desktop": {
-        const plainRemote = url.startsWith("http://") && addressKind(url).kind !== "loopback";
+        const root2 = os === "windows" ? "C:\\risu-hina" : "/path/to/risu-hina";
         return json({ mcpServers: { "risu-hina": {
-          command: "npx",
-          args: [
-            "-y",
-            "mcp-remote",
-            url,
-            ...plainRemote ? ["--allow-http"] : [],
-            "--header",
-            "Authorization:${AUTH_HEADER}"
-          ],
-          env: { AUTH_HEADER: `Bearer ${token2}` }
+          command: os === "windows" ? `${root2}\\python\\python.exe` : `${root2}/python/bin/python3`,
+          args: ["-m", "app.mcp_stdio", "--url", url],
+          cwd: root2,
+          env: { RISUHINA_MCP_TOKEN: token2, ...os !== "windows" && { PYTHONPATH: root2 } }
         } } });
       }
       default:
@@ -6673,7 +6666,7 @@ codex mcp add risu-hina --url ${url} --bearer-token-env-var ${CODEX_ENV}`;
       case "antigravity":
         return 'mcp_config.json (~/.gemini/config/mcp_config.json) \uC5D0 \uB123\uACE0 \uC0C8\uB85C\uACE0\uCE68\uD558\uC138\uC694. \uAE30\uC874 \uC11C\uBC84\uAC00 \uC788\uC73C\uBA74 "risu-hina" \uD56D\uBAA9\uB9CC \uCD94\uAC00\uD569\uB2C8\uB2E4.';
       case "claude-desktop":
-        return "Claude Desktop \uC740 \uB85C\uCEEC stdio \uBE0C\uB9AC\uC9C0(Phase 3 \uC608\uC815) \uB610\uB294 \uC790\uCCB4 HTTPS \uB3C4\uBA54\uC778\uC774 \uD544\uC694\uD569\uB2C8\uB2E4. \uC544\uB798\uB294 mcp-remote(Node.js \uD544\uC694)\uB97C \uC4F0\uB294 claude_desktop_config.json \uC608\uC2DC\uC785\uB2C8\uB2E4.";
+        return (os === "windows" ? "%APPDATA%\\Claude\\claude_desktop_config.json" : "claude_desktop_config.json (macOS: ~/Library/Application Support/Claude/claude_desktop_config.json)") + " \uC5D0 \uB123\uACE0 Claude Desktop \uC744 \uB2E4\uC2DC \uC2DC\uC791\uD558\uC138\uC694. \uC124\uCE58 \uD3F4\uB354 \uACBD\uB85C\uB294 \uBCF8\uC778 \uD658\uACBD\uC5D0 \uB9DE\uAC8C \uACE0\uCE58\uC138\uC694. Python \uC774 \uC124\uCE58\uB418\uC9C0 \uC54A\uC740 \uB2E4\uB978 PC \uC5D0\uC11C\uB294 npx -y mcp-remote \uB97C \uC4F8 \uC218\uB3C4 \uC788\uC2B5\uB2C8\uB2E4.";
       default:
         return "Streamable HTTP \uB97C \uC9C0\uC6D0\uD558\uB294 \uD074\uB77C\uC774\uC5B8\uD2B8\uC758 \uC124\uC815\uC5D0 \uB9DE\uCDB0 \uB123\uC73C\uC138\uC694.";
     }
@@ -6980,7 +6973,7 @@ ${a.job.output || ""}`.trim() : "";
           draw2();
         }
       }))));
-      if (client === "codex") {
+      if (client === "codex" || client === "claude-desktop") {
         page.appendChild(segCtl(["windows", "unix"].map((o) => ({
           label: o === "windows" ? "Windows" : "macOS / Linux",
           on: o === os,
@@ -12253,7 +12246,7 @@ ${a.job.output || ""}`.trim() : "";
       diag = null;
     }
     const backend = diag ? `v${String(diag["version"] ?? "?")}` : `\uC5F0\uACB0 \uC548 \uB428 (${state.connectError || "\uC751\uB2F5 \uC5C6\uC74C"})`;
-    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.16.0"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
+    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.16.1"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
     const health = state.health ?? {};
     lines.push("\uD658\uACBD: " + [
       `RisuAI ${transport.hostPlatform || "?"}`,
@@ -12377,10 +12370,10 @@ ${a.job.output || ""}`.trim() : "";
           return;
         }
         if (!r.newer) {
-          const mismatch = r.current !== "0.16.0";
+          const mismatch = r.current !== "0.16.1";
           const ahead = r.ahead ?? (!!r.latest && r.latest !== r.current);
           say(
-            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.16.0"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
+            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.16.1"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
             mismatch || ahead ? "" : "ok"
           );
           return;
@@ -12473,7 +12466,7 @@ ${a.job.output || ""}`.trim() : "";
         const server = await state.diagnostics();
         const report = {
           plugin: {
-            version: "0.16.0",
+            version: "0.16.1",
             platform: transport.hostPlatform,
             route: transport.routeKind,
             tokenAttached: transport.tokenAttached,
@@ -14335,7 +14328,7 @@ ${t.title || "\u2014"}
       el("pre", {
         class: "mono",
         text: [
-          `\uD50C\uB7EC\uADF8\uC778   v${"0.16.0"}`,
+          `\uD50C\uB7EC\uADF8\uC778   v${"0.16.1"}`,
           `\uBC31\uC5D4\uB4DC     ${h ? "v" + h.version : "\uBBF8\uC5F0\uACB0"}`,
           `\uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 ${h?.workspaces ?? "?"}\uAC1C`
         ].join("\n")
@@ -30357,14 +30350,14 @@ ${negative.value.trim()}
       healthEl.title = transport.unauthorized ? "\uBC31\uC5D4\uB4DC\uAC00 \uD1A0\uD070\uC744 \uAC70\uBD80\uD588\uC2B5\uB2C8\uB2E4. \uD1A0\uD070\uC744 \uC785\uB825\uD558\uAC70\uB098 \uD50C\uB7EC\uADF8\uC778\uC744 \uC5C5\uB370\uC774\uD2B8\uD574 \uC8FC\uC138\uC694." : "\uC774 \uBC31\uC5D4\uB4DC\uB294 \uD1A0\uD070\uC774 \uD544\uC694\uD569\uB2C8\uB2E4 (127.0.0.1 \uD3EC\uD568). \u2699 \u2192 \uC5F0\uACB0 \u2192 \uD1A0\uD070\uC5D0 \uB123\uC5B4 \uC8FC\uC138\uC694.";
     } else if (transport.versionGate) {
       healthEl.className = "status bad";
-      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.16.0"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
+      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.16.1"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
       const go = el("button", { class: "primary tiny", text: transport.versionGate.includes("\uBC31\uC5D4\uB4DC\uB97C \uC5C5\uB370\uC774\uD2B8") ? "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8\uB85C" : "\uC548\uB0B4 \uBCF4\uAE30" });
       go.addEventListener("click", () => setTab("settings"));
       healthEl.appendChild(go);
       healthEl.title = transport.versionGate;
     } else {
       healthEl.appendChild(el("span", { class: "hint", text: `\uBC31\uC5D4\uB4DC v${h.version}` }));
-      const behind = backendBehind("0.16.0", h.version, h.installKind);
+      const behind = backendBehind("0.16.1", h.version, h.installKind);
       if (behind) {
         const b = el("button", { class: "ghost tiny behindchip", text: "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694", title: behind });
         b.addEventListener("click", () => {
@@ -30470,7 +30463,7 @@ ${negative.value.trim()}
     document.body.appendChild(el("div", { class: "wrap" }, [
       el("header", {}, [
         el("h1", { html: ICON.app + "<span>Risu Hina</span>" }),
-        el("span", { class: "dim", text: "v0.16.0" }),
+        el("span", { class: "dim", text: "v0.16.1" }),
         healthEl,
         el("span", { class: "spacer" }),
         // 승인 / 반영 for the whole bot, from every tab (§1-76).
@@ -30834,6 +30827,6 @@ ${negative.value.trim()}
       });
     } catch {
     }
-    console.log(`[risu-hina] v${"0.16.0"} loaded`);
+    console.log(`[risu-hina] v${"0.16.1"} loaded`);
   })();
 })();

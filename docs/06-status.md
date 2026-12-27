@@ -1,4 +1,9 @@
-# 06. Implementation status — as of 2026-12-27 (v0.16.0, Risu Hina)
+# 06. Implementation status — as of 2026-12-27 (v0.16.1, Risu Hina)
+
+## 0.16.1 (2026-12-27): Claude Desktop용 Python stdio MCP 브리지 및 연결 설정 개선
+
+- **MCP 브리지:** Claude Desktop용 자체 Python stdio MCP 브리지(`python -m app.mcp_stdio`)를 추가했습니다. Node.js 없이 Streamable HTTP/SSE `/mcp`를 중계합니다.
+- **MCP 마법사:** Claude Desktop 탭에 OS 토글과 `claude_desktop_config.json` 원클릭 복사를 지원하고 가이드 문서를 업데이트했습니다.
 
 ## 0.16.0 (2026-12-27): 인증 기본 정책 강화, MCP 온보딩, 디자인 시스템 개편
 

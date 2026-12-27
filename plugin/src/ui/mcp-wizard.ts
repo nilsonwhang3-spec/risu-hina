@@ -312,7 +312,7 @@ export function openMcpWizard(opts: { reach?: McpReach | null; step?: number; on
       on: c.id === client,
       pick: () => { client = c.id; void remember(CLIENT_KEY, c.id); draw(); },
     }))));
-    if (client === 'codex') {
+    if (client === 'codex' || client === 'claude-desktop') {
       page.appendChild(segCtl((['windows', 'unix'] as McpOs[]).map((o) => ({
         label: o === 'windows' ? 'Windows' : 'macOS / Linux',
         on: o === os,

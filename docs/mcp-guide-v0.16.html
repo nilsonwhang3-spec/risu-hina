@@ -30,6 +30,15 @@
 
 <h1 style="font-size:24px; line-height:1.4; margin:0 0 16px; padding-bottom:12px; border-bottom:2px solid rgba(128,128,128,0.35);">Risu Hina v0.16.0: 내 AI 에이전트를 RisuAI 봇 작업에 연결하기</h1>
 
+<div style="margin:16px 0; padding:16px 18px; background:rgba(230,90,40,0.10); border:1px solid rgba(230,90,40,0.55); border-left:4px solid #e0582a; border-radius:8px;">
+<p style="margin:0 0 8px; font-size:17px;"><strong>⚠️ 주의사항</strong></p>
+<ol style="margin:0; padding-left:22px;">
+<li style="margin-bottom:6px;">NSFW 요소를 다룰 때는 모든 등장인물이 명확히 '성인'임을 명시한 작품이어야 합니다.</li>
+<li style="margin-bottom:6px;">구독제 AI Subscription을 활용하실 때에는 학습과 로깅 옵션에 주의하시기 바랍니다.</li>
+<li>risu-hina 및 제작자는 잘못된 사용에 대한 책임을 지지 않습니다. 각자의 책임하에 사용해 주세요.</li>
+</ol>
+</div>
+
 <p style="margin:12px 0;">Claude Code, Codex, Cursor, VS Code, Antigravity. 평소 쓰던 AI 에이전트에게 이렇게 말해 보세요.</p>
 
 <div style="margin:16px 0; padding:16px 18px; background:rgba(128,128,128,0.08); border:1px solid rgba(128,128,128,0.25); border-left:4px solid #7c6cf0; border-radius:8px; font-size:17px; font-weight:bold;">"지금 열린 봇 로어북에서 설정 충돌 찾아서 고쳐 줘."</div>
@@ -158,6 +167,10 @@ tailscale serve status</pre>
 <td style="border:1px solid rgba(128,128,128,0.25); padding:8px 10px;"><strong>Antigravity</strong></td>
 <td style="border:1px solid rgba(128,128,128,0.25); padding:8px 10px;"><code style="font-family:Consolas,monospace; word-break:break-all;">~/.gemini/config/mcp_config.json</code>에 넣고 새로고침</td>
 </tr>
+<tr>
+<td style="border:1px solid rgba(128,128,128,0.25); padding:8px 10px;"><strong>Claude Desktop</strong></td>
+<td style="border:1px solid rgba(128,128,128,0.25); padding:8px 10px;">자체 Python stdio 브리지(<code style="font-family:Consolas,monospace; word-break:break-all;">python -m app.mcp_stdio</code>) 설정을 <code style="font-family:Consolas,monospace; word-break:break-all;">claude_desktop_config.json</code>에 넣고 다시 시작. Node.js 불필요</td>
+</tr>
 </tbody>
 </table>
 
@@ -234,7 +247,7 @@ tailscale serve status</pre>
 
 <div style="margin:12px 0; padding:14px 18px; background:rgba(128,128,128,0.08); border:1px solid rgba(128,128,128,0.25); border-radius:8px;">
 <p style="margin:0 0 6px;"><strong>Q. Claude Desktop은 지원하나요?</strong></p>
-<p style="margin:0;">아직 원클릭으로 바로 붙는 수준은 아닙니다. 로컬 stdio 브리지는 추후 단계로 예정되어 있습니다. 지금은 자체 HTTPS 도메인을 쓰거나, 마법사의 <strong>Claude Desktop</strong> 탭에 있는 <code style="font-family:Consolas,monospace;">mcp-remote</code>(Node.js 필요) 설정 예시를 <code style="font-family:Consolas,monospace; word-break:break-all;">claude_desktop_config.json</code>에 넣어 시도할 수 있습니다.</p>
+<p style="margin:0;">네. 자체 Python stdio 브리지(<code style="font-family:Consolas,monospace; word-break:break-all;">python -m app.mcp_stdio</code>)로 Node.js 없이 바로 연결할 수 있습니다. 마법사의 <strong>Claude Desktop</strong> 탭에서 OS를 고르고, 복사한 설정을 <code style="font-family:Consolas,monospace; word-break:break-all;">claude_desktop_config.json</code>(Windows <code style="font-family:Consolas,monospace; word-break:break-all;">%APPDATA%\Claude\claude_desktop_config.json</code>, macOS <code style="font-family:Consolas,monospace; word-break:break-all;">~/Library/Application Support/Claude/claude_desktop_config.json</code>)에 넣은 뒤 Claude Desktop을 다시 시작하세요. 설치 폴더 경로는 본인 환경에 맞게 고쳐야 합니다. Python이 설치되지 않은 다른 PC에서는 <code style="font-family:Consolas,monospace;">npx -y mcp-remote</code>(Node.js 필요)도 쓸 수 있습니다.</p>
 </div>
 
 <div style="margin:12px 0; padding:14px 18px; background:rgba(128,128,128,0.08); border:1px solid rgba(128,128,128,0.25); border-radius:8px;">
