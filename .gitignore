@@ -32,3 +32,10 @@ pyserver/datadir.txt
 
 # Local-only notes and assets: NAI key, NAIS3 archive, showcase HTML and screenshots.
 _docs/
+
+# Local credentials (keep the public template).
+.env
+.env.*
+*.env
+NAI_KEY.env
+!.env.example

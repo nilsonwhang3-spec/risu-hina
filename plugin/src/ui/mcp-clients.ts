@@ -41,13 +41,28 @@ function bearer(token: string): { Authorization: string } {
   return { Authorization: `Bearer ${token}` };
 }
 
-function text(id: McpClientId, url: string, token: string, os: McpOs): string {
+/** An http(s) URL with nothing that could break out of quotes, or a placeholder. */
+function safeUrl(raw: string): string {
+  const url = raw.trim();
+  try {
+    if (!/^https?:$/.test(new URL(url).protocol) || /[\s<>]/.test(url)) return '<URL>';
+  } catch { return '<URL>'; }
+  return url.replace(/["'`$\\!]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
+}
+
+/** Quoted only when a shell would read something into it (&, ?, ;, …). */
+function shellUrl(url: string): string {
+  return /^[\w.:\/~%-]+$/.test(url) ? url : `"${url}"`;
+}
+
+function text(id: McpClientId, rawUrl: string, token: string, os: McpOs): string {
+  const url = safeUrl(rawUrl);
   switch (id) {
     case 'claude-code':
-      return `claude mcp add -s user --transport http risu-hina ${url} --header "Authorization: Bearer ${token}"`;
+      return `claude mcp add -s user --transport http risu-hina ${shellUrl(url)} --header "Authorization: Bearer ${token}"`;
     case 'codex':
       return (os === 'windows' ? `setx ${CODEX_ENV} "${token}"` : `export ${CODEX_ENV}="${token}"`)
-        + `\ncodex mcp add risu-hina --url ${url} --bearer-token-env-var ${CODEX_ENV}`;
+        + `\ncodex mcp add risu-hina --url ${shellUrl(url)} --bearer-token-env-var ${CODEX_ENV}`;
     case 'cursor':
       return json({ mcpServers: { 'risu-hina': { url, headers: bearer(token) } } });
     case 'vscode':

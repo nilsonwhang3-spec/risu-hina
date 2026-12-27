@@ -12,3 +12,9 @@
 !plugin/Risu.Hina.Plugin.js
 **/__pycache__/
 **/*.pyc
+**/.env*
+**/*.env
+**/*.db*
+**/token.txt
+**/mcp_token.txt
+**/codex-auth.json

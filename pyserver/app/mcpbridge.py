@@ -67,6 +67,9 @@ def token(rotate: bool = False) -> str:
     path = config.DATA_DIR / TOKEN_FILE
     with _lock:
         if rotate or not _token:
+            if path.exists():
+                config.restrict_path(path.parent, is_dir=True)
+                config.restrict_path(path)
             existing = ""
             if not rotate:
                 try:
@@ -75,8 +78,7 @@ def token(rotate: bool = False) -> str:
                     existing = ""
             _token = existing or ("hmcp_" + secrets.token_urlsafe(32))
             if rotate or not existing:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(_token + "\n", encoding="utf-8")
+                config.write_secret_file(path, _token + "\n")
                 if rotate:
                     log.info("mcp token rotated")
         return _token

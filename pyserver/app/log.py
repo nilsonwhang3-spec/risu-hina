@@ -22,6 +22,7 @@ the text. `recent()` is what the settings panel copies out.
 from __future__ import annotations
 
 import os
+import re
 import sys
 import threading
 import time
@@ -74,13 +75,25 @@ def _sink(line: str) -> None:
         _file_failed = True
 
 
+def redact_secrets(text: str) -> str:
+    """Mask common credential forms before logs or error summaries leave us."""
+    text = re.sub(r"(?i)\bBearer\s+[^\s\"'<>;,]+", "Bearer [REDACTED]", str(text))
+    text = re.sub(r"\b(?:hmcp_|sk-|AIza)[A-Za-z0-9_.-]+", "[REDACTED]", text)
+    text = re.sub(
+        r'''(?ix)(\b(?:api[_-]?key|key|access[_-]?token|refresh[_-]?token|id[_-]?token|token|secret|password|client_secret)\b["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s&,;}\]]+)''',
+        r"\1[REDACTED]", text,
+    )
+    text = re.sub(r"(?i)(https?://)[^\s/@]+@", r"\1[REDACTED]@", text)
+    return text
+
+
 def _emit(level: str, msg: str, *args: Any) -> None:
     try:
         text = msg % args if args else msg
     except (TypeError, ValueError):
         text = f"{msg} {args!r}"
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
-    line = f"[{stamp}] {level:<5} {text}"
+    line = redact_secrets(f"[{stamp}] {level:<5} {text}")
     with _lock:
         _ring.append(line)
         print(line, flush=True)

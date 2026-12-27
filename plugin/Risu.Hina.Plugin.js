@@ -1,7 +1,7 @@
 //@name risu-hina
-//@display-name Risu Hina v0.16.1
+//@display-name Risu Hina v0.16.2
 //@api 3.0
-//@version 0.16.1
+//@version 0.16.2
 //@update-url https://raw.githubusercontent.com/nilsonwhang3-spec/risu-hina/master/plugin/Risu.Hina.Plugin.js
 //@author Risu Hina
 
@@ -113,6 +113,24 @@
     }
     return { kind: "domain", scheme };
   }
+  function isPublicDomain(url) {
+    if (addressKind(url).kind !== "domain") return false;
+    const host = new URL(url.trim()).hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "").toLowerCase();
+    if (host.includes(":")) return true;
+    return host.includes(".") && !/\.(ts\.net|local|internal|lan|home\.arpa)$/.test(host);
+  }
+  function plainHttpHint(url) {
+    const full2 = normalizeBackendUrl(url);
+    if (addressKind(full2).scheme !== "http" || !isPublicDomain(full2)) return "";
+    return "\uACF5\uAC1C \uB3C4\uBA54\uC778\uC5D0 http:// \uB85C \uC811\uC18D\uD558\uBA74 \uD1A0\uD070\uACFC \uB300\uD654 \uB0B4\uC6A9\uC774 \uC554\uD638\uD654 \uC5C6\uC774 \uC804\uC1A1\uB429\uB2C8\uB2E4 \u2014 https:// \uB97C \uAD8C\uC7A5\uD569\uB2C8\uB2E4.";
+  }
+  function originOf(url) {
+    try {
+      return new URL(normalizeBackendUrl(url)).origin;
+    } catch {
+      return "";
+    }
+  }
   function webPrivateHint(message, url) {
     if (!/사설망 직접 호출 불가/.test(message)) return "";
     const { kind } = addressKind(url);
@@ -159,9 +177,17 @@
     return new BackendError(res.status, msg29, body);
   }
   function clientLog(level, event, detail) {
+    if (!transport.tokenAttached) {
+      heldLogs.push({ level, event, detail });
+      if (heldLogs.length > 20) heldLogs.shift();
+      return Promise.resolve();
+    }
     return transport.post("/clientlog", { level, event, detail }).then(() => void 0).catch(() => void 0);
   }
-  var BackendError, SIGNATURE, DEFAULT_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, Transport, PLAIN_FETCH, GATE_EXEMPT, TOKEN_HOWTO, transport;
+  function flushClientLogs() {
+    for (const l of heldLogs.splice(0)) void clientLog(l.level, l.event, l.detail);
+  }
+  var BackendError, SIGNATURE, DEFAULT_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, Transport, RELAY_RISK, CONSENT_KEY, PLAIN_FETCH, GATE_EXEMPT, TOKEN_HOWTO, transport, heldLogs;
   var init_transport = __esm({
     "src/transport.ts"() {
       "use strict";
@@ -189,6 +215,7 @@
             this.route = "unknown";
             this.lastHealth = null;
             this.privateRefused = false;
+            this.consentMissing = false;
           }
           const token2 = (cfg.token || "").trim();
           if (url !== this.cfg.url || token2 !== this.cfg.token) this.unauthorized = false;
@@ -218,6 +245,34 @@
           return this.privateRefused;
         }
         privateRefused = false;
+        /**
+         * Web RisuAI + a public domain: a correct /health does not prove the route
+         * is direct (the hub relay reaches public hosts), so the token waits for the
+         * user's say-so, remembered per origin.
+         */
+        get relayConsentNeeded() {
+          return this.consentMissing;
+        }
+        consentMissing = false;
+        consented = /* @__PURE__ */ new Set();
+        async allowRelayOrigin() {
+          const origin = originOf(this.cfg.url);
+          if (!origin) return;
+          await this.loadConsent();
+          this.consented.add(origin);
+          this.consentMissing = false;
+          try {
+            await Risuai.pluginStorage.setItem(CONSENT_KEY, [...this.consented]);
+          } catch {
+          }
+        }
+        async loadConsent() {
+          try {
+            const v = await Risuai.pluginStorage.getItem(CONSENT_KEY);
+            if (Array.isArray(v)) for (const o of v) this.consented.add(String(o));
+          } catch {
+          }
+        }
         async detectPlatform() {
           try {
             const info2 = await Risuai.getRuntimeInfo();
@@ -237,11 +292,15 @@
           if (!this.cfg.url) throw new BackendError(0, "\uBC31\uC5D4\uB4DC URL\uC774 \uC124\uC815\uB418\uC5B4 \uC788\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4");
           if (this.platform === "unknown") await this.detectPlatform();
           this.privateRefused = false;
+          this.consentMissing = false;
           let res;
           try {
             res = await this.probe();
           } catch (e) {
-            if (e instanceof BackendError) throw e;
+            if (e instanceof BackendError) {
+              this.tokenSafe = false;
+              throw e;
+            }
             this.route = "blocked";
             this.tokenSafe = false;
             const why = e instanceof Error ? e.message : String(e);
@@ -277,16 +336,27 @@
               body
             );
           }
+          if (this.platform === "web" && this.cfg.token && isPublicDomain(this.cfg.url)) {
+            await this.loadConsent();
+            if (!this.consented.has(originOf(this.cfg.url))) {
+              this.route = "unknown";
+              this.tokenSafe = false;
+              this.consentMissing = true;
+              throw new BackendError(0, RELAY_RISK + " \u2699 \u2192 \uC5F0\uACB0\uC5D0\uC11C \uD655\uC778\uD558\uAE30 \uC804\uC5D0\uB294 \uD1A0\uD070\uC744 \uBCF4\uB0B4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.");
+            }
+          }
           if (body.ok === false && body.error) {
             this.route = "direct";
             this.tokenSafe = true;
+            flushClientLogs();
             throw new BackendError(503, String(body.error), body);
           }
           this.route = "direct";
           this.tokenSafe = true;
           this.lastHealth = body;
           this.probeInfo = "";
-          this.gate = versionGate("0.16.1", String(body.version || ""));
+          this.gate = versionGate("0.16.2", String(body.version || ""));
+          flushClientLogs();
           return body;
         }
         /** Why ordinary calls are refused right now (version mismatch), or ''. */
@@ -457,8 +527,8 @@
           const headers = {};
           const wantToken = opts.withToken !== false;
           if (wantToken && this.cfg.token) {
-            if (!this.tokenSafe && this.platform === "web") {
-              throw new BackendError(0, "\uC9C1\uC811 \uC5F0\uACB0\uC774 \uD655\uC778\uB418\uC9C0 \uC54A\uC544 \uD1A0\uD070\uC744 \uBCF4\uB0B4\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. " + (this.privateRefused ? `RisuAI \uAC00 \uC774 \uC8FC\uC18C\uB85C \uAC00\uB294 \uC694\uCCAD\uC744 \uAC70\uC808\uD588\uC2B5\uB2C8\uB2E4 \u2014 \uD50C\uB7EC\uADF8\uC778\uC744 \uCD5C\uC2E0\uC73C\uB85C \uB2E4\uC2DC \uB123\uACE0 ${PLAIN_FETCH} \uB97C \uCF1C \uC8FC\uC138\uC694` : "\uC5F0\uACB0 \uC9C4\uB2E8\uC744 \uBA3C\uC800 \uC2E4\uD589\uD574 \uC8FC\uC138\uC694"));
+            if (!this.tokenSafe) {
+              throw new BackendError(0, "\uC9C1\uC811 \uC5F0\uACB0\uC774 \uD655\uC778\uB418\uC9C0 \uC54A\uC544 \uD1A0\uD070\uC744 \uBCF4\uB0B4\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. " + (this.consentMissing ? RELAY_RISK + " \u2699 \u2192 \uC5F0\uACB0\uC5D0\uC11C \uD655\uC778\uD574 \uC8FC\uC138\uC694" : this.privateRefused ? `RisuAI \uAC00 \uC774 \uC8FC\uC18C\uB85C \uAC00\uB294 \uC694\uCCAD\uC744 \uAC70\uC808\uD588\uC2B5\uB2C8\uB2E4 \u2014 \uD50C\uB7EC\uADF8\uC778\uC744 \uCD5C\uC2E0\uC73C\uB85C \uB2E4\uC2DC \uB123\uACE0 ${PLAIN_FETCH} \uB97C \uCF1C \uC8FC\uC138\uC694` : "\uC5F0\uACB0 \uC9C4\uB2E8\uC744 \uBA3C\uC800 \uC2E4\uD589\uD574 \uC8FC\uC138\uC694"));
             }
             headers["Authorization"] = "Bearer " + this.cfg.token;
           }
@@ -508,10 +578,13 @@
           return token2;
         }
       };
+      RELAY_RISK = '\uC6F9 RisuAI \uC5D0\uC11C \uACF5\uAC1C \uB3C4\uBA54\uC778\uC740 \uC694\uCCAD\uACFC \uD1A0\uD070\uC774 RisuAI \uB9B4\uB808\uC774(sv.risuai.xyz/proxy2)\uB97C \uAC70\uCE60 \uC218 \uC788\uC2B5\uB2C8\uB2E4 ("\uC9C1\uC811 \uC694\uCCAD \uBCF4\uB0B4\uAE30"\uAC00 \uAEBC\uC838 \uC788\uB294 \uACBD\uC6B0).';
+      CONSENT_KEY = "relayConsent";
       PLAIN_FETCH = 'RisuAI \uC124\uC815 \u2192 \uACE0\uAE09 \uC124\uC815 \u2192 \uBE44\uAD8C\uC7A5 \uC124\uC815 \uBCF4\uC774\uAE30 \u2192 "\uC9C1\uC811 \uC694\uCCAD \uBCF4\uB0B4\uAE30"(Use Plain Fetch)';
       GATE_EXEMPT = /* @__PURE__ */ new Set(["/health", "/auth/claim", "/update/check", "/update/apply", "/plugin", "/logs", "/diag", "/config"]);
       TOKEN_HOWTO = "Windows: powershell -File pyserver\\manage.ps1 -Action token \xB7 Linux: cat data/token.txt \xB7 Docker: docker compose exec risu-hina cat /data/token.txt";
       transport = new Transport();
+      heldLogs = [];
     }
   });
 
@@ -6627,13 +6700,26 @@ name: ${nm}
   function bearer(token2) {
     return { Authorization: `Bearer ${token2}` };
   }
-  function text(id, url, token2, os) {
+  function safeUrl(raw) {
+    const url = raw.trim();
+    try {
+      if (!/^https?:$/.test(new URL(url).protocol) || /[\s<>]/.test(url)) return "<URL>";
+    } catch {
+      return "<URL>";
+    }
+    return url.replace(/["'`$\\!]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"));
+  }
+  function shellUrl(url) {
+    return /^[\w.:\/~%-]+$/.test(url) ? url : `"${url}"`;
+  }
+  function text(id, rawUrl, token2, os) {
+    const url = safeUrl(rawUrl);
     switch (id) {
       case "claude-code":
-        return `claude mcp add -s user --transport http risu-hina ${url} --header "Authorization: Bearer ${token2}"`;
+        return `claude mcp add -s user --transport http risu-hina ${shellUrl(url)} --header "Authorization: Bearer ${token2}"`;
       case "codex":
         return (os === "windows" ? `setx ${CODEX_ENV} "${token2}"` : `export ${CODEX_ENV}="${token2}"`) + `
-codex mcp add risu-hina --url ${url} --bearer-token-env-var ${CODEX_ENV}`;
+codex mcp add risu-hina --url ${shellUrl(url)} --bearer-token-env-var ${CODEX_ENV}`;
       case "cursor":
         return json({ mcpServers: { "risu-hina": { url, headers: bearer(token2) } } });
       case "vscode":
@@ -7583,7 +7669,7 @@ ${a.job.output || ""}`.trim() : "";
     const hUrl = el("input", { placeholder: "https://generativelanguage.googleapis.com/v1beta/openai \uB610\uB294 http://127.0.0.1:11434/v1" });
     const hModel = el("input", { placeholder: "gemini-2.5-flash" });
     const hKeySel = el("select");
-    const hKey = el("input", { type: "password", placeholder: "API \uD0A4 (\uB85C\uCEEC Ollama \uB294 \uBE44\uC6CC \uB460)" });
+    const hKey = el("input", { type: "password", autocomplete: "new-password", placeholder: "API \uD0A4 (\uB85C\uCEEC Ollama \uB294 \uBE44\uC6CC \uB460)" });
     const hKeyRow = el("label", { class: "field" }, [el("span", { text: "API \uD0A4 \uC9C1\uC811 \uC785\uB825" }), hKey]);
     const hInstr = el("textarea", { rows: "4" });
     const hReset = el("button", { class: "ghost tiny", text: "\uAE30\uBCF8 \uC9C0\uCE68\uC73C\uB85C" });
@@ -7751,7 +7837,7 @@ ${a.job.output || ""}`.trim() : "";
     const nativePane = el("div", { class: "wsmode" }, [nativeInfo]);
     const gModel = el("input", { placeholder: "gemini-3.7-flash" });
     const gKeySel = el("select");
-    const gKey = el("input", { type: "password", placeholder: "Google AI Studio API \uD0A4" });
+    const gKey = el("input", { type: "password", autocomplete: "new-password", placeholder: "Google AI Studio API \uD0A4" });
     const gKeyRow = el("label", { class: "field" }, [el("span", { text: "API \uD0A4 \uC9C1\uC811 \uC785\uB825" }), gKey]);
     const gInstr = el("textarea", { rows: "4" });
     const gReset = el("button", { class: "ghost tiny", text: "\uAE30\uBCF8 \uC9C0\uCE68\uC73C\uB85C" });
@@ -7771,7 +7857,7 @@ ${a.job.output || ""}`.trim() : "";
       el("div", { class: "row" }, [gReset])
     ]);
     const pSel = el("select");
-    const pKey = el("input", { type: "password", placeholder: "API \uD0A4" });
+    const pKey = el("input", { type: "password", autocomplete: "new-password", placeholder: "API \uD0A4" });
     const pUrl = el("input", { placeholder: "https://searx.example.com" });
     const pMax = el("input", { type: "number", min: "1", max: "8", value: "5" });
     const pKeyRow = el("label", { class: "field" }, [el("span", { text: "API \uD0A4" }), pKey]);
@@ -7962,7 +8048,7 @@ ${a.job.output || ""}`.trim() : "";
     const baseUrl = el("input", { placeholder: kind === "search" ? "https://generativelanguage.googleapis.com/v1beta/openai" : "https://ai-gateway.vercel.sh/v1" });
     const model = el("input", { placeholder: kind === "search" ? "gemini-2.5-flash" : "google/gemini-3.7-flash" });
     const keySel = el("select");
-    const apiKey = el("input", { type: "password", placeholder: "(\uBCC0\uACBD\uD560 \uB54C\uB9CC \uC785\uB825)" });
+    const apiKey = el("input", { type: "password", autocomplete: "new-password", placeholder: "(\uBCC0\uACBD\uD560 \uB54C\uB9CC \uC785\uB825)" });
     const keyNote = el("span", { class: "hint" });
     const ownKeyRow = el("label", { class: "field" }, [el("span", { text: "API Key (\uC9C1\uC811 \uC785\uB825)" }), apiKey, keyNote]);
     const maxTokens = el("input", { placeholder: kind === "search" ? "16000" : "32000" });
@@ -12200,8 +12286,8 @@ ${a.job.output || ""}`.trim() : "";
     const copy = el("button", { class: "primary", text: "\uBCF5\uC0AC" });
     copy.disabled = true;
     let built2 = "";
-    const full2 = () => (what.value.trim() ? `\uC0C1\uD669: ${what.value.trim()}
-` : "") + built2;
+    const full2 = () => redactSecrets((what.value.trim() ? `\uC0C1\uD669: ${what.value.trim()}
+` : "") + built2);
     const refresh3 = () => {
       out.value = full2();
     };
@@ -12246,7 +12332,7 @@ ${a.job.output || ""}`.trim() : "";
       diag = null;
     }
     const backend = diag ? `v${String(diag["version"] ?? "?")}` : `\uC5F0\uACB0 \uC548 \uB428 (${state.connectError || "\uC751\uB2F5 \uC5C6\uC74C"})`;
-    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.16.1"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
+    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.16.2"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
     const health = state.health ?? {};
     lines.push("\uD658\uACBD: " + [
       `RisuAI ${transport.hostPlatform || "?"}`,
@@ -12316,8 +12402,12 @@ ${a.job.output || ""}`.trim() : "";
     const last = rows[rows.length - 1];
     return [cut(rows[0], 240), "  \u2026 " + cut(last.trim(), 600)];
   }
+  function redactSecrets(text3) {
+    const own = transport.config.token;
+    return (own && own.length >= 6 ? text3.split(own).join("<token>") : text3).replace(/\bBearer\s+[A-Za-z0-9._~+\/=-]{8,}/gi, "Bearer <redacted>").replace(/\bhmcp_[\w-]+/g, "hmcp_<redacted>").replace(/\bsk-[\w-]{8,}/g, "sk-<redacted>").replace(/\bAIza[\w-]{20,}/g, "AIza<redacted>").replace(/([?&](?:key|api_key|apikey|token|access_token)=)[^&\s"'<>]+/gi, "$1<redacted>");
+  }
   function mask(text3) {
-    return text3.replace(/\b[A-Za-z]:[\\/](?:[^\\/\r\n"'<>|:*?]+[\\/])*[^\\/\s"'<>|:*?]*/g, (m) => "<path>" + tail(m)).replace(/(\/(?:home|Users)\/)[^/\s"']+/g, "$1<user>").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>");
+    return redactSecrets(text3).replace(/\b[A-Za-z]:[\\/](?:[^\\/\r\n"'<>|:*?]+[\\/])*[^\\/\s"'<>|:*?]*/g, (m) => "<path>" + tail(m)).replace(/(\/(?:home|Users)\/)[^/\s"']+/g, "$1<user>").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>");
   }
   function tail(path) {
     const parts = path.split(/[\\/]+/).filter(Boolean);
@@ -12370,10 +12460,10 @@ ${a.job.output || ""}`.trim() : "";
           return;
         }
         if (!r.newer) {
-          const mismatch = r.current !== "0.16.1";
+          const mismatch = r.current !== "0.16.2";
           const ahead = r.ahead ?? (!!r.latest && r.latest !== r.current);
           say(
-            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.16.1"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
+            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.16.2"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
             mismatch || ahead ? "" : "ok"
           );
           return;
@@ -12437,7 +12527,8 @@ ${a.job.output || ""}`.trim() : "";
       clear(out);
       out.appendChild(el("div", { class: "notice " + kind, text: text3 }));
     };
-    const show = (title, text3) => {
+    const show = (title, raw) => {
+      const text3 = redactSecrets(raw);
       clear(out);
       const copy = el("button", { class: "ghost tiny", text: "\uBCF5\uC0AC" });
       copy.addEventListener("click", () => {
@@ -12466,7 +12557,7 @@ ${a.job.output || ""}`.trim() : "";
         const server = await state.diagnostics();
         const report = {
           plugin: {
-            version: "0.16.1",
+            version: "0.16.2",
             platform: transport.hostPlatform,
             route: transport.routeKind,
             tokenAttached: transport.tokenAttached,
@@ -13689,12 +13780,59 @@ ${t.title || "\u2014"}
     const out = el("div", { class: "hint" });
     const httpsWarn = el("div", { class: "hint schemewarn" });
     const checkScheme = () => {
-      httpsWarn.textContent = localHttpsHint(url.value);
+      httpsWarn.textContent = localHttpsHint(url.value) || plainHttpHint(url.value);
     };
     url.addEventListener("input", checkScheme);
     checkScheme();
+    let tokenTyped = false;
+    const otherOrigin = () => originOf(url.value) !== originOf(transport.config.url);
+    const dropForeignToken = () => {
+      if (otherOrigin() && !tokenTyped) token2.value = "";
+    };
+    token2.addEventListener("input", () => {
+      tokenTyped = true;
+    });
+    url.addEventListener("change", () => {
+      tokenTyped = false;
+      dropForeignToken();
+    });
+    let plainOk = "";
     const save = el("button", { class: "primary", text: "\uC800\uC7A5\uD558\uACE0 \uC5F0\uACB0" });
+    url.addEventListener("input", () => {
+      plainOk = "";
+      save.textContent = "\uC800\uC7A5\uD558\uACE0 \uC5F0\uACB0";
+    });
+    const allow = el("button", { class: "ghost tiny", text: "\uC704\uD5D8\uC744 \uC774\uD574\uD588\uACE0, \uC774 \uC8FC\uC18C\uB85C \uD1A0\uD070 \uBCF4\uB0B4\uAE30" });
+    const consentBox = el("div", { class: "notice" }, [
+      el("div", { text: RELAY_RISK + ' "\uC9C1\uC811 \uC694\uCCAD \uBCF4\uB0B4\uAE30"\uB97C \uCF30\uB294\uC9C0 \uD655\uC778\uD55C \uB4A4 \uB20C\uB7EC \uC8FC\uC138\uC694.' }),
+      el("div", { class: "row" }, [allow])
+    ]);
+    const syncConsent = () => {
+      consentBox.style.display = transport.relayConsentNeeded ? "" : "none";
+    };
+    state.onChange(syncConsent);
+    syncConsent();
+    allow.addEventListener("click", async () => {
+      allow.disabled = true;
+      try {
+        await transport.allowRelayOrigin();
+        const ok = await state.connect();
+        out.textContent = ok ? `\uC5F0\uACB0\uB418\uC5C8\uC2B5\uB2C8\uB2E4 \xB7 \uBC31\uC5D4\uB4DC v${state.health?.version}` : "\uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + state.connectError;
+        if (ok) refreshSettingsCards();
+      } finally {
+        allow.disabled = false;
+      }
+    });
     save.addEventListener("click", async () => {
+      dropForeignToken();
+      const plain = plainHttpHint(url.value);
+      if (plain && plainOk !== url.value) {
+        plainOk = url.value;
+        save.textContent = "\uD3C9\uBB38 http \uB85C \uC800\uC7A5 (\uD55C \uBC88 \uB354 \uB204\uB974\uAE30)";
+        out.textContent = plain;
+        return;
+      }
+      save.textContent = "\uC800\uC7A5\uD558\uACE0 \uC5F0\uACB0";
       save.disabled = true;
       out.textContent = "\uC5F0\uACB0\uD558\uB294 \uC911\uC785\uB2C8\uB2E4\u2026";
       try {
@@ -13724,7 +13862,7 @@ ${t.title || "\u2014"}
     });
     const syncTokenControls = () => {
       const live = transport.config.token;
-      if (live && !token2.value && document.activeElement !== token2) token2.value = live;
+      if (live && !token2.value && !otherOrigin() && document.activeElement !== token2) token2.value = live;
       const has = !!(token2.value.trim() || live);
       showToken.style.display = has ? "" : "none";
       copyToken.style.display = has && !!state.health ? "" : "none";
@@ -13746,6 +13884,7 @@ ${t.title || "\u2014"}
       ]),
       el("div", { class: "row" }, [save, showToken, copyToken]),
       out,
+      consentBox,
       el("div", { class: "hint", style: { marginTop: "8px" } }, [
         "127.0.0.1\uC740 PocketRisu \uC11C\uBC84 \uC785\uC7A5\uC758 \uB8E8\uD504\uBC31\uC785\uB2C8\uB2E4. \uC774 \uBE0C\uB77C\uC6B0\uC800\uAC00 \uB3C4\uB294 PC\uAC00 \uC544\uB2D9\uB2C8\uB2E4."
       ])
@@ -13814,7 +13953,7 @@ ${t.title || "\u2014"}
         if (h) {
           rows.push(["\uBC31\uC5D4\uB4DC \uBC84\uC804", h.version]);
           rows.push(["\uBC31\uC5D4\uB4DC\uAC00 \uBCF8 \uD074\uB77C\uC774\uC5B8\uD2B8", String(h.clientIp)]);
-          rows.push(["\uB8E8\uD504\uBC31\uC73C\uB85C \uC778\uC2DD", h.loopback ? "\uC608 (\uD1A0\uD070 \uBA74\uC81C)" : "\uC544\uB2C8\uC624 (\uD1A0\uD070 \uD544\uC218)"]);
+          rows.push(["\uB8E8\uD504\uBC31\uC73C\uB85C \uC778\uC2DD", h.loopback ? "\uC608 (\uD1A0\uD070\uC740 \uD544\uC694)" : "\uC544\uB2C8\uC624 (\uD1A0\uD070 \uD544\uC694)"]);
           rows.push(["\uC5D0\uC774\uC804\uD2B8 \uC124\uC815", h.agentReady ? "\uC644\uB8CC" : "\uBBF8\uC644\uB8CC"]);
         }
         out.appendChild(el(
@@ -13911,7 +14050,7 @@ ${t.title || "\u2014"}
   }
   function buildNaiCard() {
     const meters = el("div", { class: "row", style: { gap: "8px", marginBottom: "8px" } });
-    const input2 = el("input", { type: "password", placeholder: "NovelAI \uD37C\uC2DC\uC2A4\uD134\uD2B8 \uD1A0\uD070" });
+    const input2 = el("input", { type: "password", autocomplete: "new-password", placeholder: "NovelAI \uD37C\uC2DC\uC2A4\uD134\uD2B8 \uD1A0\uD070" });
     const out = el("div", { class: "outbox" });
     const save = el("button", { class: "primary tiny", text: "\uC800\uC7A5" });
     const test = el("button", { class: "ghost tiny", text: "\uC5F0\uACB0 \uD655\uC778" });
@@ -14042,7 +14181,7 @@ ${t.title || "\u2014"}
         syncProv();
       }).catch(() => {
       });
-      const apiKey = el("input", { type: "password", placeholder: existing?.apiKey?.set ? `\uC124\uC815\uB428 (${existing.apiKey.length}\uC790) \u2014 \uBC14\uAFC0 \uB54C\uB9CC \uC785\uB825` : "API \uD0A4" });
+      const apiKey = el("input", { type: "password", autocomplete: "new-password", placeholder: existing?.apiKey?.set ? `\uC124\uC815\uB428 (${existing.apiKey.length}\uC790) \u2014 \uBC14\uAFC0 \uB54C\uB9CC \uC785\uB825` : "API \uD0A4" });
       const keyLabel = el("span", { text: "API \uD0A4" });
       const keyRow = el("label", { class: "field" }, [keyLabel, apiKey]);
       let copilot = false;
@@ -14328,7 +14467,7 @@ ${t.title || "\u2014"}
       el("pre", {
         class: "mono",
         text: [
-          `\uD50C\uB7EC\uADF8\uC778   v${"0.16.1"}`,
+          `\uD50C\uB7EC\uADF8\uC778   v${"0.16.2"}`,
           `\uBC31\uC5D4\uB4DC     ${h ? "v" + h.version : "\uBBF8\uC5F0\uACB0"}`,
           `\uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 ${h?.workspaces ?? "?"}\uAC1C`
         ].join("\n")
@@ -30350,14 +30489,14 @@ ${negative.value.trim()}
       healthEl.title = transport.unauthorized ? "\uBC31\uC5D4\uB4DC\uAC00 \uD1A0\uD070\uC744 \uAC70\uBD80\uD588\uC2B5\uB2C8\uB2E4. \uD1A0\uD070\uC744 \uC785\uB825\uD558\uAC70\uB098 \uD50C\uB7EC\uADF8\uC778\uC744 \uC5C5\uB370\uC774\uD2B8\uD574 \uC8FC\uC138\uC694." : "\uC774 \uBC31\uC5D4\uB4DC\uB294 \uD1A0\uD070\uC774 \uD544\uC694\uD569\uB2C8\uB2E4 (127.0.0.1 \uD3EC\uD568). \u2699 \u2192 \uC5F0\uACB0 \u2192 \uD1A0\uD070\uC5D0 \uB123\uC5B4 \uC8FC\uC138\uC694.";
     } else if (transport.versionGate) {
       healthEl.className = "status bad";
-      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.16.1"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
+      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.16.2"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
       const go = el("button", { class: "primary tiny", text: transport.versionGate.includes("\uBC31\uC5D4\uB4DC\uB97C \uC5C5\uB370\uC774\uD2B8") ? "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8\uB85C" : "\uC548\uB0B4 \uBCF4\uAE30" });
       go.addEventListener("click", () => setTab("settings"));
       healthEl.appendChild(go);
       healthEl.title = transport.versionGate;
     } else {
       healthEl.appendChild(el("span", { class: "hint", text: `\uBC31\uC5D4\uB4DC v${h.version}` }));
-      const behind = backendBehind("0.16.1", h.version, h.installKind);
+      const behind = backendBehind("0.16.2", h.version, h.installKind);
       if (behind) {
         const b = el("button", { class: "ghost tiny behindchip", text: "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694", title: behind });
         b.addEventListener("click", () => {
@@ -30463,7 +30602,7 @@ ${negative.value.trim()}
     document.body.appendChild(el("div", { class: "wrap" }, [
       el("header", {}, [
         el("h1", { html: ICON.app + "<span>Risu Hina</span>" }),
-        el("span", { class: "dim", text: "v0.16.1" }),
+        el("span", { class: "dim", text: "v0.16.2" }),
         healthEl,
         el("span", { class: "spacer" }),
         // 승인 / 반영 for the whole bot, from every tab (§1-76).
@@ -30667,7 +30806,7 @@ ${negative.value.trim()}
     const tick2 = async () => {
       reconnectTimer = null;
       if (state.health) return;
-      if (transport.refusedPrivate) {
+      if (transport.refusedPrivate || transport.relayConsentNeeded) {
         refreshStatus();
         return;
       }
@@ -30827,6 +30966,6 @@ ${negative.value.trim()}
       });
     } catch {
     }
-    console.log(`[risu-hina] v${"0.16.1"} loaded`);
+    console.log(`[risu-hina] v${"0.16.2"} loaded`);
   })();
 })();

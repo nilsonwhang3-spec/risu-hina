@@ -43,7 +43,6 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-import os
 import secrets
 import socket
 import threading
@@ -109,18 +108,14 @@ def _ua() -> dict:
 # --- storage -----------------------------------------------------------------
 
 def _write(path: Any, d: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".json.part")
-    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
-    try:
-        os.chmod(tmp, 0o600)
-    except OSError:
-        pass
-    tmp.replace(path)
+    config.write_secret_file(path, json.dumps(d, ensure_ascii=False, indent=2))
 
 
 def _read(path: Any) -> dict:
     try:
+        if path.exists():
+            config.restrict_path(path.parent, is_dir=True)
+            config.restrict_path(path)
         d = json.loads(path.read_text(encoding="utf-8"))
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError):

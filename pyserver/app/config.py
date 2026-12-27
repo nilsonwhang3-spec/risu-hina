@@ -20,18 +20,20 @@ default and the operator has to opt into anything else.
 from __future__ import annotations
 
 import json
+import getpass
 import ipaddress
 import math
 import os
 import secrets
 import sys
+import subprocess
 import threading
 import time
 from pathlib import Path
 from typing import Any
 
 APP_NAME = "risu-hina"
-VERSION = "0.16.1"
+VERSION = "0.16.2"
 
 def _ENV(name: str, default: Any = None) -> Any:
     value = os.environ.get(name)
@@ -118,6 +120,45 @@ CONFIG_PATH = DATA_DIR / "config.json"
 TOKEN_PATH = DATA_DIR / "token.txt"
 AUTH_MIGRATION_PATH = DATA_DIR / "auth_migration.json"
 AUTH_INITIALIZED_PATH = DATA_DIR / "auth_initialized.json"
+
+
+def restrict_path(path: Path, is_dir: bool = False) -> None:
+    """Restrict a private path; Windows ACL support is best effort."""
+    path = Path(path)
+    if os.name != "nt":
+        path.chmod(0o700 if is_dir else 0o600)
+        return
+    try:
+        rights = "(OI)(CI)F" if is_dir else "(F)"
+        subprocess.run(
+            ["icacls", str(path), "/inheritance:r", "/grant:r",
+             f"{getpass.getuser()}:{rights}", f"SYSTEM:{rights}",
+             f"Administrators:{rights}"],
+            check=True, capture_output=True, timeout=10,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        from . import log
+        log.warn("Could not restrict private path %s (%s)", path, type(exc).__name__)
+
+
+def write_secret_file(path: Path, text: str) -> None:
+    """Write privately in the destination directory, then atomically replace."""
+    path = Path(path)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    restrict_path(path.parent, is_dir=True)
+    temporary = path.with_name(f".{path.name}.{secrets.token_hex(16)}.tmp")
+    fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            restrict_path(temporary)
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
 
 HOST = _ENV("RISUHINA_HOST", "127.0.0.1")
 PORT = _env_int("RISUHINA_PORT", 6020)
@@ -315,9 +356,7 @@ def _deep_merge(base: dict, over: dict) -> dict:
 
 def _write_template() -> None:
     try:
-        CONFIG_PATH.write_text(
-            json.dumps(DEFAULTS, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        write_secret_file(CONFIG_PATH, json.dumps(DEFAULTS, ensure_ascii=False, indent=2))
     except OSError as e:
         print(f"[{APP_NAME}] could not write config template: {e}", file=sys.stderr)
 
@@ -327,13 +366,15 @@ def load(refresh: bool = False) -> dict:
     with _lock:
         if _cache is not None and not refresh:
             return _cache
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+        restrict_path(DATA_DIR, is_dir=True)
         WORKSPACE_DIR.mkdir(parents=True, exist_ok=True)
         if not CONFIG_PATH.exists():
             _write_template()
             _cache = dict(DEFAULTS)
             return _cache
         try:
+            restrict_path(CONFIG_PATH)
             raw = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
             if not isinstance(raw, dict):
                 raise ValueError("config.json is not an object")
@@ -444,10 +485,9 @@ def update(patch: dict) -> dict:
                 if _is_secret(k) and v == KEEP:
                     continue
                 target[k] = v
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        CONFIG_PATH.write_text(
-            json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+        restrict_path(DATA_DIR, is_dir=True)
+        write_secret_file(CONFIG_PATH, json.dumps(current, ensure_ascii=False, indent=2))
         global _cache
         _cache = _deep_merge(DEFAULTS, current)
     return redacted()
@@ -459,7 +499,8 @@ def ensure_token() -> str:
     with _lock:
         if TOKEN:
             return TOKEN
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+        restrict_path(DATA_DIR, is_dir=True)
         # Mark fresh installs too: their generated token must not qualify them
         # for the legacy migration on the next boot.
         if not AUTH_MIGRATION_PATH.exists() and not AUTH_INITIALIZED_PATH.exists():
@@ -468,11 +509,12 @@ def ensure_token() -> str:
                     json.dump({"openUntil": time.time() + 14 * 86400, "claimed": False}, f)
             else:
                 AUTH_INITIALIZED_PATH.write_text("{}", encoding="utf-8")
+        if TOKEN_PATH.exists():
+            restrict_path(TOKEN_PATH)
         env = (_ENV("RISUHINA_TOKEN") or "").strip()
         if env:
             TOKEN = env
             return TOKEN
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
         try:
             existing = TOKEN_PATH.read_text(encoding="utf-8").strip()
         except OSError:
@@ -482,7 +524,7 @@ def ensure_token() -> str:
             return TOKEN
         TOKEN = secrets.token_urlsafe(32)
         try:
-            TOKEN_PATH.write_text(TOKEN + "\n", encoding="utf-8")
+            write_secret_file(TOKEN_PATH, TOKEN + "\n")
         except OSError as e:
             print(f"[{APP_NAME}] could not persist token: {e}", file=sys.stderr)
         return TOKEN

@@ -240,7 +240,9 @@ def stage_app(stage: Path, plugin: Path) -> None:
     for name in SERVER_FILES:
         shutil.copy2(SERVER / name, srv / name)
     shutil.copytree(SERVER / "app", srv / "app",
-                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.log"))
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.log",
+                                                  ".env*", "*.env", "*.db*", "token.txt",
+                                                  "mcp_token.txt", "codex-auth.json"))
     for name in ROOT_FILES:
         shutil.copy2(SERVER / name, stage / name)
     # The zip's README is the repository's own, so what a person reads on

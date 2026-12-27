@@ -20,7 +20,7 @@ import { renderMarkdown } from './markdown';
 import { transport } from '../transport';
 import * as host from '../host';
 import { memSnapshot } from './mem';
-import { openBugReport } from './bugreport';
+import { openBugReport, redactSecrets } from './bugreport';
 
 /**
  * Updating, in the order it actually happens.
@@ -139,7 +139,8 @@ export function buildDebugCard(): HTMLElement {
     out.appendChild(el('div', { class: 'notice ' + kind, text }));
   };
 
-  const show = (title: string, text: string) => {
+  const show = (title: string, raw: string) => {
+    const text = redactSecrets(raw);
     clear(out);
     const copy = el('button', { class: 'ghost tiny', text: '복사' });
     copy.addEventListener('click', () => {

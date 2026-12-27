@@ -341,7 +341,7 @@ function buildVisionCard(): HTMLElement {
   const hUrl = el('input', { placeholder: 'https://generativelanguage.googleapis.com/v1beta/openai 또는 http://127.0.0.1:11434/v1' }) as HTMLInputElement;
   const hModel = el('input', { placeholder: 'gemini-2.5-flash' }) as HTMLInputElement;
   const hKeySel = el('select') as HTMLSelectElement;
-  const hKey = el('input', { type: 'password', placeholder: 'API 키 (로컬 Ollama 는 비워 둠)' }) as HTMLInputElement;
+  const hKey = el('input', { type: 'password', autocomplete: 'new-password',placeholder: 'API 키 (로컬 Ollama 는 비워 둠)' }) as HTMLInputElement;
   const hKeyRow = el('label', { class: 'field' }, [el('span', { text: 'API 키 직접 입력' }), hKey]);
   const hInstr = el('textarea', { rows: '4' }) as HTMLTextAreaElement;
   const hReset = el('button', { class: 'ghost tiny', text: '기본 지침으로' });
@@ -531,7 +531,7 @@ function buildWebsearchCard(): HTMLElement {
   // --- 2. gemini ---
   const gModel = el('input', { placeholder: 'gemini-3.7-flash' }) as HTMLInputElement;
   const gKeySel = el('select') as HTMLSelectElement;
-  const gKey = el('input', { type: 'password', placeholder: 'Google AI Studio API 키' }) as HTMLInputElement;
+  const gKey = el('input', { type: 'password', autocomplete: 'new-password',placeholder: 'Google AI Studio API 키' }) as HTMLInputElement;
   const gKeyRow = el('label', { class: 'field' }, [el('span', { text: 'API 키 직접 입력' }), gKey]);
   const gInstr = el('textarea', { rows: '4' }) as HTMLTextAreaElement;
   const gReset = el('button', { class: 'ghost tiny', text: '기본 지침으로' });
@@ -549,7 +549,7 @@ function buildWebsearchCard(): HTMLElement {
 
   // --- 3. provider ---
   const pSel = el('select') as HTMLSelectElement;
-  const pKey = el('input', { type: 'password', placeholder: 'API 키' }) as HTMLInputElement;
+  const pKey = el('input', { type: 'password', autocomplete: 'new-password',placeholder: 'API 키' }) as HTMLInputElement;
   const pUrl = el('input', { placeholder: 'https://searx.example.com' }) as HTMLInputElement;
   const pMax = el('input', { type: 'number', min: '1', max: '8', value: '5' }) as HTMLInputElement;
   const pKeyRow = el('label', { class: 'field' }, [el('span', { text: 'API 키' }), pKey]);
@@ -772,7 +772,7 @@ function openEditor(
   const baseUrl = el('input', { placeholder: kind === 'search' ? 'https://generativelanguage.googleapis.com/v1beta/openai' : 'https://ai-gateway.vercel.sh/v1' });
   const model = el('input', { placeholder: kind === 'search' ? 'gemini-2.5-flash' : 'google/gemini-3.7-flash' });
   const keySel = el('select') as HTMLSelectElement;
-  const apiKey = el('input', { type: 'password', placeholder: '(변경할 때만 입력)' });
+  const apiKey = el('input', { type: 'password', autocomplete: 'new-password',placeholder: '(변경할 때만 입력)' });
   const keyNote = el('span', { class: 'hint' });
   const ownKeyRow = el('label', { class: 'field' }, [el('span', { text: 'API Key (직접 입력)' }), apiKey, keyNote]);
   const maxTokens = el('input', { placeholder: kind === 'search' ? '16000' : '32000' });

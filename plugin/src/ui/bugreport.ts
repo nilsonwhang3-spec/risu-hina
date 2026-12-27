@@ -89,7 +89,7 @@ export function openBugReport(trigger = ''): void {
   copy.disabled = true;
 
   let built = '';
-  const full = () => (what.value.trim() ? `상황: ${what.value.trim()}\n` : '') + built;
+  const full = () => redactSecrets((what.value.trim() ? `상황: ${what.value.trim()}\n` : '') + built);
   const refresh = () => { out.value = full(); };
   what.addEventListener('input', refresh);
   copy.addEventListener('click', () => {
@@ -220,9 +220,20 @@ export function logEntry(entry: string): string[] {
   return [cut(rows[0], 240), '  … ' + cut(last.trim(), 600)];
 }
 
+/** Credentials out of anything that gets copied or saved (and the token in use). */
+export function redactSecrets(text: string): string {
+  const own = transport.config.token;
+  return (own && own.length >= 6 ? text.split(own).join('<token>') : text)
+    .replace(/\bBearer\s+[A-Za-z0-9._~+\/=-]{8,}/gi, 'Bearer <redacted>')
+    .replace(/\bhmcp_[\w-]+/g, 'hmcp_<redacted>')
+    .replace(/\bsk-[\w-]{8,}/g, 'sk-<redacted>')
+    .replace(/\bAIza[\w-]{20,}/g, 'AIza<redacted>')
+    .replace(/([?&](?:key|api_key|apikey|token|access_token)=)[^&\s"'<>]+/gi, '$1<redacted>');
+}
+
 /** Home-folder names and absolute paths out: a community comment is public. */
 export function mask(text: string): string {
-  return text
+  return redactSecrets(text)
     // A Windows path whose folders may hold spaces ("Risu Hina\pyserver"):
     // every segment but the last ends in a separator; the last has no space.
     .replace(/\b[A-Za-z]:[\\/](?:[^\\/\r\n"'<>|:*?]+[\\/])*[^\\/\s"'<>|:*?]*/g, (m) => '<path>' + tail(m))

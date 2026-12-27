@@ -1,4 +1,10 @@
-# 06. Implementation status — as of 2026-12-27 (v0.16.1, Risu Hina)
+# 06. Implementation status — as of 2026-12-27 (v0.16.2, Risu Hina)
+
+## 0.16.2 (2026-12-27): 보안 하드닝
+
+- **연결 보안:** 연결 확인 전 토큰 선전송을 차단하고, 웹 공개 도메인 릴레이의 위험 동의 게이트와 원격 평문 `http://` 연결 경고/차단을 추가했습니다(`mcp_stdio.py` 포함).
+- **시크릿 저장:** 시크릿 디렉터리·파일에 POSIX `0700`/`0600` 및 Windows 사용자/SYSTEM/관리자 전용 ACL을 적용하고, 원자적 교체 방식으로 저장합니다.
+- **시크릿 노출 방지:** `.gitignore`/`.dockerignore`/번들러에서 `.env` 및 시크릿을 차단하고, 프론트·백엔드 공통 시크릿 마스킹과 500 오류 ID를 적용했습니다. URL origin 변경 시 토큰을 초기화합니다.
 
 ## 0.16.1 (2026-12-27): Claude Desktop용 Python stdio MCP 브리지 및 연결 설정 개선
 

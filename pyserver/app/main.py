@@ -546,8 +546,7 @@ def h_diag(arg: dict) -> dict:
         "agentReady": agent_ready(),
         "agent": {
             "model": agent_cfg.get("model") or "",
-            "baseUrlHost": (agent_cfg.get("baseUrl") or "").split("/")[2]
-            if "//" in (agent_cfg.get("baseUrl") or "") else "",
+            "baseUrlHost": urllib.parse.urlparse(agent_cfg.get("baseUrl") or "").hostname or "",
             "hasKey": bool(agent_cfg.get("apiKey")),
             "maxTokens": agent_cfg.get("maxTokens"),
             "reasoning": agent_cfg.get("reasoning") or "",
@@ -3801,9 +3800,12 @@ async def dispatch(path: str, request: Request) -> Response:
     except Exception as e:  # noqa: BLE001 - the dispatcher is the last line
         # A 500 is a bug in us; the traceback is the only thing that makes it
         # diagnosable after the fact, and it goes to the log, never to the client.
-        log.exception(f"unhandled in {key} arg={log.shape(arg)}")
-        _log(request.method, pathname, 500, started, f"{type(e).__name__}: {e}")
-        return _json(500, {"error": f"{type(e).__name__}: {e}"}, origin)
+        error_id = uuid.uuid4().hex
+        summary = log.redact_secrets(f"{type(e).__name__}: {e}")
+        summary = " ".join(summary.split())[:200]
+        log.exception(f"unhandled errorId={error_id} in {key} arg={log.shape(arg)}")
+        _log(request.method, pathname, 500, started, f"errorId={error_id} {summary}")
+        return _json(500, {"error": summary, "errorId": error_id}, origin)
 
     payload = out if out is not None else {"ok": True}
     res = _json(200, payload, origin)

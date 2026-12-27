@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
+from pathlib import Path
 import sqlite3
 import threading
 import time
@@ -53,7 +55,12 @@ def connect() -> sqlite3.Connection:
     with LOCK:
         if _conn is not None:
             return _conn
-        config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+        config.DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+        config.restrict_path(config.DATA_DIR, is_dir=True)
+        # Precreate the database privately; SQLite derives sidecar modes from it.
+        fd = os.open(config.DB_PATH, os.O_CREAT | os.O_WRONLY, 0o600)
+        os.close(fd)
+        _restrict_database_paths()
         _wal_report()
         conn = sqlite3.connect(str(config.DB_PATH), check_same_thread=False)
         conn.row_factory = sqlite3.Row
@@ -61,6 +68,7 @@ def connect() -> sqlite3.Connection:
         conn.execute("PRAGMA busy_timeout = 5000")
         conn.execute("PRAGMA foreign_keys = ON")
         stored = _stored_schema(conn)
+        _restrict_database_paths()
         if stored > SCHEMA_VERSION:
             conn.close()
             global REFUSED
@@ -79,7 +87,15 @@ def connect() -> sqlite3.Connection:
             conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         except sqlite3.Error as e:
             print(f"[{config.APP_NAME}] wal checkpoint at boot failed: {e}", flush=True)
+        _restrict_database_paths()
         return conn
+
+
+def _restrict_database_paths() -> None:
+    for suffix in ("", "-wal", "-shm"):
+        path = Path(str(config.DB_PATH) + suffix)
+        if path.exists():
+            config.restrict_path(path)
 
 
 def close() -> None:

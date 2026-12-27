@@ -88,6 +88,7 @@ export class Transport {
       this.route = 'unknown';
       this.lastHealth = null;
       this.privateRefused = false;
+      this.consentMissing = false;
     }
     const token = (cfg.token || '').trim();
     if (url !== this.cfg.url || token !== this.cfg.token) this.unauthorized = false;
@@ -106,6 +107,31 @@ export class Transport {
    */
   get refusedPrivate(): boolean { return this.privateRefused; }
   private privateRefused = false;
+
+  /**
+   * Web RisuAI + a public domain: a correct /health does not prove the route
+   * is direct (the hub relay reaches public hosts), so the token waits for the
+   * user's say-so, remembered per origin.
+   */
+  get relayConsentNeeded(): boolean { return this.consentMissing; }
+  private consentMissing = false;
+  private consented = new Set<string>();
+
+  async allowRelayOrigin(): Promise<void> {
+    const origin = originOf(this.cfg.url);
+    if (!origin) return;
+    await this.loadConsent();
+    this.consented.add(origin);
+    this.consentMissing = false;
+    try { await Risuai.pluginStorage.setItem(CONSENT_KEY, [...this.consented]); } catch { /* this session only */ }
+  }
+
+  private async loadConsent(): Promise<void> {
+    try {
+      const v = await Risuai.pluginStorage.getItem(CONSENT_KEY);
+      if (Array.isArray(v)) for (const o of v) this.consented.add(String(o));
+    } catch { /* none remembered */ }
+  }
 
   async detectPlatform(): Promise<void> {
     try {
@@ -127,12 +153,13 @@ export class Transport {
     if (!this.cfg.url) throw new BackendError(0, '백엔드 URL이 설정되어 있지 않습니다');
     if (this.platform === 'unknown') await this.detectPlatform();
     this.privateRefused = false;
+    this.consentMissing = false;
 
     let res: Response;
     try {
       res = await this.probe();
     } catch (e) {
-      if (e instanceof BackendError) throw e;
+      if (e instanceof BackendError) { this.tokenSafe = false; throw e; }
       // The host's fetch threw before any response: the address is wrong, or
       // the tunnel / VPN in front of the backend is not up yet. Say that,
       // and say the panel keeps trying - the shell does (startReconnect).
@@ -186,11 +213,21 @@ export class Transport {
         body,
       );
     }
+    if (this.platform === 'web' && this.cfg.token && isPublicDomain(this.cfg.url)) {
+      await this.loadConsent();
+      if (!this.consented.has(originOf(this.cfg.url))) {
+        this.route = 'unknown';
+        this.tokenSafe = false;
+        this.consentMissing = true;
+        throw new BackendError(0, RELAY_RISK + ' ⚙ → 연결에서 확인하기 전에는 토큰을 보내지 않습니다.');
+      }
+    }
     // Ours, but refusing to work (a database written by a newer version):
     // its reason is the connection error the panel shows.
     if (body.ok === false && body.error) {
       this.route = 'direct';
       this.tokenSafe = true;
+      flushClientLogs();
       throw new BackendError(503, String(body.error), body);
     }
     this.route = 'direct';
@@ -201,6 +238,7 @@ export class Transport {
     // same API. Rather than fail somewhere deep with a 404 or a wrong shape,
     // refuse everything but the update paths and say which side to update.
     this.gate = versionGate(__PLUGIN_VERSION__, String(body.version || ''));
+    flushClientLogs();
     return body;
   }
 
@@ -393,9 +431,12 @@ export class Transport {
     const headers: Record<string, string> = {};
     const wantToken = opts.withToken !== false;
     if (wantToken && this.cfg.token) {
-      if (!this.tokenSafe && this.platform === 'web') {
-        // Refuse rather than risk relaying the token to a third party.
-        throw new BackendError(0, '직접 연결이 확인되지 않아 토큰을 보내지 않았습니다. ' + (this.privateRefused
+      if (!this.tokenSafe) {
+        // Refuse rather than risk handing the token to a third party - on any
+        // host: nothing has yet shown that this address is our backend.
+        throw new BackendError(0, '직접 연결이 확인되지 않아 토큰을 보내지 않았습니다. ' + (this.consentMissing
+          ? RELAY_RISK + ' ⚙ → 연결에서 확인해 주세요'
+          : this.privateRefused
           ? `RisuAI 가 이 주소로 가는 요청을 거절했습니다 — 플러그인을 최신으로 다시 넣고 ${PLAIN_FETCH} 를 켜 주세요`
           : '연결 진단을 먼저 실행해 주세요'));
       }
@@ -587,6 +628,33 @@ export function addressKind(url: string): { kind: AddressKind; scheme: string } 
 }
 
 /**
+ * A name the public internet can resolve. Single-label and LAN suffixes
+ * (host.docker.internal, mypc, nas.local) and tailnet names are not.
+ */
+export function isPublicDomain(url: string): boolean {
+  if (addressKind(url).kind !== 'domain') return false;
+  const host = new URL(url.trim()).hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
+  if (host.includes(':')) return true;
+  return host.includes('.') && !/\.(ts\.net|local|internal|lan|home\.arpa)$/.test(host);
+}
+
+/** Warning for a public domain over plain http, or ''. */
+export function plainHttpHint(url: string): string {
+  const full = normalizeBackendUrl(url);
+  if (addressKind(full).scheme !== 'http' || !isPublicDomain(full)) return '';
+  return '공개 도메인에 http:// 로 접속하면 토큰과 대화 내용이 암호화 없이 전송됩니다 — https:// 를 권장합니다.';
+}
+
+export function originOf(url: string): string {
+  try { return new URL(normalizeBackendUrl(url)).origin; } catch { return ''; }
+}
+
+export const RELAY_RISK = '웹 RisuAI 에서 공개 도메인은 요청과 토큰이 RisuAI 릴레이(sv.risuai.xyz/proxy2)를 거칠 수 있습니다'
+  + ' ("직접 요청 보내기"가 꺼져 있는 경우).';
+
+const CONSENT_KEY = 'relayConsent';
+
+/**
  * Web RisuAI will not fetch a private or loopback address at all: its
  * nativeFetch throws "웹에서는 사설망 직접 호출 불가. Tauri 또는 LAN Node
  * self-host 사용" before any request leaves. A field report (2026-10-20) sat
@@ -710,8 +778,21 @@ export function clientLog(
   event: string,
   detail?: unknown,
 ): Promise<void> {
+  // Nothing goes out before connect() has verified the address; the boot line
+  // and early errors wait here (bounded, oldest first out).
+  if (!transport.tokenAttached) {
+    heldLogs.push({ level, event, detail });
+    if (heldLogs.length > 20) heldLogs.shift();
+    return Promise.resolve();
+  }
   return transport
     .post('/clientlog', { level, event, detail })
     .then(() => undefined)
     .catch(() => undefined);
+}
+
+const heldLogs: { level: 'debug' | 'info' | 'warn' | 'error'; event: string; detail?: unknown }[] = [];
+
+function flushClientLogs(): void {
+  for (const l of heldLogs.splice(0)) void clientLog(l.level, l.event, l.detail);
 }

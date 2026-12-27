@@ -14,7 +14,7 @@ import { buildSkillsCard } from './skills';
 import { buildAgentNotesCard } from './agent-notes';
 import { agentPanel } from './agentpane';
 import { buildDebugCard, buildUpdateCard } from './debugpanel';
-import { localHttpsHint, transport, TOKEN_HOWTO } from '../transport';
+import { localHttpsHint, originOf, plainHttpHint, RELAY_RISK, transport, TOKEN_HOWTO } from '../transport';
 import { copyToClipboard } from '../host';
 import { buildMcpCard } from './mcp-ui';
 import { buildStorageCleanup } from './storage-cleanup';
@@ -173,12 +173,54 @@ function buildConnectionCard(): HTMLElement {
   const out = el('div', { class: 'hint' });
   // https:// on a loopback/private address never connects (plain-HTTP backend).
   const httpsWarn = el('div', { class: 'hint schemewarn' });
-  const checkScheme = (): void => { httpsWarn.textContent = localHttpsHint(url.value); };
+  const checkScheme = (): void => { httpsWarn.textContent = localHttpsHint(url.value) || plainHttpHint(url.value); };
   url.addEventListener('input', checkScheme);
   checkScheme();
 
+  // A token belongs to the server it came from: another origin in the URL
+  // empties the field, unless the user typed a token after that.
+  let tokenTyped = false;
+  const otherOrigin = (): boolean => originOf(url.value) !== originOf(transport.config.url);
+  const dropForeignToken = (): void => { if (otherOrigin() && !tokenTyped) token.value = ''; };
+  token.addEventListener('input', () => { tokenTyped = true; });
+  url.addEventListener('change', () => { tokenTyped = false; dropForeignToken(); });
+
+  // Plain http to a public domain is saved only on a second, explicit click.
+  let plainOk = '';
   const save = el('button', { class: 'primary', text: '저장하고 연결' });
+  url.addEventListener('input', () => { plainOk = ''; save.textContent = '저장하고 연결'; });
+
+  // Web RisuAI + public domain: the token waits for this button.
+  const allow = el('button', { class: 'ghost tiny', text: '위험을 이해했고, 이 주소로 토큰 보내기' }) as HTMLButtonElement;
+  const consentBox = el('div', { class: 'notice' }, [
+    el('div', { text: RELAY_RISK + ' "직접 요청 보내기"를 켰는지 확인한 뒤 눌러 주세요.' }),
+    el('div', { class: 'row' }, [allow]),
+  ]);
+  const syncConsent = (): void => { consentBox.style.display = transport.relayConsentNeeded ? '' : 'none'; };
+  state.onChange(syncConsent);
+  syncConsent();
+  allow.addEventListener('click', async () => {
+    allow.disabled = true;
+    try {
+      await transport.allowRelayOrigin();
+      const ok = await state.connect();
+      out.textContent = ok ? `연결되었습니다 · 백엔드 v${state.health?.version}` : '실패했습니다: ' + state.connectError;
+      if (ok) refreshSettingsCards();
+    } finally {
+      allow.disabled = false;
+    }
+  });
+
   save.addEventListener('click', async () => {
+    dropForeignToken();
+    const plain = plainHttpHint(url.value);
+    if (plain && plainOk !== url.value) {
+      plainOk = url.value;
+      save.textContent = '평문 http 로 저장 (한 번 더 누르기)';
+      out.textContent = plain;
+      return;
+    }
+    save.textContent = '저장하고 연결';
     save.disabled = true;
     out.textContent = '연결하는 중입니다…';
     try {
@@ -215,7 +257,7 @@ function buildConnectionCard(): HTMLElement {
   // A token the panel got by itself (the claim) shows up in the field.
   const syncTokenControls = (): void => {
     const live = transport.config.token;
-    if (live && !token.value && document.activeElement !== token) token.value = live;
+    if (live && !token.value && !otherOrigin() && document.activeElement !== token) token.value = live;
     const has = !!(token.value.trim() || live);
     showToken.style.display = has ? '' : 'none';
     copyToken.style.display = has && !!state.health ? '' : 'none';
@@ -236,6 +278,7 @@ function buildConnectionCard(): HTMLElement {
     ]),
     el('div', { class: 'row' }, [save, showToken, copyToken]),
     out,
+    consentBox,
     el('div', { class: 'hint', style: { marginTop: '8px' } }, [
       '127.0.0.1은 PocketRisu 서버 입장의 루프백입니다. 이 브라우저가 도는 PC가 아닙니다.',
     ]),
@@ -308,7 +351,7 @@ function buildDiagnosticCard(): HTMLElement {
       if (h) {
         rows.push(['백엔드 버전', h.version]);
         rows.push(['백엔드가 본 클라이언트', String(h.clientIp)]);
-        rows.push(['루프백으로 인식', h.loopback ? '예 (토큰 면제)' : '아니오 (토큰 필수)']);
+        rows.push(['루프백으로 인식', h.loopback ? '예 (토큰은 필요)' : '아니오 (토큰 필요)']);
         rows.push(['에이전트 설정', h.agentReady ? '완료' : '미완료']);
       }
       out.appendChild(el('div', { class: ok ? 'notice ok' : 'notice err' },
@@ -431,7 +474,7 @@ function msg(e: unknown): string {
 
 function buildNaiCard(): { root: HTMLElement; refresh: () => Promise<void> } {
   const meters = el('div', { class: 'row', style: { gap: '8px', marginBottom: '8px' } });
-  const input = el('input', { type: 'password', placeholder: 'NovelAI 퍼시스턴트 토큰' }) as HTMLInputElement;
+  const input = el('input', { type: 'password', autocomplete: 'new-password', placeholder: 'NovelAI 퍼시스턴트 토큰' }) as HTMLInputElement;
   const out = el('div', { class: 'outbox' });
   const save = el('button', { class: 'primary tiny', text: '저장' }) as HTMLButtonElement;
   const test = el('button', { class: 'ghost tiny', text: '연결 확인' }) as HTMLButtonElement;
@@ -576,7 +619,7 @@ function buildKeysCard(): HTMLElement {
       for (const p of list) providerList.appendChild(el('option', { value: p.id, text: p.name }));
       syncProv();
     }).catch(() => { /* the static list above stays */ });
-    const apiKey = el('input', { type: 'password', placeholder: existing?.apiKey?.set ? `설정됨 (${existing.apiKey.length}자) — 바꿀 때만 입력` : 'API 키' }) as HTMLInputElement;
+    const apiKey = el('input', { type: 'password', autocomplete: 'new-password', placeholder: existing?.apiKey?.set ? `설정됨 (${existing.apiKey.length}자) — 바꿀 때만 입력` : 'API 키' }) as HTMLInputElement;
     const keyLabel = el('span', { text: 'API 키' });
     const keyRow = el('label', { class: 'field' }, [keyLabel, apiKey]);
     // GitHub Copilot: no key to paste - GitHub's device login (an 8-letter

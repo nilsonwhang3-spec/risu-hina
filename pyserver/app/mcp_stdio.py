@@ -123,6 +123,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--token-env", default="RISUHINA_MCP_TOKEN")
     parser.add_argument("--token-file", default=os.environ.get("RISUHINA_MCP_TOKEN_FILE"))
     parser.add_argument("--timeout", type=positive_timeout, default=60.0)
+    parser.add_argument("--allow-insecure-http", action="store_true",
+                        default=os.environ.get("RISUHINA_MCP_ALLOW_INSECURE_HTTP") == "1")
     args = parser.parse_args(argv)
     try:
         token = (Path(args.token_file).read_text(encoding="utf-8-sig")
@@ -141,6 +143,10 @@ def main(argv: list[str] | None = None) -> int:
         log("MCP URL must be an HTTP(S) URL without embedded credentials")
         return 1
     # A local bridge should not inherit unrelated HTTP proxy settings.
+    if (url.scheme == "http" and url.host.lower() not in {"127.0.0.1", "localhost", "::1"}
+            and not args.allow_insecure_http):
+        log("Remote plain HTTP is disabled; use HTTPS or explicitly set --allow-insecure-http")
+        return 1
     with httpx.Client(timeout=args.timeout, trust_env=False) as client:
         bridge = Bridge(client, args.url, token)
         try:
