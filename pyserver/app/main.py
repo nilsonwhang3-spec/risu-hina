@@ -1937,15 +1937,24 @@ def h_skill_upload(arg: dict) -> dict:
     skill, a long .md as its reference, a short .md as its body - the shapes
     skills started out in, still accepted so nothing the user has stops
     working.
+
+    A .zip whose skill is already installed is a 409 naming it in `conflict`;
+    sent again with `overwrite` it updates that skill in place.
     """
     name = str(arg.get("filename") or "").strip()
     if not name:
         raise ApiError(400, "filename is required")
+    overwrite = bool(arg.get("overwrite"))
+    data = _upload_bytes(arg)
     try:
         if name.lower().endswith(".zip"):
-            return {"skill": skills.import_zip(name, _upload_bytes(arg))}
-        data = _upload_bytes(arg)
-        return {"skill": skills.import_file(name, data.decode("utf-8", errors="replace"))}
+            with skills._EDIT_LOCK:
+                before = {s["id"] for s in skills.list_all()}
+                sk = skills.import_zip(name, data, overwrite=overwrite)
+            return {"skill": sk, "updated": sk["id"] in before}
+        return {"skill": skills.import_file(name, data.decode("utf-8", errors="replace")), "updated": False}
+    except skills.SkillConflictError as e:
+        raise ApiError(409, str(e), conflict=e.conflict)
     except skills.SkillError as e:
         raise ApiError(400, str(e))
 

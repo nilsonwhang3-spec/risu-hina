@@ -96,4 +96,61 @@ assert.match(btn2.title, /이 서버 v0\.15\.62/);
 btn2.click(); await tick(); await tick();
 const opt = document.querySelector('.modalbox select option[value="server"]');
 assert.ok(opt.selected || opt.hasAttribute('selected'), 'the modal opens on the source that had updates');
-console.log('skills update UI: glow and count, defaults, edited-skill confirm, apply round trip, fallback and failure passed');void cardRefreshes;
+// 가져오기: several files in one go, asking before an installed skill is replaced.
+document.body.innerHTML = '';
+const uploads = [];
+let reads = 0;
+globalThis.__skillState.skills = async () => { reads++; return { skills: [], catalogChars: 0, catalogLimit: 6000 }; };
+globalThis.__skillState.uploadSkill = async (file, opts) => {
+  uploads.push([file.name, !!opts?.overwrite]);
+  if (file.name === 'bad.zip') throw new Error('zip 파일이 아닙니다');
+  const id = file.name.replace(/\.\w+$/, '');
+  if (id.startsWith('dup') && !opts?.overwrite) {
+    throw Object.assign(new Error('이미 있습니다'), { status: 409, body: { conflict: { id, name: 'Skill ' + id } } });
+  }
+  return { skill: { id, name: 'Skill ' + id }, updated: !!opts?.overwrite };
+};
+const card3 = buildSkillsCard(); document.body.appendChild(card3);
+const settle = async () => { for (let i = 0; i < 6; i++) await tick(); };
+await settle();
+const input = card3.querySelector('input[type="file"]');
+const importBtn = [...card3.querySelectorAll('button')].find(b => /가져오기/.test(b.textContent));
+assert.ok(input.multiple || input.hasAttribute('multiple'), 'several files can be picked');
+assert.match(importBtn.title, /여러 개/);
+const pick = async (...names) => {
+  uploads.length = 0; reads = 0;
+  Object.defineProperty(input, 'files', { configurable: true, value: names.map(name => ({ name })) });
+  input.dispatchEvent(new window.Event('change'));
+  await settle();
+};
+const answer = async (label) => {
+  [...document.querySelectorAll('.modalbox button')].find(b => b.textContent === label).click();
+  await settle();
+};
+const outcome = () => card3.querySelector('.outbox').textContent;
+
+await pick('new.zip');
+assert.match(outcome(), /“Skill new” 스킬을 만들었습니다 \(skills\/new\)/);
+await pick('dup.zip');
+assert.match(document.querySelector('.modalbox').textContent, /Skill dup/);
+assert.match(document.querySelector('.modalbox').textContent, /이전 버전\(첨부 파일 포함\)은 변경 기록에서 되돌릴 수 있습니다\./);
+await answer('덮어쓰기 (업데이트)');
+assert.equal(document.querySelector('.modalbox'), null);
+assert.deepEqual(uploads, [['dup.zip', false], ['dup.zip', true]]);
+assert.equal(outcome(), '“Skill dup” 스킬을 새 버전으로 업데이트했습니다 (skills/dup).');
+
+await pick('bad.zip', 'dup1.zip', 'dup2.zip', 'new.md');
+assert.equal(importBtn.disabled, true, 'no second import while one is waiting for an answer');
+assert.deepEqual(uploads, [['bad.zip', false], ['dup1.zip', false]], 'one at a time, past the failure');
+await answer('건너뛰기');
+await answer('덮어쓰기 (업데이트)');
+assert.deepEqual(uploads.slice(2), [['dup2.zip', false], ['dup2.zip', true], ['new.md', false]]);
+assert.match(outcome(), /추가 1 · 업데이트 1 · 건너뜀 1 · 실패 1 — bad\.zip: zip 파일이 아닙니다/);
+assert.equal(reads, 1, 'the list is re-read once, at the end');
+assert.equal(importBtn.disabled, false);
+
+await pick('dup.zip');
+document.querySelector('.modalbox .iconbtn').click(); await settle();
+assert.deepEqual(uploads, [['dup.zip', false]], 'closing the question does not overwrite');
+assert.match(outcome(), /건너뛰었습니다/);
+console.log('skills update UI: glow and count, defaults, edited-skill confirm, apply round trip, fallback and failure, multi-file import and overwrite confirm passed');void cardRefreshes;

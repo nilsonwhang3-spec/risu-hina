@@ -245,6 +245,18 @@ class SkillBundleTests(unittest.TestCase):
             self.release(manifest=manifest)
         self.assertEqual(before, {s["slug"]: s["revision"] for s in skills.list_all()})
 
+    def test_update_archives_the_files_it_replaces(self):
+        skills.seed_once()
+        cbs = skills.SEED_FILES["risuai-cbs.md"][0]
+        slug = skills.find(cbs)["slug"]
+        skills.put_file(slug, "references/risuai-cbs.md", b"my edited reference")
+        before = skills.get(slug)["revision"]
+        skillbundle.apply(self.release(), [cbs])
+        ref = skills.root() / slug / "references/risuai-cbs.md"
+        self.assertNotEqual(ref.read_bytes(), b"my edited reference")
+        skills.restore(slug, before)
+        self.assertEqual(ref.read_bytes(), b"my edited reference")
+
     def test_no_repo_configured(self):
         with patch.object(updater, "repo", return_value=""):
             with self.assertRaises(skillbundle.BundleError):

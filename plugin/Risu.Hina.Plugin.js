@@ -1,7 +1,7 @@
 //@name risu-hina
-//@display-name Risu Hina v0.16.2
+//@display-name Risu Hina v0.16.3
 //@api 3.0
-//@version 0.16.2
+//@version 0.16.3
 //@update-url https://raw.githubusercontent.com/nilsonwhang3-spec/risu-hina/master/plugin/Risu.Hina.Plugin.js
 //@author Risu Hina
 
@@ -355,7 +355,7 @@
           this.tokenSafe = true;
           this.lastHealth = body;
           this.probeInfo = "";
-          this.gate = versionGate("0.16.2", String(body.version || ""));
+          this.gate = versionGate("0.16.3", String(body.version || ""));
           flushClientLogs();
           return body;
         }
@@ -5816,12 +5816,16 @@ name: ${nm}
           await transport.post("/skills/file/delete", { id, path });
         }
         /** Register a file as a skill. The extension decides whether it is a script. */
-        /** Import a skill from a file: .md/.py become a skill of their own, .zip is a whole folder. */
-        async uploadSkill(file) {
+        /** Import a skill from a file: .md/.py become a skill of their own, .zip is a whole folder.
+         * A .zip of an installed skill is refused with 409 (`body.conflict`) unless `overwrite` is set. */
+        async uploadSkill(file, opts = {}) {
           const zip = /\.zip$/i.test(file.name);
-          const payload = zip ? { filename: file.name, body: await fileBase64(file), base64: true } : { filename: file.name, body: await file.text() };
-          const r = await transport.post("/skills/upload", payload);
-          return r.skill;
+          const payload = {
+            filename: file.name,
+            ...zip ? { body: await fileBase64(file), base64: true } : { body: await file.text() },
+            ...opts.overwrite ? { overwrite: true } : {}
+          };
+          return await transport.post("/skills/upload", payload);
         }
         async toggleSkill(id, enabled) {
           await transport.post("/skills/toggle", { id, enabled });
@@ -8619,21 +8623,49 @@ ${a.job.output || ""}`.trim() : "";
     };
     const addBtn = el("button", { class: "primary", text: "\uC2A4\uD0AC \uCD94\uAC00" });
     addBtn.addEventListener("click", () => void openEditor2(null, refresh3, say, { maxBody, maxDesc }));
-    const picker = el("input", { type: "file", accept: ".md,.txt,.py,.zip", style: { display: "none" } });
+    const picker = el("input", { type: "file", accept: ".md,.txt,.py,.zip", multiple: true, style: { display: "none" } });
     picker.addEventListener("change", async () => {
-      const file = picker.files?.[0];
-      if (!file) return;
+      const files = [...picker.files ?? []];
+      if (!files.length) return;
+      uploadBtn.disabled = true;
+      let added = 0;
+      let updated = 0;
+      let skipped = 0;
+      const failed = [];
+      let last = "";
       try {
-        const skill = await state.uploadSkill(file);
+        for (const [i, file] of files.entries()) {
+          say(files.length > 1 ? `\uAC00\uC838\uC624\uB294 \uC911\u2026 (${i + 1}/${files.length}) ${file.name}` : "\uAC00\uC838\uC624\uB294 \uC911\u2026");
+          try {
+            const r = await uploadOne(file);
+            if (!r) {
+              skipped++;
+              last = `${file.name} \uC744(\uB97C) \uAC74\uB108\uB6F0\uC5C8\uC2B5\uB2C8\uB2E4. \uAE30\uC874 \uC2A4\uD0AC\uC740 \uADF8\uB300\uB85C\uC785\uB2C8\uB2E4.`;
+            } else if (r.updated) {
+              updated++;
+              last = `\u201C${r.skill.name}\u201D \uC2A4\uD0AC\uC744 \uC0C8 \uBC84\uC804\uC73C\uB85C \uC5C5\uB370\uC774\uD2B8\uD588\uC2B5\uB2C8\uB2E4 (skills/${r.skill.id}).`;
+            } else {
+              added++;
+              last = `\u201C${r.skill.name}\u201D \uC2A4\uD0AC\uC744 \uB9CC\uB4E4\uC5C8\uC2B5\uB2C8\uB2E4 (skills/${r.skill.id}). \uC124\uBA85\uC744 \uB2E4\uB4EC\uC5B4 \uB450\uBA74 \uC5D0\uC774\uC804\uD2B8\uAC00 \uB354 \uC815\uD655\uD788 \uACE0\uB985\uB2C8\uB2E4.`;
+            }
+          } catch (e) {
+            failed.push(`${file.name}: ${msg5(e)}`);
+            last = "\uC5C5\uB85C\uB4DC\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg5(e);
+          }
+        }
         await refresh3();
-        say(`\u201C${skill.name}\u201D \uC2A4\uD0AC\uC744 \uB9CC\uB4E4\uC5C8\uC2B5\uB2C8\uB2E4 (skills/${skill.id}). \uC124\uBA85\uC744 \uB2E4\uB4EC\uC5B4 \uB450\uBA74 \uC5D0\uC774\uC804\uD2B8\uAC00 \uB354 \uC815\uD655\uD788 \uACE0\uB985\uB2C8\uB2E4.`, "ok");
-      } catch (e) {
-        say("\uC5C5\uB85C\uB4DC\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4: " + msg5(e), "err");
+        const kind = failed.length ? "err" : added + updated ? "ok" : "";
+        say(files.length === 1 ? last : `\uD30C\uC77C ${files.length}\uAC1C\uB97C \uCC98\uB9AC\uD588\uC2B5\uB2C8\uB2E4: \uCD94\uAC00 ${added} \xB7 \uC5C5\uB370\uC774\uD2B8 ${updated} \xB7 \uAC74\uB108\uB700 ${skipped} \xB7 \uC2E4\uD328 ${failed.length}` + (failed.length ? ` \u2014 ${failed.join(" / ")}` : ""), kind);
       } finally {
         picker.value = "";
+        uploadBtn.disabled = false;
       }
     });
-    const uploadBtn = el("button", { class: "ghost", text: "\uAC00\uC838\uC624\uAE30 (.md \xB7 .py \xB7 .zip)" });
+    const uploadBtn = el("button", {
+      class: "ghost",
+      text: "\uAC00\uC838\uC624\uAE30 (.md \xB7 .py \xB7 .zip)",
+      title: "\uC2A4\uD0AC \uD30C\uC77C(.md \xB7 .py)\uC774\uB098 \uAC1C\uBCC4 \uC2A4\uD0AC \uD3F4\uB354 .zip\uC744 \uD558\uB098 \uB610\uB294 \uC5EC\uB7EC \uAC1C \uC120\uD0DD\uD574 \uAC00\uC838\uC635\uB2C8\uB2E4"
+    });
     uploadBtn.addEventListener("click", () => picker.click());
     const previewBtn = el("button", { class: "ghost", text: "\uBCF4\uB0B4\uB294 \uB0B4\uC6A9 \uBCF4\uAE30" });
     previewBtn.addEventListener("click", async () => {
@@ -8708,6 +8740,33 @@ ${a.job.output || ""}`.trim() : "";
       budget,
       out
     ]);
+  }
+  async function uploadOne(file) {
+    try {
+      return await state.uploadSkill(file);
+    } catch (e) {
+      const { status, body } = e;
+      if (status !== 409 || !body?.conflict) throw e;
+      if (!await confirmOverwrite(file.name, body.conflict)) return null;
+      return await state.uploadSkill(file, { overwrite: true });
+    }
+  }
+  function confirmOverwrite(filename, existing) {
+    return new Promise((resolve) => {
+      let yes = false;
+      const overwrite = el("button", { class: "primary", text: "\uB36E\uC5B4\uC4F0\uAE30 (\uC5C5\uB370\uC774\uD2B8)" });
+      const skip = el("button", { class: "ghost", text: "\uAC74\uB108\uB6F0\uAE30" });
+      const close = modal("\uC774\uBBF8 \uC788\uB294 \uC2A4\uD0AC\uC785\uB2C8\uB2E4", el("div", {}, [
+        el("p", { text: `\uC774\uBBF8 \u201C${existing.name}\u201D \uC2A4\uD0AC\uC774 \uC788\uC2B5\uB2C8\uB2E4 (skills/${existing.id}). ${filename} \uC758 \uB0B4\uC6A9\uC73C\uB85C \uB36E\uC5B4\uC368\uC11C \uC0C8 \uBC84\uC804\uC73C\uB85C \uC5C5\uB370\uC774\uD2B8\uD560\uAE4C\uC694?` }),
+        el("div", { class: "hint", text: "\uC774\uC804 \uBC84\uC804(\uCCA8\uBD80 \uD30C\uC77C \uD3EC\uD568)\uC740 \uBCC0\uACBD \uAE30\uB85D\uC5D0\uC11C \uB418\uB3CC\uB9B4 \uC218 \uC788\uC2B5\uB2C8\uB2E4." }),
+        el("div", { class: "row", style: { marginTop: "10px" } }, [overwrite, skip])
+      ]), { sticky: true, onClose: () => resolve(yes) });
+      overwrite.addEventListener("click", () => {
+        yes = true;
+        close();
+      });
+      skip.addEventListener("click", close);
+    });
   }
   var BUNDLE_STATUS = {
     new: { text: "\uC0C8 \uC2A4\uD0AC", cls: "ok", title: "\uC124\uCE58\uB418\uC5B4 \uC788\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4 \u2014 \uBC1B\uC73C\uBA74 \uC0C8\uB85C \uCD94\uAC00\uB429\uB2C8\uB2E4" },
@@ -12332,7 +12391,7 @@ ${a.job.output || ""}`.trim() : "";
       diag = null;
     }
     const backend = diag ? `v${String(diag["version"] ?? "?")}` : `\uC5F0\uACB0 \uC548 \uB428 (${state.connectError || "\uC751\uB2F5 \uC5C6\uC74C"})`;
-    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.16.2"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
+    lines.push(`\uBC84\uC804: \uD50C\uB7EC\uADF8\uC778 v${"0.16.3"} \xB7 \uBC31\uC5D4\uB4DC ${backend}`);
     const health = state.health ?? {};
     lines.push("\uD658\uACBD: " + [
       `RisuAI ${transport.hostPlatform || "?"}`,
@@ -12460,10 +12519,10 @@ ${a.job.output || ""}`.trim() : "";
           return;
         }
         if (!r.newer) {
-          const mismatch = r.current !== "0.16.2";
+          const mismatch = r.current !== "0.16.3";
           const ahead = r.ahead ?? (!!r.latest && r.latest !== r.current);
           say(
-            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.16.2"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
+            `\uBC31\uC5D4\uB4DC v${r.current} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.16.3"} \xB7 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4 v${r.latest}. ` + (ahead ? "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uBCF4\uB2E4 \uC55E\uC120 \uAC1C\uBC1C/\uC2A4\uD14C\uC774\uC9D5 \uBC84\uC804\uC785\uB2C8\uB2E4." : "\uBC31\uC5D4\uB4DC\uB294 \uACF5\uAC1C \uB9B4\uB9AC\uC2A4\uC640 \uAC19\uC740 \uBC84\uC804\uC785\uB2C8\uB2E4.") + (mismatch ? " \uD50C\uB7EC\uADF8\uC778\uACFC \uBC31\uC5D4\uB4DC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uB300\uC751 \uB9B4\uB9AC\uC2A4 \uAC8C\uC2DC \uC5EC\uBD80\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694." : ""),
             mismatch || ahead ? "" : "ok"
           );
           return;
@@ -12557,7 +12616,7 @@ ${a.job.output || ""}`.trim() : "";
         const server = await state.diagnostics();
         const report = {
           plugin: {
-            version: "0.16.2",
+            version: "0.16.3",
             platform: transport.hostPlatform,
             route: transport.routeKind,
             tokenAttached: transport.tokenAttached,
@@ -14467,7 +14526,7 @@ ${t.title || "\u2014"}
       el("pre", {
         class: "mono",
         text: [
-          `\uD50C\uB7EC\uADF8\uC778   v${"0.16.2"}`,
+          `\uD50C\uB7EC\uADF8\uC778   v${"0.16.3"}`,
           `\uBC31\uC5D4\uB4DC     ${h ? "v" + h.version : "\uBBF8\uC5F0\uACB0"}`,
           `\uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 ${h?.workspaces ?? "?"}\uAC1C`
         ].join("\n")
@@ -21470,7 +21529,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
       } catch (e) {
         for (const { file, rel } of batch) {
           try {
-            const r = await uploadOne(file, rel ? into + "/" + rel : into, !!extractZips && /\.zip$/i.test(file.name));
+            const r = await uploadOne2(file, rel ? into + "/" + rel : into, !!extractZips && /\.zip$/i.test(file.name));
             if (r.path) addLocal([], [{ path: r.path, size: file.size }]);
             done += 1;
             if (r.extracted) extracted += r.extracted;
@@ -21501,7 +21560,7 @@ button.linkbtn:hover { background: rgba(125, 211, 252, .12); filter: none; }
     state.touchFiles();
     void refresh();
   }
-  async function uploadOne(file, dir, extract) {
+  async function uploadOne2(file, dir, extract) {
     if (TEXT_UPLOAD_RE.test(file.name)) {
       return await state.uploadFile(file.name, await file.text(), false, dir);
     }
@@ -30489,14 +30548,14 @@ ${negative.value.trim()}
       healthEl.title = transport.unauthorized ? "\uBC31\uC5D4\uB4DC\uAC00 \uD1A0\uD070\uC744 \uAC70\uBD80\uD588\uC2B5\uB2C8\uB2E4. \uD1A0\uD070\uC744 \uC785\uB825\uD558\uAC70\uB098 \uD50C\uB7EC\uADF8\uC778\uC744 \uC5C5\uB370\uC774\uD2B8\uD574 \uC8FC\uC138\uC694." : "\uC774 \uBC31\uC5D4\uB4DC\uB294 \uD1A0\uD070\uC774 \uD544\uC694\uD569\uB2C8\uB2E4 (127.0.0.1 \uD3EC\uD568). \u2699 \u2192 \uC5F0\uACB0 \u2192 \uD1A0\uD070\uC5D0 \uB123\uC5B4 \uC8FC\uC138\uC694.";
     } else if (transport.versionGate) {
       healthEl.className = "status bad";
-      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.16.2"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
+      healthEl.appendChild(el("span", { text: `\uBC31\uC5D4\uB4DC v${h.version} \xB7 \uD50C\uB7EC\uADF8\uC778 v${"0.16.3"} \u2014 \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4` }));
       const go = el("button", { class: "primary tiny", text: transport.versionGate.includes("\uBC31\uC5D4\uB4DC\uB97C \uC5C5\uB370\uC774\uD2B8") ? "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8\uB85C" : "\uC548\uB0B4 \uBCF4\uAE30" });
       go.addEventListener("click", () => setTab("settings"));
       healthEl.appendChild(go);
       healthEl.title = transport.versionGate;
     } else {
       healthEl.appendChild(el("span", { class: "hint", text: `\uBC31\uC5D4\uB4DC v${h.version}` }));
-      const behind = backendBehind("0.16.2", h.version, h.installKind);
+      const behind = backendBehind("0.16.3", h.version, h.installKind);
       if (behind) {
         const b = el("button", { class: "ghost tiny behindchip", text: "\uBC31\uC5D4\uB4DC \uC5C5\uB370\uC774\uD2B8 \uD544\uC694", title: behind });
         b.addEventListener("click", () => {
@@ -30602,7 +30661,7 @@ ${negative.value.trim()}
     document.body.appendChild(el("div", { class: "wrap" }, [
       el("header", {}, [
         el("h1", { html: ICON.app + "<span>Risu Hina</span>" }),
-        el("span", { class: "dim", text: "v0.16.2" }),
+        el("span", { class: "dim", text: "v0.16.3" }),
         healthEl,
         el("span", { class: "spacer" }),
         // 승인 / 반영 for the whole bot, from every tab (§1-76).
@@ -30966,6 +31025,6 @@ ${negative.value.trim()}
       });
     } catch {
     }
-    console.log(`[risu-hina] v${"0.16.2"} loaded`);
+    console.log(`[risu-hina] v${"0.16.3"} loaded`);
   })();
 })();

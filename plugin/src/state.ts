@@ -3091,14 +3091,16 @@ class AppState {
   }
 
   /** Register a file as a skill. The extension decides whether it is a script. */
-  /** Import a skill from a file: .md/.py become a skill of their own, .zip is a whole folder. */
-  async uploadSkill(file: File): Promise<Skill> {
+  /** Import a skill from a file: .md/.py become a skill of their own, .zip is a whole folder.
+   * A .zip of an installed skill is refused with 409 (`body.conflict`) unless `overwrite` is set. */
+  async uploadSkill(file: File, opts: { overwrite?: boolean } = {}): Promise<{ skill: Skill; updated?: boolean }> {
     const zip = /\.zip$/i.test(file.name);
-    const payload = zip
-      ? { filename: file.name, body: await fileBase64(file), base64: true }
-      : { filename: file.name, body: await file.text() };
-    const r = await transport.post('/skills/upload', payload) as { skill: Skill };
-    return r.skill;
+    const payload = {
+      filename: file.name,
+      ...(zip ? { body: await fileBase64(file), base64: true } : { body: await file.text() }),
+      ...(opts.overwrite ? { overwrite: true } : {}),
+    };
+    return await transport.post('/skills/upload', payload) as { skill: Skill; updated?: boolean };
   }
 
   async toggleSkill(id: string, enabled: boolean): Promise<void> {

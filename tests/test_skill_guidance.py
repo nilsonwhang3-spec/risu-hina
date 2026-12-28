@@ -256,6 +256,139 @@ class SkillGuidanceTests(unittest.TestCase):
         self.assertEqual(skills.get(created["slug"])["body"], "Read current reference")
 
 
+class SkillZipTests(unittest.TestCase):
+    """Zip import, in-place update, and snapshots that carry the files."""
+
+    def setUp(self):
+        patcher = patch.object(skills, "root", return_value=Path(DATA.name)/self._testMethodName)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def zip(self, files):
+        import io, zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for name, data in files.items():
+                z.writestr(name, data)
+        return buf.getvalue()
+
+    def md(self, name, body="절차", extra=""):
+        return f"---\nname: {name}\ndescription: 설명\n{extra}---\n\n{body}\n"
+
+    def on_disk(self, slug):
+        d = skills.root()/slug
+        return {f.relative_to(d).as_posix(): f.read_bytes() for f in d.rglob("*")
+                if f.is_file() and f.name != "SKILL.md"}
+
+    def refused(self, files, **kw):
+        with self.assertRaises(skills.SkillError) as cm:
+            skills.import_zip("pack.zip", self.zip(files), **kw)
+        return str(cm.exception)
+
+    def test_zip_layout_errors(self):
+        self.assertEqual(self.refused({"a/readme.md": "x", "__MACOSX/a/SKILL.md": "x", ".git/SKILL.md": "x"}),
+                         "zip 안에 SKILL.md 가 없습니다. 각 스킬 폴더(SKILL.md가 최상위 또는 한 단계 폴더 안)를 "
+                         "하나씩 압축해 올려 주세요.")
+        self.assertEqual(self.refused({"pack/a/SKILL.md": self.md("a"), "pack/b/SKILL.md": self.md("b")}),
+                         "zip 하나에 스킬이 여러 개(2개) 들어 있습니다. 상위 폴더 전체 대신 각 스킬 폴더를 하나씩 "
+                         "압축해 올려 주세요 (파일 선택 창에서 여러 zip을 한 번에 고를 수 있습니다).")
+        self.assertEqual(self.refused({"pack/a/SKILL.md": self.md("a")}),
+                         "SKILL.md 는 zip 의 최상위나 한 단계 폴더 안에 있어야 합니다. 여러 스킬이 들어 있는 상위 폴더 "
+                         "대신 각 스킬 폴더를 하나씩 압축해 올려 주세요.")
+        self.assertEqual(skills.list_all(), [])
+
+    def test_zip_ignores_noise_and_keeps_deep_files(self):
+        sk = skills.import_zip("x.zip", self.zip({
+            "x/SKILL.md": self.md("zip noise"), "x/.DS_Store": "n", "x/references/.DS_Store": "n",
+            "__MACOSX/x/._SKILL.md": "n", "x/references/a/b/c/deep.md": "deep"}))
+        self.assertEqual(self.on_disk(sk["slug"]), {"references/a/b/c/deep.md": b"deep"})
+
+    def test_safe_rel_limits(self):
+        self.assertEqual(skills._safe_rel("a/b/c/d/e.md").as_posix(), "a/b/c/d/e.md")
+        for bad in ("a/b/c/d/e/f.md", "../x.md", "a/../../x.md", "a/.hidden/x.md", ".env", "SKILL.md", ""):
+            with self.assertRaises(skills.SkillError, msg=bad):
+                skills._safe_rel(bad)
+
+    def test_same_name_conflicts_then_updates_in_place(self):
+        first = skills.import_zip("x.zip", self.zip({
+            "x/SKILL.md": self.md("zip update", "옛 절차", "always: true\n"),
+            "x/references/old/gone.md": "old", "x/scripts/run.py": "v1"}))
+        slug = first["slug"]
+        skills._set_state(slug, enabled=False, sort_order=37)
+        before = skills.get(slug)
+        new = self.zip({"SKILL.md": self.md("zip update", "새 절차"), "scripts/run.py": "v2", "assets/n.txt": "n"})
+        with self.assertRaises(skills.SkillConflictError) as cm:
+            skills.import_zip("y.zip", new)
+        self.assertEqual(cm.exception.conflict, {"id": slug, "name": "zip update"})
+        self.assertEqual(skills.get(slug), before)
+
+        after = skills.import_zip("y.zip", new, overwrite=True)
+        self.assertEqual([s["slug"] for s in skills.list_all()], [slug])
+        self.assertEqual((after["body"], after["enabled"], after["sortOrder"], after["always"]),
+                         ("새 절차", False, 37, True))
+        self.assertEqual(self.on_disk(slug), {"scripts/run.py": b"v2", "assets/n.txt": b"n"})
+        self.assertFalse((skills.root()/slug/"references").exists())
+        # What the zip states wins over the installed choice.
+        off = self.zip({"SKILL.md": self.md("zip update", "새 절차", "always: false\n")})
+        self.assertFalse(skills.import_zip("y.zip", off, overwrite=True)["always"])
+
+        restored = skills.restore(slug, before["revision"])
+        self.assertEqual(restored["body"], "옛 절차")
+        self.assertEqual(self.on_disk(slug), {"references/old/gone.md": b"old", "scripts/run.py": b"v1"})
+        self.assertFalse((skills.root()/slug/"assets").exists())
+        self.assertIn(after["revision"], [r["revision"] for r in skills.revisions(slug)])
+
+    def test_bad_zip_leaves_the_installed_skill_alone(self):
+        sk = skills.import_zip("x.zip", self.zip({"SKILL.md": self.md("zip bad"), "references/a.md": "a"}))
+        before, files = skills.get(sk["slug"]), self.on_disk(sk["slug"])
+        md = self.md("zip bad", "바뀐 절차")
+        big = b"0" * (skills.MAX_FILE + 1)
+        for bad in ({"big.bin": big},
+                    {f"{i}.bin": big[:-1] for i in range(6)},
+                    {"../evil.md": "x"},
+                    {"a": "x", "a/b.md": "x"},
+                    {"A.md": "x", "a.md": "y"}):
+            self.refused({"SKILL.md": md, **bad}, overwrite=True)
+            self.assertEqual(skills.get(sk["slug"]), before)
+            self.assertEqual(self.on_disk(sk["slug"]), files)
+        self.assertEqual(skills.revisions(sk["slug"]), [])
+
+    def test_files_only_change_is_its_own_revision(self):
+        import hashlib
+        sk = skills.save("zip files only", "설명", "본문")
+        text = (skills.root()/sk["slug"]/"SKILL.md").read_text(encoding="utf-8")
+        self.assertEqual(sk["revision"], hashlib.sha256(text.encode("utf-8")).hexdigest())
+        skills.put_file(sk["slug"], "references/a.md", b"one")
+        one = skills.get(sk["slug"])
+        skills._archive(one)
+        snapshot = next(r for r in skills.revisions(sk["slug"]) if r["revision"] == one["revision"])
+        sha = hashlib.sha256(b"one").hexdigest()
+        self.assertEqual(snapshot["fileBlobs"], {"references/a.md": sha})
+        blob = config.DATA_DIR/"skill-history"/sk["slug"]/"blobs"/sha
+        self.assertEqual(blob.read_bytes(), b"one")
+        skills.put_file(sk["slug"], "references/a.md", b"two")
+        self.assertNotEqual(skills.get(sk["slug"])["revision"], one["revision"])
+        # A missing blob refuses the restore before anything changes.
+        blob.unlink()
+        with self.assertRaises(skills.SkillError):
+            skills.restore(sk["slug"], one["revision"])
+        self.assertEqual(self.on_disk(sk["slug"]), {"references/a.md": b"two"})
+        blob.write_bytes(b"one")
+        self.assertEqual(skills.restore(sk["slug"], one["revision"])["revision"], one["revision"])
+        self.assertEqual(self.on_disk(sk["slug"]), {"references/a.md": b"one"})
+
+    def test_old_snapshot_without_files_restores_skill_md_only(self):
+        import json
+        sk = skills.save("zip legacy", "설명", "옛 본문")
+        history = config.DATA_DIR/"skill-history"/sk["slug"]
+        history.mkdir(parents=True)
+        (history/(sk["revision"] + ".json")).write_text(json.dumps(sk, ensure_ascii=False), encoding="utf-8")
+        skills.put_file(sk["slug"], "references/a.md", b"keep")
+        skills.save("zip legacy", "설명", "새 본문", slug=sk["slug"])
+        self.assertEqual(skills.restore(sk["slug"], sk["revision"])["body"], "옛 본문")
+        self.assertEqual(self.on_disk(sk["slug"]), {"references/a.md": b"keep"})
+
+
 if __name__ == "__main__":
     try:
         unittest.main()

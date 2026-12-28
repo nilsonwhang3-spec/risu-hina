@@ -40,6 +40,7 @@ import re
 import shutil
 import uuid
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -79,6 +80,14 @@ SEED_DIR = Path(__file__).resolve().parent / "seeds"
 
 class SkillError(ValueError):
     pass
+
+
+class SkillConflictError(SkillError):
+    """An import names a skill that is already installed; `conflict` says which."""
+
+    def __init__(self, message: str, conflict: dict) -> None:
+        super().__init__(message)
+        self.conflict = conflict
 
 
 def root() -> Path:
@@ -179,10 +188,10 @@ def _dir(slug: str) -> Path:
 
 
 def _safe_rel(rel: str) -> Path:
-    """A path inside a skill folder: at most two levels, no traversal."""
+    """A path inside a skill folder: at most five parts, no traversal."""
     parts = [p for p in re.split(r"[\\/]+", (rel or "").strip()) if p and p != "."]
-    if not parts or any(p == ".." for p in parts) or len(parts) > 2:
-        raise SkillError("파일 경로는 `scripts/x.py` 처럼 한 단계 폴더까지만 됩니다")
+    if not parts or any(p == ".." for p in parts) or len(parts) > 5:
+        raise SkillError("파일 경로는 `scripts/x.py` 처럼 스킬 폴더 안이어야 하고, 하위 폴더는 네 단계까지만 됩니다")
     clean = []
     for p in parts:
         q = "".join(c for c in p if c.isalnum() or c in "._-")
@@ -218,12 +227,45 @@ def _files(d: Path) -> list[dict]:
     for f in sorted(d.rglob("*")):
         if not f.is_file() or f.name == SKILL_FILE:
             continue
-        rel = f.relative_to(d).as_posix()
-        if rel.startswith("."):
+        rel = f.relative_to(d)
+        if any(p.startswith(".") for p in rel.parts):
             continue
-        out.append({"path": rel, "size": f.stat().st_size,
+        out.append({"path": rel.as_posix(), "size": f.stat().st_size,
                     "textual": f.suffix.lower() in TEXT_EXT})
     return out
+
+
+def _revision(text: str, d: Path, files: list[dict]) -> str:
+    """The version of a skill folder: SKILL.md, plus its files when it has any
+    (so a skill without files keeps the hash its older snapshots carry)."""
+    h = hashlib.sha256(text.encode("utf-8"))
+    for f in files:
+        try:
+            sha = hashlib.sha256((d / f["path"]).read_bytes()).hexdigest()
+        except OSError:
+            sha = "unreadable"
+        h.update(f"\0{f['path']}\0{sha}".encode("utf-8"))
+    return h.hexdigest()
+
+
+def _prune_empty(d: Path) -> None:
+    """Remove emptied subfolders, deepest first."""
+    for sub in sorted((p for p in d.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+        try:
+            sub.rmdir()
+        except OSError:
+            pass  # not empty
+
+
+def _replace_files(d: Path, files: dict[str, bytes]) -> None:
+    """Make `files` the folder's files; SKILL.md and hidden files stay."""
+    for f in _files(d):
+        (d / f["path"]).unlink()
+    _prune_empty(d)
+    for rel, payload in files.items():
+        target = d / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(payload)
 
 
 def _read(slug: str, d: Path) -> dict | None:
@@ -236,9 +278,10 @@ def _read(slug: str, d: Path) -> dict | None:
         return None
     meta, body = parse(text)
     st = _state(slug)
+    files = _files(d)
     return {
         "id": slug,
-        "revision": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "revision": _revision(text, d, files),
         "slug": slug,
         "name": str(meta.get("name") or slug).strip(),
         "description": str(meta.get("description") or "").strip(),
@@ -247,8 +290,9 @@ def _read(slug: str, d: Path) -> dict | None:
         "sortOrder": st["sortOrder"],
         "body": body.strip(),
         "bodyChars": len(body.strip()),
-        "files": _files(d),
-        "updatedAt": md.stat().st_mtime,
+        "files": files,
+        # The newest file, so versions that differ only in files have their own time.
+        "updatedAt": max([md.stat().st_mtime] + [(d / f["path"]).stat().st_mtime for f in files]),
         "meta": {k: v for k, v in meta.items() if k not in ("name", "description", "always")},
     }
 
@@ -352,11 +396,45 @@ def save(name: str, description: str, body: str, *, slug: str | None = None,
 
 
 def _archive(skill: dict) -> None:
+    """Snapshot a skill as it is on disk now: SKILL.md's parts in
+    `<revision>.json`, its files by content under `blobs/`."""
     directory = config.DATA_DIR / "skill-history" / skill["id"]
-    directory.mkdir(parents=True, exist_ok=True)
+    blobs = directory / "blobs"
+    blobs.mkdir(parents=True, exist_ok=True)
     target = directory / (skill["revision"] + ".json")
-    if not target.exists():
-        target.write_text(json.dumps(skill, ensure_ascii=False, indent=2), encoding="utf-8")
+    if target.exists() and "fileBlobs" in json.loads(target.read_text(encoding="utf-8")):
+        return
+    d = _dir(skill["id"])
+    file_blobs: dict[str, str] = {}
+    for f in _files(d):
+        payload = (d / f["path"]).read_bytes()
+        sha = hashlib.sha256(payload).hexdigest()
+        if not (blobs / sha).exists():
+            # Renamed into place: a blob that has its name is complete.
+            part = blobs / (sha + ".part")
+            part.write_bytes(payload)
+            part.replace(blobs / sha)
+        file_blobs[f["path"]] = sha
+    target.write_text(json.dumps({**skill, "fileBlobs": file_blobs}, ensure_ascii=False, indent=2),
+                      encoding="utf-8")
+
+
+def _snapshot_files(slug: str, file_blobs: dict[str, str]) -> dict[str, bytes]:
+    """A snapshot's files, all read and checked before a restore writes any."""
+    base = _dir(slug).resolve()
+    blobs = config.DATA_DIR / "skill-history" / slug / "blobs"
+    out: dict[str, bytes] = {}
+    for rel, sha in file_blobs.items():
+        if not re.fullmatch(r"[0-9a-f]{64}", str(sha)) or not (base / rel).resolve().is_relative_to(base):
+            raise SkillError(f"변경 기록의 첨부 파일 정보가 잘못되었습니다: {rel}")
+        try:
+            payload = (blobs / sha).read_bytes()
+        except OSError as e:
+            raise SkillError(f"변경 기록의 첨부 파일을 읽지 못해 되돌리지 않았습니다: {rel}") from e
+        if hashlib.sha256(payload).hexdigest() != sha:
+            raise SkillError(f"변경 기록의 첨부 파일이 손상되어 되돌리지 않았습니다: {rel}")
+        out[rel] = payload
+    return out
 
 
 def revisions(slug: str) -> list[dict]:
@@ -376,8 +454,15 @@ def restore(slug: str, revision: str) -> dict:
         old = next((s for s in revisions(slug) if s["revision"] == revision), None)
         if not old:
             raise SkillError("없는 변경 기록입니다")
-        return save(old["name"], old["description"], old["body"], slug=slug,
-                    always=current["always"], extra_meta=old.get("meta"))
+        # Snapshots from before files were archived restore SKILL.md only.
+        files = _snapshot_files(slug, old["fileBlobs"]) if "fileBlobs" in old else None
+        restored = save(old["name"], old["description"], old["body"], slug=slug,
+                        always=current["always"], extra_meta=old.get("meta"))
+        if files is None:
+            return restored
+        _replace_files(_dir(slug), files)
+        _set_state(slug)
+        return get(slug) or {}
 
 
 def improve(name: str, description: str, body: str, evidence: str, *,
@@ -428,6 +513,7 @@ def delete(slug: str) -> dict:
     return {"deleted": slug}
 
 
+@_locked
 def put_file(slug: str, rel: str, data: bytes) -> dict:
     """Write one file into a skill folder (a script, a reference, an asset)."""
     d = _dir(slug)
@@ -454,18 +540,14 @@ def read_file(slug: str, rel: str, limit: int = 60_000) -> dict:
             "truncated": len(text) > limit, "size": target.stat().st_size}
 
 
+@_locked
 def delete_file(slug: str, rel: str) -> dict:
     d = _dir(slug)
     target = d / _safe_rel(rel)
     if not target.is_file():
         raise SkillError(f"파일이 없습니다: {rel}")
     target.unlink()
-    # An emptied subfolder is noise in the listing.
-    try:
-        if target.parent != d and not any(target.parent.iterdir()):
-            target.parent.rmdir()
-    except OSError:
-        pass
+    _prune_empty(d)  # an emptied subfolder is noise in the listing
     _set_state(slug)
     return {"slug": slug, "deleted": rel}
 
@@ -520,39 +602,93 @@ def _fix_slug_placeholder(slug: str) -> dict:
     return get(slug) or {}
 
 
-def import_zip(filename: str, data: bytes) -> dict:
-    """A zipped skill folder: SKILL.md at the root, or inside one top folder."""
+def _zip_read(zf: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
+    if info.file_size > MAX_FILE:
+        raise SkillError(f"{info.filename}: 파일 하나는 {MAX_FILE // 1_000_000}MB 까지입니다")
+    try:
+        return zf.read(info)
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, NotImplementedError) as e:
+        # Damaged, encrypted, or packed with a method we cannot read.
+        raise SkillError(f"zip 안의 {info.filename} 을 읽지 못했습니다: {e}") from e
+
+
+def _zip_files(zf: zipfile.ZipFile, infos: list[zipfile.ZipInfo], top: str, *, strict: bool) -> dict[str, bytes]:
+    """The files a skill zip carries, by their path in the skill folder. Read in
+    full before anything is written. A file that cannot be taken refuses the
+    zip when `strict` (an update must not lose files), else it is left out."""
+    out: dict[str, bytes] = {}
+    taken: set[str] = set()    # casefolded: Windows folders ignore case
+    folders: set[str] = set()
+    total = 0
+    for info in infos:
+        try:
+            rel = _safe_rel(info.filename[len(top):])
+            key = rel.as_posix().casefold()
+            parents = {p.as_posix().casefold() for p in rel.parents} - {"."}
+            if key in taken or key in folders or parents & taken:
+                raise SkillError(f"zip 안의 파일 경로가 서로 겹칩니다: {info.filename}")
+            if total + info.file_size > MAX_FILE * 5:
+                raise SkillError("zip 내용이 너무 큽니다")
+            payload = _zip_read(zf, info)
+        except SkillError as e:
+            if strict:
+                raise
+            log.warn("skill zip: skipped %s (%s)", info.filename, e)
+            continue
+        total += len(payload)
+        taken.add(key)
+        folders |= parents
+        out[rel.as_posix()] = payload
+    return out
+
+
+@_locked
+def import_zip(filename: str, data: bytes, *, overwrite: bool = False) -> dict:
+    """A zipped skill folder: SKILL.md at the root, or inside one top folder.
+
+    A skill already installed under that name is a SkillConflictError, or with
+    `overwrite` is updated in place: same folder, same enabled/order, the old
+    version archived, and its files replaced by the zip's.
+    """
     try:
         zf = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
         raise SkillError("zip 파일이 아닙니다")
-    names = [n for n in zf.namelist() if not n.endswith("/")]
-    md = [n for n in names if Path(n).name.upper() == SKILL_FILE.upper()]
+
+    def noise(name: str) -> bool:
+        return any(p == "__MACOSX" or (p.startswith(".") and p not in (".", ".."))
+                   for p in re.split(r"[\\/]+", name))
+
+    infos = [i for i in zf.infolist() if not i.is_dir() and not noise(i.filename)]
+    md = [i for i in infos if Path(i.filename).name.upper() == SKILL_FILE.upper()]
     if not md:
-        raise SkillError("zip 안에 SKILL.md 가 없습니다")
-    md.sort(key=lambda n: n.count("/"))
-    top = md[0][: -len(Path(md[0]).name)]
+        raise SkillError("zip 안에 SKILL.md 가 없습니다. 각 스킬 폴더(SKILL.md가 최상위 또는 한 단계 폴더 안)를 "
+                         "하나씩 압축해 올려 주세요.")
+    if len(md) > 1:
+        raise SkillError(f"zip 하나에 스킬이 여러 개({len(md)}개) 들어 있습니다. 상위 폴더 전체 대신 각 스킬 폴더를 "
+                         "하나씩 압축해 올려 주세요 (파일 선택 창에서 여러 zip을 한 번에 고를 수 있습니다).")
+    top = md[0].filename[: -len(SKILL_FILE)]
     if top.count("/") > 1:
-        raise SkillError("SKILL.md 는 zip 의 최상위나 한 단계 폴더 안에 있어야 합니다")
-    text = zf.read(md[0]).decode("utf-8", errors="replace")
-    meta, body = parse(text)
-    label = str(meta.get("name") or Path(filename).stem or "스킬")
+        raise SkillError("SKILL.md 는 zip 의 최상위나 한 단계 폴더 안에 있어야 합니다. 여러 스킬이 들어 있는 "
+                         "상위 폴더 대신 각 스킬 폴더를 하나씩 압축해 올려 주세요.")
+    meta, body = parse(_zip_read(zf, md[0]).decode("utf-8", errors="replace"))
+    label = str(meta.get("name") or Path(filename).stem or "스킬").strip()
     desc = str(meta.get("description") or "") or _leadin(body) or f"{label} 작업을 할 때"
-    sk = save(label, desc, body or "(본문 없음)", always=_truthy(meta.get("always")),
+    existing = find(label)
+    if existing and not overwrite:
+        raise SkillConflictError(f"이미 “{existing['name']}” 스킬이 있습니다. 덮어써서 새 버전으로 업데이트할까요?",
+                                 conflict={"id": existing["id"], "name": existing["name"]})
+    files = _zip_files(zf, [i for i in infos if i is not md[0] and i.filename.startswith(top)], top,
+                       strict=existing is not None)
+    always = _truthy(meta["always"]) if "always" in meta else bool(existing and existing.get("always", False))
+    if existing:
+        _archive(existing)
+    sk = save(label, desc, body or "(본문 없음)", slug=existing["slug"] if existing else None, always=always,
+              enabled=existing["enabled"] if existing else None,
+              sort_order=existing["sortOrder"] if existing else None,
               extra_meta={k: v for k, v in meta.items() if k not in ("name", "description", "always")})
-    total = 0
-    for n in names:
-        if n == md[0] or not n.startswith(top):
-            continue
-        rel = n[len(top):]
-        try:
-            payload = zf.read(n)
-            total += len(payload)
-            if total > MAX_FILE * 5:
-                raise SkillError("zip 내용이 너무 큽니다")
-            put_file(sk["slug"], rel, payload)
-        except SkillError as e:
-            log.warn("skill zip: skipped %s (%s)", n, e)
+    _replace_files(_dir(sk["slug"]), files)
+    _set_state(sk["slug"])
     return get(sk["slug"]) or {}
 
 

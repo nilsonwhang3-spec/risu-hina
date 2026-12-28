@@ -97,21 +97,49 @@ export function buildSkillsCard(opts: { onMount?: (refresh: () => Promise<void>)
   addBtn.addEventListener('click', () => void openEditor(null, refresh, say, { maxBody, maxDesc }));
 
   // Upload a file (one skill from one .md/.py) or a whole folder as .zip.
-  const picker = el('input', { type: 'file', accept: '.md,.txt,.py,.zip', style: { display: 'none' } });
+  // Several files are taken one after another; one that fails does not stop the rest.
+  const picker = el('input', { type: 'file', accept: '.md,.txt,.py,.zip', multiple: true, style: { display: 'none' } });
   picker.addEventListener('change', async () => {
-    const file = picker.files?.[0];
-    if (!file) return;
+    const files = [...(picker.files ?? [])];
+    if (!files.length) return;
+    uploadBtn.disabled = true;
+    let added = 0;
+    let updated = 0;
+    let skipped = 0;
+    const failed: string[] = [];
+    let last = '';  // what happened to the file, for a single-file import
     try {
-      const skill = await state.uploadSkill(file);
+      for (const [i, file] of files.entries()) {
+        say(files.length > 1 ? `가져오는 중… (${i + 1}/${files.length}) ${file.name}` : '가져오는 중…');
+        try {
+          const r = await uploadOne(file);
+          if (!r) {
+            skipped++;
+            last = `${file.name} 을(를) 건너뛰었습니다. 기존 스킬은 그대로입니다.`;
+          } else if (r.updated) {
+            updated++;
+            last = `“${r.skill.name}” 스킬을 새 버전으로 업데이트했습니다 (skills/${r.skill.id}).`;
+          } else {
+            added++;
+            last = `“${r.skill.name}” 스킬을 만들었습니다 (skills/${r.skill.id}). 설명을 다듬어 두면 에이전트가 더 정확히 고릅니다.`;
+          }
+        } catch (e) {
+          failed.push(`${file.name}: ${msg(e)}`);
+          last = '업로드에 실패했습니다: ' + msg(e);
+        }
+      }
       await refresh();
-      say(`“${skill.name}” 스킬을 만들었습니다 (skills/${skill.id}). 설명을 다듬어 두면 에이전트가 더 정확히 고릅니다.`, 'ok');
-    } catch (e) {
-      say('업로드에 실패했습니다: ' + msg(e), 'err');
+      const kind = failed.length ? 'err' : added + updated ? 'ok' : '';
+      say(files.length === 1 ? last
+        : `파일 ${files.length}개를 처리했습니다: 추가 ${added} · 업데이트 ${updated} · 건너뜀 ${skipped} · 실패 ${failed.length}`
+          + (failed.length ? ` — ${failed.join(' / ')}` : ''), kind);
     } finally {
       picker.value = '';
+      uploadBtn.disabled = false;
     }
   });
-  const uploadBtn = el('button', { class: 'ghost', text: '가져오기 (.md · .py · .zip)' });
+  const uploadBtn = el('button', { class: 'ghost', text: '가져오기 (.md · .py · .zip)',
+    title: '스킬 파일(.md · .py)이나 개별 스킬 폴더 .zip을 하나 또는 여러 개 선택해 가져옵니다' });
   uploadBtn.addEventListener('click', () => picker.click());
 
   const previewBtn = el('button', { class: 'ghost', text: '보내는 내용 보기' });
@@ -185,6 +213,34 @@ export function buildSkillsCard(opts: { onMount?: (refresh: () => Promise<void>)
     budget,
     out,
   ]);
+}
+
+/** Import one file, asking before it replaces an installed skill. Null when the user skips it. */
+async function uploadOne(file: File): Promise<{ skill: Skill; updated?: boolean } | null> {
+  try {
+    return await state.uploadSkill(file);
+  } catch (e) {
+    const { status, body } = e as { status?: number; body?: { conflict?: { id: string; name: string } } };
+    if (status !== 409 || !body?.conflict) throw e;
+    if (!await confirmOverwrite(file.name, body.conflict)) return null;
+    return await state.uploadSkill(file, { overwrite: true });
+  }
+}
+
+/** Closing the modal any other way counts as 건너뛰기. */
+function confirmOverwrite(filename: string, existing: { id: string; name: string }): Promise<boolean> {
+  return new Promise((resolve) => {
+    let yes = false;
+    const overwrite = el('button', { class: 'primary', text: '덮어쓰기 (업데이트)' });
+    const skip = el('button', { class: 'ghost', text: '건너뛰기' });
+    const close = modal('이미 있는 스킬입니다', el('div', {}, [
+      el('p', { text: `이미 “${existing.name}” 스킬이 있습니다 (skills/${existing.id}). ${filename} 의 내용으로 덮어써서 새 버전으로 업데이트할까요?` }),
+      el('div', { class: 'hint', text: '이전 버전(첨부 파일 포함)은 변경 기록에서 되돌릴 수 있습니다.' }),
+      el('div', { class: 'row', style: { marginTop: '10px' } }, [overwrite, skip]),
+    ]), { sticky: true, onClose: () => resolve(yes) });
+    overwrite.addEventListener('click', () => { yes = true; close(); });
+    skip.addEventListener('click', close);
+  });
 }
 
 const BUNDLE_STATUS: Record<SkillBundleItem['status'], { text: string; cls: string; title: string }> = {
